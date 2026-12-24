@@ -4,7 +4,7 @@ This file lets a new session pick up where the first design session (2026-12-24)
 
 ## What to do next, in order
 
-1. **Write the v1 spec and break it into GitHub issues.** Use the `to-spec` skill, then `to-tickets`. The spec does not depend on visual style, so it comes first. Issues go to `kara-melvin/Tarot_Twin` (see `docs/agents/issue-tracker.md`).
+1. **Done: the v1 spec and its tickets are on GitHub.** The spec is issue #1 on `kara-melvin/Tarot_Twin`. It is split into 16 tickets, #2 to #17, which are sub-issues of #1 with native "blocked by" links and the `ready-for-agent` label. Ticket #2 (app opens and shows a Card) has no blockers and is where building starts; #3, #5, #16 and #17 unblock once it is done. Kara decided that no screens are built before the visual-style session (step 2), so run that session before starting #2.
 2. **Run a visual-style grilling session.** Kara leans toward a warm dark theme (deep charcoal, muted gold, card art supplying the color) with a light theme as an option, but asked to decide this properly in its own session. No screens are built before it.
 3. **Research each Lens, then draft Interpretations.** Use the `research` skill. Write one note per Lens in `docs/research/`, settling that Lens's conventions before any card text is written. Then draft in batches for Kara's review, Major Arcana first.
 
