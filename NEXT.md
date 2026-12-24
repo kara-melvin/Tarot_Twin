@@ -1,0 +1,53 @@
+# Next steps for Tarot Twin
+
+This file lets a new session pick up where the first design session (2026-12-24) stopped. No code exists yet. Read `GLOSSARY.md` and `docs/adr/` first; they hold the vocabulary and the three architectural decisions. Everything below is decided unless it sits under "Still open".
+
+## What to do next, in order
+
+1. **Write the v1 spec and break it into GitHub issues.** Use the `to-spec` skill, then `to-tickets`. The spec does not depend on visual style, so it comes first. Issues go to `kara-melvin/Tarot_Twin` (see `docs/agents/issue-tracker.md`).
+2. **Run a visual-style grilling session.** Kara leans toward a warm dark theme (deep charcoal, muted gold, card art supplying the color) with a light theme as an option, but asked to decide this properly in its own session. No screens are built before it.
+3. **Research each Lens, then draft Interpretations.** Use the `research` skill. Write one note per Lens in `docs/research/`, settling that Lens's conventions before any card text is written. Then draft in batches for Kara's review, Major Arcana first.
+
+Steps 2 and 3 can run in either order after step 1. Building screens waits for step 2; writing card text waits for step 3.
+
+## What v1 contains
+
+- **Spread builder.** A free-form canvas: drag card-shaped Positions anywhere, rotate them (the Celtic Cross crossing card), light snapping, a name, meaning and number on each Position. Spreads are saved and reusable.
+- **Starter Spreads.** One Card, Three Card and Celtic Cross. They cannot be edited directly; the person copies one and edits the copy.
+- **Readings.** The person pulls physical cards, then records them:
+  - Click an empty Position to open the card picker: thumbnails grouped by Major Arcana and the four suits, type-to-filter, an upright/reversed toggle. Cards already placed in this Reading are greyed out.
+  - Click a filled Position to open that Card's Lenses in a side panel, with the Position's name and meaning at the top. The Lenses are stacked in one scrolling panel, each collapsible. They are not tabs.
+  - The overall Notes box stays docked and visible while Lenses are open. Each Position has an optional short note. An optional Reading Question sits at the top.
+  - Reading Patterns is one click away.
+  - The Reading saves itself continuously. Positions may be left empty. It has a default name (Spread name plus date) until the person names it. Its date defaults to today and can be changed.
+- **Card Library.** Browse all 78 Cards and read each through its Lenses; browse by Correspondence (for example, every Card with the number 5).
+- **Text formatting.** Everywhere the person writes (Reading Notes, Position notes, and later Personal Meanings and Practice Draws) supports bold, italic, underline, bullet lists, headings, text colors and font sizes, with a small toolbar and the usual keyboard shortcuts.
+- **Navigation.** Readings (the home screen: past Readings by date, search, "New Reading"), Spreads, Card Library. Backup and settings sit behind a gear icon.
+- **Backup and sharing.** One button exports everything to a single file and one restores it. A Spread can be exported as a small file and imported by a friend. Readings are not shareable.
+- **Delivery.** A Windows installer and a Linux package from one Electron codebase, built on GitHub and downloaded from the repo's Releases page. Friends update by downloading a new installer; their data must survive.
+
+## What comes after v1
+
+- **v2: Practice Draw and Personal Meaning.** The app shows one random Card, picture only. The person writes before seeing any Interpretation, presses Reveal, compares, may revise, and saves. A Practice Draw always starts blank; what is saved becomes the Card's current Personal Meaning, and earlier versions are kept with dates. A Personal Meaning can also be written directly from the Card's page in the Card Library. The Lens panel in a Reading gains a second tab, "Mine", showing only the Personal Meaning (or a prompt to write one). Reversed cards appear in Practice Draws only if switched on. To keep the form uncrowded, the Practice Draw and Personal Meaning forms open with one general "what this card means to me" box and a row of small Lens buttons; clicking a button adds that Lens's box, and the "Mine" tab shows only the boxes that were filled in. Build the v1 Lens panel so this tab slots in.
+- **v3: Daily Quiz.** Five multiple-choice questions a day with definite answers: picture to Card, keywords to Card, and Correspondence facts. It leans toward previous misses, keeps a simple score history, and has no streak counter.
+
+## Content rules for the Interpretations
+
+- Eight Lenses: Core Meaning, Suit & Element, Numerology, Colors, Symbols, Astrology, Fool's Journey, Reflection Questions.
+- A Lens that does not apply to a Card is not shown for it (the Fool's Journey covers only the Major Arcana). Research decides edge cases such as whether court cards get a Numerology entry.
+- Correspondences (a number, color, symbol, suit, element, planet or sign) are written once and linked from each Card, which adds a line on how the Correspondence shows up on that card.
+- Core Meaning has three to five keywords and one short paragraph for each Orientation. Every other Lens has one to three sentences per item. The text must be scannable at the table.
+- The voice is reflective and never predictive: "this card invites you to…", never "you will…".
+- Sources are public-domain primaries (Waite's 1911 *Pictorial Key to the Tarot*, the Golden Dawn's *Book T*) plus reputable modern references, each cited. Kara learns from *The Last Tarot Book You Will Ever Need*; it is copyrighted and must not be reproduced, but where its conventions differ from the research, Kara says so and the book's convention wins.
+- Interpretations are stored as plain editable files. They are read-only inside the app; Kara changes them by shipping a new version. Old Readings show the latest Interpretations.
+- Artwork is the original 1909 Rider-Waite-Smith deck, bundled. Its public-domain status was stated from memory and must be verified, with a source for the scans, before any image is added to the repo.
+
+## Out of scope
+
+No AI-written or generated readings, no predictive language, no printing or PDF export, no other decks or custom art, English only, no phone version, no accounts or sync, no Reading sharing.
+
+## Still open
+
+- **Visual style.** Deferred to its own grilling session (step 2 above).
+- **Per-Lens conventions.** Which numerology scheme, astrology system, color and symbol vocabularies and Fool's Journey stages to use is decided by the research (step 3 above).
+- **Unverified technical claim.** Whether an unsigned Electron app could auto-update on Windows was never checked, and no longer matters under ADR-0002.
