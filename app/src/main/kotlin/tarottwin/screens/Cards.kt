@@ -1,0 +1,112 @@
+package tarottwin.screens
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import tarottwin.core.CardSummary
+import tarottwin.core.Core
+
+/** Every Card in rows on the sky, with the open one's sheet lying over it. */
+@Composable
+fun Cards(core: Core, modifier: Modifier = Modifier) {
+    val cards = remember { core.listCards() }
+    var openId by remember { mutableStateOf<String?>(null) }
+    val places = remember { mutableStateMapOf<String, Rect>() }
+
+    BoxWithConstraints(modifier) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(44.dp)) {
+            for (card in cards) {
+                CardOnSky(
+                    card,
+                    open = card.id == openId,
+                    Modifier.onGloballyPositioned { places[card.id] = it.boundsInParent() },
+                ) { openId = card.id }
+            }
+        }
+        openId?.let { id ->
+            key(id) {
+                CardSheet(remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth) { openId = null }
+            }
+        }
+    }
+}
+
+private val cardShape = RoundedCornerShape(12.dp)
+private val pictureShape = RoundedCornerShape(5.dp)
+
+@Composable
+private fun CardOnSky(card: CardSummary, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
+    val glow by animateFloatAsState(if (open) 1f else if (hovered || focused) 0.76f else 0f, motion(tween(250)))
+
+    Column(
+        modifier
+            .size(168.dp, 290.dp)
+            .dropShadow(cardShape, Shadows.card)
+            .goldGlow { glow }
+            .background(Colors.card, cardShape)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = card.name
+                selected = open
+            }
+            .padding(start = 9.dp, top = 9.dp, end = 9.dp),
+    ) {
+        // Stands in for the artwork until its public-domain status is verified (issue #17).
+        Box(Modifier.fillMaxWidth().weight(1f).background(Colors.cardPicture, pictureShape))
+        BasicText(
+            card.name.uppercase(),
+            // The Card already says its name; in capitals, a screen reader may spell it out.
+            Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 6.dp).clearAndSetSemantics { },
+            Type.cardName,
+        )
+    }
+}
+
+/** The gold light on a Card, from none at 0 to full at 1. */
+private fun Modifier.goldGlow(strength: () -> Float) = glow(Shadows.glow, strength).glow(Shadows.glowEdge, strength)
+
+private fun Modifier.glow(shadow: Shadow, strength: () -> Float) = dropShadow(cardShape) {
+    color = shadow.color
+    radius = shadow.radius.toPx()
+    spread = shadow.spread.toPx()
+    alpha = shadow.alpha * strength()
+}

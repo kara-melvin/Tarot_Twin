@@ -1,0 +1,153 @@
+package tarottwin
+
+import tarottwin.core.Core
+import tarottwin.core.bundledContent
+import tarottwin.shell.computerReducesMotion
+import tarottwin.shell.runApp
+import java.awt.EventQueue
+import java.awt.Frame
+import java.awt.Rectangle
+import java.awt.Robot
+import java.awt.Window
+import java.awt.event.InputEvent.BUTTON1_DOWN_MASK
+import java.awt.event.WindowEvent
+import javax.accessibility.Accessible
+import javax.accessibility.AccessibleRole
+import kotlin.concurrent.thread
+import kotlin.io.path.createTempDirectory
+
+/**
+ * The real app, open on the screen with its own empty data folder. A test finds things in it the way
+ * a screen reader does, by what they are and what they say, and uses them with the real mouse and keyboard.
+ */
+class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoCloseable {
+    private val folder = createTempDirectory("tarot-twin-e2e-")
+    private val app = thread { runApp(Core(folder, bundledContent()), reducesMotion) }
+    private val robot = Robot().apply { autoDelay = 10 }
+    private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
+
+    init {
+        waitUntil("the Cards are shown") { things().any { it.role == AccessibleRole.PUSH_BUTTON } }
+        settle()
+    }
+
+    fun button(name: String) = find(AccessibleRole.PUSH_BUTTON, name)
+
+    fun text(words: String) = find(AccessibleRole.LABEL, words)
+
+    /** Whether some text on the screen contains [words]. */
+    fun shows(words: String) = texts().any { words in it }
+
+    fun click(button: String) {
+        var before: Rectangle? = null
+        val place = eventually("the button \"$button\" appears and stands still") {
+            val now = button(button)
+            val still = now == before
+            before = now
+            now.takeIf { still }
+        }
+        clickOn(place)
+    }
+
+    /** Clicks a Card and waits for its sheet. */
+    fun openCard(name: String): Rectangle {
+        click(name)
+        return eventually("the sheet of $name opens") { sheet(name) }
+    }
+
+    fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())
+
+    /** Gives the app time to do something it should not do. Longer than any animation. */
+    fun settle() = Thread.sleep(600)
+
+    /** Clicks a place measured from the window's corner. */
+    fun clickAt(x: Int, y: Int) = click(window.locationOnScreen.x + x, window.locationOnScreen.y + y)
+
+    fun press(key: Int) {
+        robot.keyPress(key)
+        robot.keyRelease(key)
+    }
+
+    fun resize(width: Int, height: Int) = EventQueue.invokeAndWait {
+        window.minimumSize = null
+        window.setSize(width, height)
+    }
+
+    /** The window's place on the screen. */
+    val place: Rectangle get() = Rectangle(window.locationOnScreen, window.size)
+
+    /** The open sheet of a Card. */
+    fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
+
+    /** Every pixel of the window. */
+    fun picture(): IntArray = place.let { robot.createScreenCapture(it).getRGB(0, 0, it.width, it.height, null, 0, it.width) }
+
+    fun isMoving(): Boolean {
+        val before = picture()
+        settle()
+        return !before.contentEquals(picture())
+    }
+
+    fun whileAnotherWindowIsUsed(action: () -> Unit) {
+        val other = Frame("Another window").apply { setBounds(0, 0, 200, 200) }
+        EventQueue.invokeAndWait { other.isVisible = true }
+        waitUntil("the other window is in use") { other.isFocused }
+        action()
+        EventQueue.invokeAndWait { other.dispose() }
+        EventQueue.invokeAndWait { window.toFront(); window.requestFocus() }
+        waitUntil("the app is in use again") { window.isFocused }
+    }
+
+    private fun click(x: Int, y: Int) {
+        robot.mouseMove(x, y)
+        robot.mousePress(BUTTON1_DOWN_MASK)
+        robot.mouseRelease(BUTTON1_DOWN_MASK)
+    }
+
+    override fun close() {
+        window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
+        app.join(5_000)
+        check(!app.isAlive) { "The app did not close" }
+        folder.toFile().deleteRecursively()
+    }
+
+    private fun texts() = things().filter { it.role == AccessibleRole.LABEL }.map { it.name }
+
+    /** Where it is on the screen, or null if it is not there. */
+    private fun find(role: AccessibleRole, name: String): Rectangle? =
+        things().find { it.role == role && it.name == name }?.place
+
+    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle)
+
+    private fun things(): List<Thing> {
+        val found = mutableListOf<Thing>()
+        fun visit(accessible: Accessible) {
+            val context = accessible.accessibleContext ?: return
+            val name = context.accessibleName
+            val component = context.accessibleComponent
+            if (name != null && component != null) {
+                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size))
+            }
+            for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)
+        }
+        EventQueue.invokeAndWait { visit(window as Accessible) }
+        return found
+    }
+}
+
+/** Opens the app, uses it, and closes it. */
+fun withRunningApp(use: (RunningApp) -> Unit) = RunningApp().use(use)
+
+/** Waits for something the app does in its own time. */
+fun <T : Any> eventually(what: String, look: () -> T?): T {
+    val end = System.nanoTime() + 15_000_000_000
+    while (System.nanoTime() < end) {
+        look()?.let { return it }
+        Thread.sleep(50)
+    }
+    throw AssertionError("Waited 15 seconds, but not so: $what")
+}
+
+fun waitUntil(what: String, isSo: () -> Boolean) {
+    eventually(what) { isSo().takeIf { it } }
+}

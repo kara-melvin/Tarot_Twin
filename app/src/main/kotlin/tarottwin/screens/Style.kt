@@ -1,0 +1,98 @@
+@file:OptIn(InternalComposeUiApi::class)
+
+package tarottwin.screens
+
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.ResourceFont
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+
+// The visual style's values (issue #18). The screens name colors, shadows, grains and type by their role
+// and never hold such a value of their own, so a theme only has to replace what is in this file.
+
+object Colors {
+    val sky = Color(0xFF17120F)
+    val onSkySecondary = Color(0xFFB8AC95)
+    val onSkyRule = Color(0x4DD9CDB4)
+    val star = Color(0xFFFFEED2)
+    val skyCorners = Color.Black.copy(alpha = 0.55f)
+
+    val paper = Color(0xFFECE2CB)
+    val paperRule = Color(0xFFCDBF9F)
+    val ink = Color(0xFF2A2019)
+    val inkSecondary = Color(0xFF6B5A42)
+    val inkKeywords = Color(0xFF6B3F12)
+
+    val card = Color(0xFFEFE6D2)
+    val cardPicture = Color(0xFFD6C9A9)
+    val gold = Color(0xFFC9A24B)
+}
+
+object Shadows {
+    val card = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 12.dp), alpha = 0.6f)
+    val paper = Shadow(60.dp, Color.Black, offset = DpOffset(0.dp, 24.dp), alpha = 0.7f)
+    val paperEdge = Shadow(0.dp, Color(0xFFB9AB8C), offset = DpOffset(0.dp, 2.dp))
+    val paperInside = Shadow(70.dp, Color(0xFF7D5F2D), alpha = 0.18f)
+    /** The soft light around a hovered or open Card, and the thin line of it along the edge. */
+    val glow = Shadow(28.dp, Colors.gold, alpha = 0.42f)
+    val glowEdge = Shadow(0.dp, Colors.gold, spread = 1.dp, alpha = 0.7f)
+}
+
+object Grains {
+    val sky = Grain(linearColor(0.9f, 0.82f, 0.68f), across = 0.9f, down = 0.9f, octaves = 2, strength = 0.9f, opacity = 0.08f)
+    val paper = Grain(linearColor(0.62f, 0.5f, 0.32f), across = 0.035f, down = 0.6f, octaves = 3, strength = 0.55f, opacity = 0.5f)
+}
+
+object Type {
+    val menu = TextStyle(
+        color = Colors.onSkySecondary,
+        fontSize = 14.sp,
+        fontFamily = FontFamily(ResourceFont("fonts/PixelifySans.ttf")),
+        letterSpacing = 0.02.em,
+    ).withLineHeight(14 * 1.6)
+
+    val body = literata(18)
+    val keywords = body.copy(color = Colors.inkKeywords, fontStyle = FontStyle.Italic)
+    val orientation = body.copy(color = Colors.inkSecondary).smallCapitals()
+    val lensName = literata(17).copy(fontWeight = FontWeight.SemiBold).smallCapitals()
+    val sheetTitle = literata(32, lineHeight = 1.2)
+    val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
+    val close = literata(28, lineHeight = 1.0)
+}
+
+private fun literata(size: Int, lineHeight: Double = 1.6): TextStyle {
+    // Literata's letters are drawn differently at each size. A browser asks for that by itself; Compose
+    // has to be told, and only this constructor, which it marks as internal, can pass it on.
+    fun font(file: String, weight: FontWeight, style: FontStyle) = ResourceFont(
+        "fonts/$file.ttf", weight, style,
+        FontVariation.Settings(FontVariation.weight(weight.weight), FontVariation.Setting("opsz", size.toFloat())),
+    )
+    return TextStyle(
+        color = Colors.ink,
+        fontSize = size.sp,
+        fontFamily = FontFamily(
+            font("Literata", FontWeight.Normal, FontStyle.Normal),
+            font("Literata", FontWeight.SemiBold, FontStyle.Normal),
+            font("Literata-Italic", FontWeight.Normal, FontStyle.Italic),
+        ),
+    ).withLineHeight(size * lineHeight)
+}
+
+/** The space of a line is shared evenly above and below the letters, as a browser does. */
+private fun TextStyle.withLineHeight(height: Double) = copy(
+    lineHeight = height.sp,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+private fun TextStyle.smallCapitals() = copy(fontFeatureSettings = "smcp", letterSpacing = 0.08.em)

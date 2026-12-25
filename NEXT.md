@@ -1,13 +1,13 @@
 # Next steps for Tarot Twin
 
-This file lets a new session pick up where the design sessions (2026-12-24 and 2026-12-25) stopped. No app code is on `main` yet. Read `GLOSSARY.md` and `docs/adr/` first; they hold the vocabulary and the three architectural decisions. Read `docs/compose.md` before writing code. Everything below is decided unless it sits under "Still open".
+This file lets a new session pick up where the design sessions (2026-12-24 and 2026-12-25) stopped. `README.md` says how to run and test the app. Read `GLOSSARY.md` and `docs/adr/` first; they hold the vocabulary and the three architectural decisions. Read `docs/compose.md` before writing code. Everything below is decided unless it sits under "Still open".
 
 ## What to do next, in order
 
 1. **Done: the v1 spec and its tickets are on GitHub.** The spec is issue #1 on `kara-melvin/Tarot_Twin`. It is split into 16 tickets, #2 to #17, which are sub-issues of #1 with native "blocked by" links and the `ready-for-agent` label.
 2. **Done: the visual style is settled.** The visual spec is issue #18. Its reference mockup is `Lamplit-desk.dc.html` on the throwaway branch `prototype/visual-style` (the other three files there are rejected directions). Issues #1, #2, #3, #9, #10, #11 and #17 were edited to match it. Issue #18 has no tickets of its own: its rules are applied as each screen ticket is built.
 3. **Done: the stack is chosen.** The app is built in Kotlin with Compose Multiplatform, not Electron (ADR-0004). `docs/compose.md` holds what the trial taught us.
-4. **Build, starting with ticket #2** (app opens and shows a Card), test-first. It was built once in Electron, in PR #19 on the branch `ticket-2-app-opens-and-shows-a-card`. Its Card files, visual values and test scenarios carry over; its code does not. The new pull request replaces PR #19, which should then be closed unmerged. It has no blockers; #3, #5, #16 and #17 unblock once it is done. Its style tokens come from #18.
+4. **Build, test-first.** Ticket #2 (app opens and shows a Card) is built in PR #21, which replaces the Electron one (#19, closed unmerged). If #21 is still open, it waits for Kara to merge it, and that closes #2. Then #3, #5, #16 and #17 are unblocked: start each on a new branch from `main`. The three Cards in `content/cards/` are samples, to be replaced by the researched text from step 5.
 5. **Research each Lens, then draft Interpretations.** Use the `research` skill. Write one note per Lens in `docs/research/`, settling that Lens's conventions before any card text is written. Then draft in batches for Kara's review, Major Arcana first.
 
 Steps 4 and 5 can run in either order. Writing card text waits for the research in step 5.
@@ -52,5 +52,6 @@ No AI-written or generated readings, no predictive language, no light theme, no 
 ## Still open
 
 - **Per-Lens conventions.** Which numerology scheme, astrology system, color and symbol vocabularies and Fool's Journey stages to use is decided by the research (step 5 above).
-- **Reduce motion.** #18 stops all motion when the computer is set to reduce it, and Compose does not report that setting. How to read it on Linux and Windows is not known.
+- **Reduce motion.** The app follows the computer's setting, but this has not been tried on a real desktop or on Windows; see `docs/compose.md`. The setting in the app that stops the stars (#18) has no ticket yet.
+- **Keyboard focus.** Opening a Card does not move the focus into its sheet, nor back to the Card on closing. The Electron version did; no ticket asks for it yet.
 - **Untested in Compose.** Windows, accented and non-Latin typing, screen readers and installers; see `docs/compose.md`.
