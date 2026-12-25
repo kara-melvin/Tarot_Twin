@@ -107,6 +107,7 @@ val queenOfWands = """
     ## Suit & Element
 
     - suit/wands: Her wand is in leaf.
+    - element/fire: Hers is the fire of a hearth.
 
     ## Reflection Questions
 
@@ -115,13 +116,16 @@ val queenOfWands = """
 
 /** Every Correspondence that the Cards above link to, by its id. */
 val correspondences = mapOf(
-    "number/8" to "Eight" to "Eight asks where your strength goes.",
-    "color/blue" to "Blue" to "Blue asks what lies\nbeneath the surface.",
-    "color/yellow" to "Yellow" to "Yellow asks what is coming to light.",
-    "symbol/water" to "Water" to "Water stands for what moves in you.",
-    "suit/cups" to "Cups" to "Cups ask what you feel.",
-    "suit/wands" to "Wands" to "Wands ask what you want to begin.",
-    "element/water" to "Water" to "Water takes the shape of what holds it.",
-    "planet/saturn" to "Saturn" to "Saturn asks what you can carry.",
-    "sign/aquarius" to "Aquarius" to "Aquarius asks what you give to everyone.",
-).entries.associate { (named, text) -> named.first to "---\nname: ${named.second}\n---\n\n$text\n" }
+    "number/8" to correspondence("Eight", "Eight asks where your strength goes."),
+    "color/blue" to correspondence("Blue", "Blue asks what lies\nbeneath the surface."),
+    "color/yellow" to correspondence("Yellow", "Yellow asks what is coming to light."),
+    "symbol/water" to correspondence("Water", "Water stands for what moves in you."),
+    "suit/cups" to correspondence("Cups", "Cups ask what you feel."),
+    "suit/wands" to correspondence("Wands", "Wands ask what you want to begin."),
+    "element/fire" to correspondence("Fire", "Fire asks what needs tending."),
+    "element/water" to correspondence("Water", "Water takes the shape of what holds it."),
+    "planet/saturn" to correspondence("Saturn", "Saturn asks what you can carry."),
+    "sign/aquarius" to correspondence("Aquarius", "Aquarius asks what you give to everyone."),
+)
+
+fun correspondence(name: String, interpretation: String) = "---\nname: $name\n---\n\n$interpretation\n"

@@ -8,23 +8,35 @@ data class Card(val id: String, val name: String, val arcana: Arcana, val number
 
 enum class Arcana { MAJOR, MINOR }
 
-/** One kind of meaning through which a Card is read. */
+/** The eight Lenses, in the order they are read. */
+enum class LensType(val title: String) {
+    CORE_MEANING("Core Meaning"),
+    SUIT_AND_ELEMENT("Suit & Element"),
+    NUMEROLOGY("Numerology"),
+    COLORS("Colors"),
+    SYMBOLS("Symbols"),
+    ASTROLOGY("Astrology"),
+    FOOLS_JOURNEY("Fool's Journey"),
+    REFLECTION_QUESTIONS("Reflection Questions"),
+}
+
+/** What a Card shows through one of the eight Lenses. */
 sealed interface Lens {
-    val name: String
+    val type: LensType
 
     data class CoreMeaning(val upright: OrientationMeaning, val reversed: OrientationMeaning) : Lens {
-        override val name get() = "Core Meaning"
+        override val type get() = LensType.CORE_MEANING
     }
 
     /** Suit & Element, Numerology, Colors, Symbols or Astrology: what the Card shares with other Cards. */
-    data class OfCorrespondences(override val name: String, val links: List<Link>) : Lens
+    data class OfCorrespondences(override val type: LensType, val links: List<Link>) : Lens
 
     data class FoolsJourney(val text: String) : Lens {
-        override val name get() = "Fool's Journey"
+        override val type get() = LensType.FOOLS_JOURNEY
     }
 
     data class ReflectionQuestions(val questions: List<String>) : Lens {
-        override val name get() = "Reflection Questions"
+        override val type get() = LensType.REFLECTION_QUESTIONS
     }
 }
 
@@ -35,6 +47,6 @@ data class OrientationMeaning(val keywords: List<String>, val text: String)
 data class Link(val correspondence: Correspondence, val onThisCard: String)
 
 /** A meaning written once and shared by every Card that links to it. Its [id] is its kind and file name: "color/blue". */
-data class Correspondence(val id: String, val kind: Kind, val name: String, val interpretation: String)
+data class Correspondence(val id: String, val kind: CorrespondenceKind, val name: String, val interpretation: String)
 
-enum class Kind { NUMBER, COLOR, SYMBOL, SUIT, ELEMENT, PLANET, SIGN }
+enum class CorrespondenceKind { NUMBER, COLOR, SYMBOL, SUIT, ELEMENT, PLANET, SIGN }

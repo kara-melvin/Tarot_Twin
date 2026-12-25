@@ -92,7 +92,7 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
             Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Colors.paperRule))
             // The other Lenses are not on the sheet yet (#23).
             for (lens in card.lenses.filterIsInstance<Lens.CoreMeaning>()) {
-                BasicText(lens.name, Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
+                BasicText(lens.type.title, Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
                 OrientationSection("Upright", lens.upright)
                 OrientationSection("Reversed", lens.reversed)
             }

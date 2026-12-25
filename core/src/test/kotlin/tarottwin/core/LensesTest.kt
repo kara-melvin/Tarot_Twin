@@ -16,13 +16,13 @@ class LensesTest : AuthoredContent() {
 
     /** Each of a Card's Lenses that is made of Correspondences, with the ids of those. */
     private fun linksOf(id: String) = lensesOf(id).filterIsInstance<Lens.OfCorrespondences>()
-        .associate { lens -> lens.name to lens.links.map { it.correspondence.id } }
+        .associate { lens -> lens.type.title to lens.links.map { it.correspondence.id } }
 
     @Test
     fun `a Major Arcana Card's Lenses are read in order, without a suit it does not have`() {
         assertEquals(
             listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey", "Reflection Questions"),
-            lensesOf("the-star").map { it.name },
+            lensesOf("the-star").map { it.type.title },
         )
     }
 
@@ -30,11 +30,11 @@ class LensesTest : AuthoredContent() {
     fun `a Minor Arcana Card has no Fool's Journey, nor any Lens it has nothing for`() {
         assertEquals(
             listOf("Core Meaning", "Suit & Element", "Numerology", "Astrology", "Reflection Questions"),
-            lensesOf("eight-of-cups").map { it.name },
+            lensesOf("eight-of-cups").map { it.type.title },
         )
         assertEquals(
             listOf("Core Meaning", "Suit & Element", "Reflection Questions"),
-            lensesOf("queen-of-wands").map { it.name },
+            lensesOf("queen-of-wands").map { it.type.title },
         )
     }
 
@@ -61,11 +61,11 @@ class LensesTest : AuthoredContent() {
 
     @Test
     fun `a Correspondence in a Lens carries its shared Interpretation and the Card's own line`() {
-        val colors = lensesOf("the-star").filterIsInstance<Lens.OfCorrespondences>().single { it.name == "Colors" }
+        val colors = lensesOf("the-star").filterIsInstance<Lens.OfCorrespondences>().single { it.type == LensType.COLORS }
 
         assertEquals(
             Link(
-                Correspondence("color/blue", Kind.COLOR, "Blue", "Blue asks what lies beneath the surface."),
+                Correspondence("color/blue", CorrespondenceKind.COLOR, "Blue", "Blue asks what lies beneath the surface."),
                 onThisCard = "The clear night sky gives the scene its stillness.",
             ),
             colors.links.first(),

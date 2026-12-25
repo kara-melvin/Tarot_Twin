@@ -72,10 +72,25 @@ class ContentChecksTest : AuthoredContent() {
     }
 
     @Test
-    fun `a Minor Arcana Card must link to its suit`() {
-        val problem = "a link to its suit under \"## Suit & Element\" is missing"
-        assertCardRefused(problem, eightOfCups.without("Suit & Element"))
-        assertCardRefused(problem, eightOfCups.replace(Regex("- suit/.*\n"), ""))
+    fun `a Minor Arcana Card must link to one suit and its element`() {
+        assertCardRefused("\"## Suit & Element\" is missing", eightOfCups.without("Suit & Element"))
+        assertCardRefused("\"## Suit & Element\" should link to one suit", eightOfCups.replace(Regex("- suit/.*\n"), ""))
+        assertCardRefused("\"## Suit & Element\" should link to one suit", eightOfCups.replace("- element/water", "- suit/wands"))
+        assertCardRefused("\"## Suit & Element\" should link to an element", eightOfCups.replace(Regex("- element/.*\n"), ""))
+    }
+
+    @Test
+    fun `a Major Arcana Card cannot have a suit`() {
+        assertCardRefused(
+            "\"## Suit & Element\" is only for the Minor Arcana",
+            "$theStar\n\n## Suit & Element\n\n- suit/cups: She has none.",
+        )
+    }
+
+    @Test
+    fun `a Card with a number must have its Numerology`() {
+        assertCardRefused("\"## Numerology\" is missing", theStar.without("Numerology"))
+        assertCardRefused("\"## Numerology\" is missing", eightOfCups.without("Numerology"))
     }
 
     @Test
@@ -89,7 +104,7 @@ class ContentChecksTest : AuthoredContent() {
     @Test
     fun `writing that would never be shown is refused`() {
         assertCardRefused("\"## Symbol\" is not a part of a Card", theStar.replace("## Symbols", "## Symbol"))
-        assertCardRefused("there is writing before the first \"## \" heading", theStar.replaceFirst("## Upright", "# Upright"))
+        assertCardRefused("there is writing before the first \"## \" heading", theStar.replace("## Upright", "A note.\n\n## Upright"))
         assertCardRefused("\"## Colors\" is there twice", theStar.replace("## Symbols", "## Colors"))
         assertCardRefused("\"## Colors\" is empty", theStar.replace(Regex("- color/blue(.|\n)*golden\\."), ""))
         assertCardRefused(
@@ -111,7 +126,7 @@ class ContentChecksTest : AuthoredContent() {
     fun `a Correspondence of a kind that does not exist is refused`() {
         for (file in listOf("colour/blue.md", "blue.md")) {
             deleteAuthored("correspondences/colour/blue.md")
-            author("correspondences/$file", "---\nname: Blue\n---\n\nBlue asks.")
+            author("correspondences/$file", correspondence("Blue", "Blue asks."))
             assertRefused("$file: should be in a folder named for its kind: number, color, symbol, suit, element, planet or sign")
         }
     }
@@ -157,19 +172,48 @@ class ContentChecksTest : AuthoredContent() {
 
     @Test
     fun `an Interpretation of a Correspondence has at most three sentences`() {
-        author("correspondences/color/blue.md", "---\nname: Blue\n---\n\n${sentences(3)}")
+        author("correspondences/color/blue.md", correspondence("Blue", "${sentences(3)}"))
         openCore()
 
-        author("correspondences/color/blue.md", "---\nname: Blue\n---\n\n${sentences(4)}")
+        author("correspondences/color/blue.md", correspondence("Blue", "${sentences(4)}"))
         assertRefused("color/blue.md: the Interpretation has 4 sentences; the most is 3")
     }
 
     @Test
     fun `sentences are counted as a reader would`() {
-        val threeSentences = "\"Why now?\" asks A. E. Waite, e.g. of the 7.5 stars... or so. What if she stops?! She rests."
+        val threeSentences = "\"Why now?\" asks A. E. Waite, e.g. of the 7.5 stars... or so. What if she stops?! Mr. Waite rests."
 
-        author("correspondences/color/blue.md", "---\nname: Blue\n---\n\n$threeSentences")
-
+        author("correspondences/color/blue.md", correspondence("Blue", threeSentences))
         openCore()
+
+        author("correspondences/color/blue.md", correspondence("Blue", "$threeSentences She pours."))
+        assertRefused("color/blue.md: the Interpretation has 4 sentences; the most is 3")
+    }
+
+    @Test
+    fun `a list item that is not written as one is refused, not joined to the one before`() {
+        for (bullet in listOf("* ", "  - ", "-", "• ")) assertCardRefused(
+            "\"${bullet.trim()}${if (bullet == "-") "" else " "}color/yellow: The great star is golden.\" under \"## Colors\" should start with \"- \"",
+            theStar.replace("- color/yellow", "${bullet}color/yellow"),
+        )
+        assertCardRefused("\"## Reflection Questions\" has an empty item", theStar.replace("- Where has calm returned?", "- \n- Where now?"))
+    }
+
+    @Test
+    fun `a heading that is not written as one is refused, not shown as text`() {
+        assertCardRefused("\"##Symbols\" should be a heading of its own, starting with \"## \"", theStar.replace("## Symbols", "##Symbols"))
+        assertCardRefused("\"### Love\" should be a heading of its own, starting with \"## \"", theStar.replace("## Reversed", "### Love\n\n## Reversed"))
+
+        author("correspondences/color/blue.md", correspondence("Blue", "Blue asks.\n\n## Upright\n\nMore."))
+        assertRefused("color/blue.md: a Correspondence has no headings, but \"## Upright\" is there")
+    }
+
+    @Test
+    fun `a file in a folder that is never read is refused`() {
+        for (file in listOf("card/the-moon.md", "Cards/the-moon.md", "the-moon.md")) {
+            author(file, theStar)
+            assertRefused("$file: should be in cards/ or correspondences/")
+            deleteAuthored(file)
+        }
     }
 }

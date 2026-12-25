@@ -3,33 +3,36 @@ package tarottwin.core
 private const val CARDS = "cards/"
 private const val CORRESPONDENCES = "correspondences/"
 
-/**
- * The Lenses made of Correspondences, in order, with the kinds that belong in each. An element is in two:
- * a Minor Arcana Card has one through its suit, and some Major Arcana Cards have one as their astrology.
- */
-private val correspondenceLenses = mapOf(
-    "Suit & Element" to setOf(Kind.SUIT, Kind.ELEMENT),
-    "Numerology" to setOf(Kind.NUMBER),
-    "Colors" to setOf(Kind.COLOR),
-    "Symbols" to setOf(Kind.SYMBOL),
-    "Astrology" to setOf(Kind.PLANET, Kind.SIGN, Kind.ELEMENT),
-)
 private const val UPRIGHT = "Upright"
 private const val REVERSED = "Reversed"
-private const val FOOLS_JOURNEY = "Fool's Journey"
-private const val REFLECTION_QUESTIONS = "Reflection Questions"
-private val cardSections = correspondenceLenses.keys + setOf(UPRIGHT, REVERSED, FOOLS_JOURNEY, REFLECTION_QUESTIONS)
+
+/** The Lenses made of Correspondences, with the kinds that belong in each. */
+private val kindsInLens = mapOf(
+    LensType.SUIT_AND_ELEMENT to setOf(CorrespondenceKind.SUIT, CorrespondenceKind.ELEMENT),
+    LensType.NUMEROLOGY to setOf(CorrespondenceKind.NUMBER),
+    LensType.COLORS to setOf(CorrespondenceKind.COLOR),
+    LensType.SYMBOLS to setOf(CorrespondenceKind.SYMBOL),
+    // Some Major Arcana Cards have an element here. A Minor Arcana Card has one through its suit.
+    LensType.ASTROLOGY to setOf(CorrespondenceKind.PLANET, CorrespondenceKind.SIGN, CorrespondenceKind.ELEMENT),
+)
+
+/** The headings a Card may have. Its Core Meaning is under one for each Orientation. */
+private val cardHeadings = setOf(UPRIGHT, REVERSED) + (LensType.entries - LensType.CORE_MEANING).map { it.title }
 
 // How much can be read at a glance, at the table.
 private val keywordsAllowed = 3..5
 private const val MOST_SENTENCES = 3
 private const val MOST_SENTENCES_IN_CORE_MEANING = 5
 
-private val kinds = Kind.entries.associateBy { it.name.lowercase() }
+private val kindsByFolder = CorrespondenceKind.entries.associateBy { it.name.lowercase() }
 private val courtCard = Regex("(Page|Knight|Queen|King) of .*")
+private val writtenLink = Regex("([^\\s:]+/[^\\s:]+): *(.+)")
 
 /** Turns the authored [files], by their path within the content folder, into the app's content. */
 internal fun parseContent(files: Map<String, String>): Content {
+    files.keys.find { !it.startsWith(CARDS) && !it.startsWith(CORRESPONDENCES) }
+        ?.let { throw IllegalArgumentException("$it: should be in $CARDS or $CORRESPONDENCES") }
+
     fun <T> parseEach(folder: String, parse: (AuthoredFile) -> T) = files.filterKeys { it.startsWith(folder) }
         .map { (path, source) -> parse(AuthoredFile(path.removePrefix(folder), source)) }
 
@@ -39,42 +42,36 @@ internal fun parseContent(files: Map<String, String>): Content {
 
 private fun parseCorrespondence(file: AuthoredFile) = Correspondence(
     id = file.id,
-    kind = kinds[file.id.substringBefore("/", missingDelimiterValue = "")]
-        ?: file.refuse("should be in a folder named for its kind: ${kinds.keys.toList().dropLast(1).joinToString()} or ${kinds.keys.last()}"),
+    kind = kindsByFolder[file.id.substringBefore("/", missingDelimiterValue = "")] ?: file.refuse(
+        "should be in a folder named for its kind: " +
+            kindsByFolder.keys.toList().let { "${it.dropLast(1).joinToString()} or ${it.last()}" },
+    ),
     name = file.name,
-    interpretation = file.short(file.required(joinLines(file.body), "the Interpretation"), "the Interpretation", MOST_SENTENCES),
+    interpretation = file.withoutHeadings("the Interpretation", MOST_SENTENCES),
 )
 
 private fun parseCard(file: AuthoredFile, correspondences: Map<String, Correspondence>): Card {
-    file.sections.keys.find { it !in cardSections }?.let { file.refuse("\"## $it\" is not a part of a Card") }
+    file.sections.keys.find { it !in cardHeadings }?.let { file.refuse("${heading(it)} is not a part of a Card") }
 
     fun orientationMeaning(orientation: String, title: String): OrientationMeaning {
         val keywords = file.keywords(orientation)
-        if (keywords.size !in keywordsAllowed) {
-            file.refuse("\"keywords.$orientation\" has ${keywords.size} keywords; it should have ${keywordsAllowed.first} to ${keywordsAllowed.last}")
-        }
-        val paragraphs = file.requiredSection(title).trim().split(Regex("\n\\s*\n"))
-        if (paragraphs.size > 1) file.refuse("\"## $title\" has ${paragraphs.size} paragraphs; it should be one")
-        val text = file.short(joinLines(paragraphs.single()), "\"## $title\"", MOST_SENTENCES_IN_CORE_MEANING)
-        return OrientationMeaning(keywords, text)
+        if (keywords.size !in keywordsAllowed) file.refuse(
+            "\"keywords.$orientation\" has ${keywords.size} keywords; " +
+                "it should have ${keywordsAllowed.first} to ${keywordsAllowed.last}",
+        )
+        return OrientationMeaning(keywords, file.paragraph(title, MOST_SENTENCES_IN_CORE_MEANING))
     }
 
-    fun links(title: String, kinds: Set<Kind>) = file.items(title).map { item ->
-        val (id, line) = Regex("([^\\s:]+/[^\\s:]+): *(.+)").matchEntire(item)?.destructured
-            ?: file.refuse("\"$item\" under \"## $title\" should be a Correspondence, a colon and a line about this Card")
+    fun links(lens: LensType): List<Link> = file.items(lens.title).map { item ->
+        val under = heading(lens.title)
+        val (id, line) = writtenLink.matchEntire(item)?.destructured
+            ?: file.refuse("\"$item\" under $under should be a Correspondence, a colon and a line about this Card")
         val correspondence = correspondences[id]
-            ?: file.refuse("\"## $title\" links to $id, but there is no $CORRESPONDENCES$id.md")
-        if (correspondence.kind !in kinds) file.refuse("\"## $title\" links to $id, which belongs in another Lens")
-        Link(correspondence, file.short(line, id, MOST_SENTENCES))
-    }
-
-    fun foolsJourney() =
-        file.short(joinLines(file.requiredSection(FOOLS_JOURNEY)), "\"## $FOOLS_JOURNEY\"", MOST_SENTENCES)
-
-    fun reflectionQuestions(): List<String> {
-        file.requiredSection(REFLECTION_QUESTIONS)
-        return file.items(REFLECTION_QUESTIONS)
-            .map { file.short(it, "a question under \"## $REFLECTION_QUESTIONS\"", MOST_SENTENCES) }
+            ?: file.refuse("$under links to $id, but there is no $CORRESPONDENCES$id.md")
+        if (correspondence.kind !in kindsInLens.getValue(lens)) {
+            file.refuse("$under links to $id, which belongs in another Lens")
+        }
+        Link(correspondence, file.refuseLong(line, id, MOST_SENTENCES))
     }
 
     val name = file.name
@@ -83,30 +80,42 @@ private fun parseCard(file: AuthoredFile, correspondences: Map<String, Correspon
         "minor" -> Arcana.MINOR
         else -> file.refuse("\"arcana\" should be major or minor")
     }
-    val shared = correspondenceLenses
-        .map { (title, kinds) -> Lens.OfCorrespondences(title, links(title, kinds)) }
-        .filter { it.links.isNotEmpty() }
-    if (arcana == Arcana.MINOR) {
-        if (shared.none { lens -> lens.links.any { it.correspondence.kind == Kind.SUIT } }) {
-            file.refuse("a link to its suit under \"## Suit & Element\" is missing")
+    val number = when {
+        arcana == Arcana.MAJOR -> file.number(0..21)
+        courtCard.matches(name) -> null
+        else -> file.number(1..10)
+    }
+    val shared = kindsInLens.keys.associateWith(::links)
+
+    val suitAndElement = heading(LensType.SUIT_AND_ELEMENT.title)
+    val foolsJourney = LensType.FOOLS_JOURNEY.title
+    when (arcana) {
+        Arcana.MAJOR -> if (LensType.SUIT_AND_ELEMENT.title in file.sections) {
+            file.refuse("$suitAndElement is only for the Minor Arcana")
         }
-        if (FOOLS_JOURNEY in file.sections) file.refuse("\"## $FOOLS_JOURNEY\" is only for the Major Arcana")
+        Arcana.MINOR -> {
+            file.section(LensType.SUIT_AND_ELEMENT.title)
+            val kinds = shared.getValue(LensType.SUIT_AND_ELEMENT).map { it.correspondence.kind }
+            if (kinds.count { it == CorrespondenceKind.SUIT } != 1) file.refuse("$suitAndElement should link to one suit")
+            if (CorrespondenceKind.ELEMENT !in kinds) file.refuse("$suitAndElement should link to an element")
+            if (foolsJourney in file.sections) file.refuse("${heading(foolsJourney)} is only for the Major Arcana")
+        }
+    }
+    if (number != null) file.section(LensType.NUMEROLOGY.title)
+
+    fun lens(type: LensType): Lens? = when (type) {
+        LensType.CORE_MEANING ->
+            Lens.CoreMeaning(orientationMeaning("upright", UPRIGHT), orientationMeaning("reversed", REVERSED))
+        LensType.FOOLS_JOURNEY ->
+            if (arcana == Arcana.MAJOR) Lens.FoolsJourney(file.paragraph(foolsJourney, MOST_SENTENCES)) else null
+        LensType.REFLECTION_QUESTIONS -> {
+            file.section(type.title)
+            val questions = file.items(type.title)
+            for (question in questions) file.refuseLong(question, "a question under ${heading(type.title)}", MOST_SENTENCES)
+            Lens.ReflectionQuestions(questions)
+        }
+        else -> shared.getValue(type).ifEmpty { null }?.let { Lens.OfCorrespondences(type, it) }
     }
 
-    return Card(
-        id = file.id,
-        name = name,
-        arcana = arcana,
-        number = when {
-            arcana == Arcana.MAJOR -> file.number(0..21)
-            courtCard.matches(name) -> null
-            else -> file.number(1..10)
-        },
-        lenses = buildList {
-            add(Lens.CoreMeaning(orientationMeaning("upright", UPRIGHT), orientationMeaning("reversed", REVERSED)))
-            addAll(shared)
-            if (arcana == Arcana.MAJOR) add(Lens.FoolsJourney(foolsJourney()))
-            add(Lens.ReflectionQuestions(reflectionQuestions()))
-        },
-    )
+    return Card(file.id, name, arcana, number, LensType.entries.mapNotNull(::lens))
 }

@@ -32,7 +32,7 @@ class CardsTest : AuthoredContent() {
     @Test
     fun `every authored Card is listed by name`() {
         authorCard("the-star.md", theStar)
-        authorCard("eight-of-cups.md", theStar.replace("The Star", "Eight of Cups"))
+        authorCard("eight-of-cups.md", eightOfCups)
 
         assertEquals(
             listOf(CardSummary("eight-of-cups", "Eight of Cups"), CardSummary("the-star", "The Star")),
@@ -81,7 +81,7 @@ class CardsTest : AuthoredContent() {
         val core = Core(data, bundledContent())
         val links = core.listCards().flatMap { core.getCard(it.id).lenses }.filterIsInstance<Lens.OfCorrespondences>().flatMap { it.links }
 
-        assertEquals(Kind.entries.toSet(), links.map { it.correspondence.kind }.toSet())
+        assertEquals(CorrespondenceKind.entries.toSet(), links.map { it.correspondence.kind }.toSet())
     }
 
     @Test

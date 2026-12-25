@@ -88,12 +88,13 @@ Where the Fool is by now.
 | `number` | All but the court Cards: 0 to 21, or 1 to 10 | |
 | `keywords` | All, for each Orientation | 3 to 5 |
 | `## Upright`, `## Reversed` | All | One paragraph of at most 5 sentences |
-| `## Suit & Element` | Minor Arcana, which must link to their suit | 1 to 3 sentences a link |
-| `## Numerology`, `## Colors`, `## Symbols`, `## Astrology` | Where they apply; leave out the rest | 1 to 3 sentences a link |
+| `## Suit & Element` | Minor Arcana, which must link to one suit and its element | 1 to 3 sentences a link |
+| `## Numerology` | All with a `number` | 1 to 3 sentences a link |
+| `## Colors`, `## Symbols`, `## Astrology` | Where they apply; leave out the rest | 1 to 3 sentences a link |
 | `## Fool's Journey` | Major Arcana | 1 to 3 sentences |
 | `## Reflection Questions` | All | 1 to 3 sentences a question |
 
-A link is a Correspondence's folder and file name, a colon, and this Card's own line about it. An element can go under `## Suit & Element` or `## Astrology`. A Lens that is left out is not shown for that Card.
+A link is a Correspondence's folder and file name, a colon, and this Card's own line about it. A Major Arcana Card's element, if it has one, goes under `## Astrology`. A Lens that is left out is not shown for that Card.
 
 ## Edit a Correspondence
 
