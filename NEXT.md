@@ -1,12 +1,12 @@
 # Next steps for Tarot Twin
 
-This file lets a new session pick up where the design sessions (2026-12-24 and 2026-12-25) stopped. No code exists yet. Read `GLOSSARY.md` and `docs/adr/` first; they hold the vocabulary and the three architectural decisions. Everything below is decided unless it sits under "Still open".
+This file lets a new session pick up where the design sessions (2026-12-24 and 2026-12-25) stopped. Read `GLOSSARY.md` and `docs/adr/` first; they hold the vocabulary and the three architectural decisions. Everything below is decided unless it sits under "Still open".
 
 ## What to do next, in order
 
 1. **Done: the v1 spec and its tickets are on GitHub.** The spec is issue #1 on `kara-melvin/Tarot_Twin`. It is split into 16 tickets, #2 to #17, which are sub-issues of #1 with native "blocked by" links and the `ready-for-agent` label.
 2. **Done: the visual style is settled.** The visual spec is issue #18. Its reference mockup is `Lamplit-desk.dc.html` on the throwaway branch `prototype/visual-style` (the other three files there are rejected directions). Issues #1, #2, #3, #9, #10, #11 and #17 were edited to match it. Issue #18 has no tickets of its own: its rules are applied as each screen ticket is built.
-3. **Build, starting with ticket #2** (app opens and shows a Card). It has no blockers; #3, #5, #16 and #17 unblock once it is done. Its style tokens come from #18.
+3. **Build.** Ticket #2 (app opens and shows a Card) is built; `README.md` says how to run it and how the code is laid out. Closing it unblocks #3, #5, #16 and #17. The three Cards in `content/cards/` are samples, to be replaced by the researched text from step 4.
 4. **Research each Lens, then draft Interpretations.** Use the `research` skill. Write one note per Lens in `docs/research/`, settling that Lens's conventions before any card text is written. Then draft in batches for Kara's review, Major Arcana first.
 
 Steps 3 and 4 can run in either order. Writing card text waits for the research in step 4.

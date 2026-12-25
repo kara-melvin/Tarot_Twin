@@ -1,0 +1,204 @@
+body {
+  margin: 0;
+  background: var(--color-sky);
+  color: var(--color-on-sky);
+  font-family: var(--font-reading);
+  font-size: var(--size-body);
+  line-height: var(--line-body);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Sky */
+
+.sky,
+.sky > * {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sky-grain {
+  opacity: 0.08;
+}
+
+.sky-stars {
+  color: var(--color-star);
+}
+
+.sky-corners {
+  background: var(--sky-corners);
+}
+
+.screen {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-on-sky-rule);
+  color: var(--color-on-sky-secondary);
+  font-family: var(--font-menu);
+  font-size: var(--size-menu);
+  letter-spacing: 0.02em;
+}
+
+/* Cards */
+
+.stage {
+  position: relative;
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 36px 40px 56px;
+}
+
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 44px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 168px;
+  height: 290px;
+  padding: 9px 9px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: box-shadow 0.25s ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-card-hover);
+}
+
+.card[data-selected] {
+  box-shadow: var(--shadow-card-selected);
+}
+
+/* Stands in for the artwork until its public-domain status is verified (issue #17). */
+.card-picture {
+  flex: 1;
+  border-radius: 5px;
+  background: var(--color-card-picture);
+}
+
+.card-name {
+  padding: 5px 0 6px;
+  font-size: var(--size-card-name);
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Paper sheets */
+
+.sheet {
+  position: absolute;
+  box-sizing: border-box;
+  width: min(480px, 100% - 16px);
+  padding: 26px 32px 28px;
+  border-radius: 3px;
+  outline: none;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-paper);
+}
+
+.paper-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.sheet-content {
+  position: relative;
+}
+
+.sheet-close {
+  position: absolute;
+  top: -18px;
+  right: -24px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: var(--size-close);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sheet-title {
+  margin: 0;
+  padding-right: 24px;
+  font-size: var(--size-sheet-title);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.sheet-body {
+  margin-top: 14px;
+}
+
+.sheet-body p {
+  margin: 0 0 14px;
+}
+
+.lens-name,
+.orientation {
+  margin: 0;
+  font-variant: small-caps;
+  letter-spacing: var(--spacing-small-caps);
+}
+
+.lens-name {
+  padding: 10px 0 6px;
+  border-top: 1px solid var(--color-paper-rule);
+  font-size: var(--size-lens-name);
+  font-weight: 600;
+}
+
+.orientation {
+  color: var(--color-ink-secondary);
+  font-size: var(--size-body);
+  font-weight: 400;
+}
+
+.sheet-body .keywords {
+  margin-bottom: 6px;
+  color: var(--color-ink-keywords);
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

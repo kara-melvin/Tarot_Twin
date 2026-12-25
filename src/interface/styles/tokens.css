@@ -1,0 +1,41 @@
+/* The visual style's values (issue #18). Everything else refers to these by role,
+   so a theme only has to replace this file. */
+:root {
+  /* Sky */
+  --color-sky: #17120f;
+  --color-on-sky: #f1e9d8;
+  --color-on-sky-secondary: #b8ac95;
+  --color-on-sky-rule: rgb(217 205 180 / 0.3);
+  --color-star: rgb(255 238 210);
+  --sky-corners: radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(0 0 0 / 0.55) 100%);
+
+  /* Paper */
+  --color-paper: #ece2cb;
+  --color-ink: #2a2019;
+  --color-ink-secondary: #6b5a42;
+  --color-ink-keywords: #6b3f12;
+  --color-paper-rule: #cdbf9f;
+  --shadow-paper:
+    0 24px 60px rgb(0 0 0 / 0.7), 0 2px 0 #b9ab8c, inset 0 0 70px rgb(125 95 45 / 0.18);
+
+  /* Cards */
+  --color-card: #efe6d2;
+  --color-card-picture: #d6c9a9;
+  --shadow-card: 0 12px 30px rgb(0 0 0 / 0.6);
+  --shadow-card-hover:
+    0 0 0 1px rgb(201 162 75 / 0.55), 0 0 26px rgb(201 162 75 / 0.32), var(--shadow-card);
+  --shadow-card-selected:
+    0 0 0 1px rgb(201 162 75 / 0.7), 0 0 30px rgb(201 162 75 / 0.42), var(--shadow-card);
+
+  /* Type */
+  --font-reading: 'Literata Variable', Georgia, serif;
+  --font-menu: 'Pixelify Sans Variable', monospace;
+  --size-body: 18px;
+  --size-menu: 14px;
+  --size-card-name: 13px;
+  --size-lens-name: 17px;
+  --size-sheet-title: 32px;
+  --size-close: 28px;
+  --line-body: 1.6;
+  --spacing-small-caps: 0.08em;
+}
