@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.boundsInParent
@@ -100,15 +101,12 @@ private fun CardOnSky(card: CardSummary, open: Boolean, modifier: Modifier, onCl
     }
 }
 
-/** A soft light around a Card, and a thin line of it along the edge. */
-private fun Modifier.goldGlow(strength: () -> Float) = this
-    .dropShadow(cardShape) {
-        color = Colors.gold
-        radius = 28.dp.toPx()
-        alpha = 0.42f * strength()
-    }
-    .dropShadow(cardShape) {
-        color = Colors.gold
-        spread = 1.dp.toPx()
-        alpha = 0.7f * strength()
-    }
+/** The gold light on a Card, from none at 0 to full at 1. */
+private fun Modifier.goldGlow(strength: () -> Float) = glow(Shadows.glow, strength).glow(Shadows.glowEdge, strength)
+
+private fun Modifier.glow(shadow: Shadow, strength: () -> Float) = dropShadow(cardShape) {
+    color = shadow.color
+    radius = shadow.radius.toPx()
+    spread = shadow.spread.toPx()
+    alpha = shadow.alpha * strength()
+}

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -26,23 +26,23 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** The dark sky behind every screen: grain, slowly rising stars, and corners darkened like lamplight. */
+/** The background of every screen: a dark sky with a faint grain, stars rising slowly, and a dim light in the middle. */
 @Composable
 fun Sky() {
-    var seconds by remember { mutableFloatStateOf(0f) }
+    var seconds by remember { mutableDoubleStateOf(0.0) }
     if (!LocalReduceMotion.current) {
         LaunchedEffect(Unit) {
             var last = withFrameNanos { it }
             while (true) withFrameNanos { now ->
                 // After a pause, such as a minimised window, the stars go on from where they were.
-                seconds += ((now - last) / 1e9f).coerceAtMost(0.1f)
+                seconds += ((now - last) / 1e9).coerceAtMost(0.1)
                 last = now
             }
         }
     }
 
     val grain = remember {
-        val image = grain(1024, 1024, Colors.skyGrain, strength = 0.9f, across = 0.9f, down = 0.9f, octaves = 2)
+        val image = grain(1024, 1024, Grains.sky)
         ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
     }
     Spacer(
@@ -52,7 +52,7 @@ fun Sky() {
             val stars = List((area / AREA_PER_STAR).toInt()) { Star(random) }
             onDrawBehind {
                 drawRect(Colors.sky)
-                drawRect(grain, alpha = 0.08f)
+                drawRect(grain, alpha = Grains.sky.opacity)
                 for (star in stars) draw(star, seconds)
                 darkenCorners()
             }
@@ -75,10 +75,10 @@ private class Star(random: Random) {
 
 private fun Random.between(low: Float, high: Float) = low + nextFloat() * (high - low)
 
-private fun DrawScope.draw(star: Star, seconds: Float) {
+private fun DrawScope.draw(star: Star, seconds: Double) {
     val journey = star.start + seconds / star.secondsToCross
-    val risen = journey - floor(journey)
-    val fade = if (star.twinkles) 0.55f + 0.45f * sin(2 * PI.toFloat() * (seconds / star.secondsToTwinkle + star.across)) else 1f
+    val risen = (journey - floor(journey)).toFloat()
+    val fade = if (star.twinkles) 0.55f + 0.45f * sin(2 * PI * (seconds / star.secondsToTwinkle + star.across)).toFloat() else 1f
     drawCircle(
         Colors.star,
         radius = star.radius * density,

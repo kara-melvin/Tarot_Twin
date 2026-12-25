@@ -26,6 +26,11 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
     private val robot = Robot().apply { autoDelay = 10 }
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
 
+    init {
+        waitUntil("the Cards are shown") { things().any { it.role == AccessibleRole.PUSH_BUTTON } }
+        settle()
+    }
+
     fun button(name: String) = find(AccessibleRole.PUSH_BUTTON, name)
 
     fun text(words: String) = find(AccessibleRole.LABEL, words)
@@ -42,6 +47,12 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
             now.takeIf { still }
         }
         clickOn(place)
+    }
+
+    /** Clicks a Card and waits for its sheet. */
+    fun openCard(name: String): Rectangle {
+        click(name)
+        return eventually("the sheet of $name opens") { sheet(name) }
     }
 
     fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())

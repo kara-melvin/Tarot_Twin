@@ -130,4 +130,17 @@ class CardsTest {
         assertEquals(listOf("Eight of Cups", "Queen of Wands", "The Star"), core.listCards().map { it.name })
         assertEquals(listOf("hope", "renewal", "quiet trust"), core.getCard("the-star").upright.keywords)
     }
+
+    @Test
+    fun `quotation marks and stray commas in a Card file's header are not shown`() {
+        authorCard("the-star.md", theStar)
+        val tidy = openCore().getCard("the-star")
+
+        authorCard(
+            "the-star.md",
+            theStar.replace("name: The Star", "name: \"The Star\"").replace("[hope, renewal, quiet trust]", "[hope, \"renewal\", , quiet trust,]"),
+        )
+
+        assertEquals(tidy, openCore().getCard("the-star"))
+    }
 }

@@ -23,6 +23,9 @@ fun readContent(folder: Path): Content = Content(cardFiles(folder).map { parseCa
 
 private fun cardFiles(folder: Path) = folder.resolve("cards").listDirectoryEntries("*.md").sorted()
 
+/** Authors may put quotation marks around a name or keyword; they are not part of it. */
+private fun unquoted(words: String) = words.trim().removeSurrounding("\"").trim()
+
 /** The content compiled into the app. */
 fun bundledContent(): Content = Content(
     bundled("cards.txt").lines().map { file -> parseCard(file, bundled("cards/$file")) },
@@ -34,8 +37,8 @@ private fun bundled(file: String): String =
 
 /**
  * Run by the build: compiles the authored files in the first folder into the second, which is bundled
- * with the app. A Card with a part missing stops the build. The list of files is there because a
- * program cannot ask what is inside its own bundle.
+ * with the app. A Card with a part missing stops the build. The list of files is there because
+ * Java has no simple way to ask what is inside a bundle.
  */
 fun main(folders: Array<String>) {
     val (authored, compiled) = folders.map { Path(it) }
@@ -56,16 +59,21 @@ private fun parseCard(file: String, source: String): Card {
     val body = "\n" + parts?.groupValues?.get(2)
 
     fun headerLine(pattern: String) = Regex("^$pattern$", RegexOption.MULTILINE).find(header)?.groupValues?.get(1)
-    fun meaning(orientation: String, title: String) = CoreMeaning(
-        keywords = headerLine(" +$orientation: *\\[(.*)] *").required("\"keywords.$orientation\"").split(",").map { it.trim() },
+    fun keywords(orientation: String): List<String> {
+        val written = headerLine(" +$orientation: *\\[(.*)] *").orEmpty()
+        return written.split(",").map(::unquoted).filter { it.isNotEmpty() }
+            .also { require(it.isNotEmpty()) { "$file: \"keywords.$orientation\" is missing" } }
+    }
+    fun coreMeaning(orientation: String, title: String) = CoreMeaning(
+        keywords = keywords(orientation),
         // An author may wrap a paragraph over several lines.
         text = body.substringAfter("\n## $title\n", "").substringBefore("\n## ").required("\"## $title\"").replace(Regex("\\s+"), " "),
     )
 
     return Card(
         id = file.removeSuffix(".md"),
-        name = headerLine("name: *(.*)").required("\"name\""),
-        upright = meaning("upright", "Upright"),
-        reversed = meaning("reversed", "Reversed"),
+        name = unquoted(headerLine("name: *(.*)").orEmpty()).required("\"name\""),
+        upright = coreMeaning("upright", "Upright"),
+        reversed = coreMeaning("reversed", "Reversed"),
     )
 }

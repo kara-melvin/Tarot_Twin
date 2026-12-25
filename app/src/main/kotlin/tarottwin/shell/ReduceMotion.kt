@@ -13,7 +13,7 @@ import java.lang.foreign.ValueLayout.JAVA_INT
  * A system that gives no answer counts as not set.
  */
 fun computerReducesMotion(): Boolean = runCatching {
-    if (System.getProperty("os.name").startsWith("Windows")) windowsReducesMotion() else linuxReducesMotion()
+    if (isWindows()) windowsReducesMotion() else linuxReducesMotion()
 }.getOrDefault(false)
 
 /** Windows 11: Settings > Accessibility > Visual effects > Animation effects. */

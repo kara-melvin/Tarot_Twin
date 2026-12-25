@@ -3,6 +3,7 @@ package tarottwin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** All motion stops when the computer is set to reduce it (#18). */
 class ReduceMotionTest {
@@ -12,19 +13,15 @@ class ReduceMotionTest {
 
     @Test
     fun `the stars drift`() = withApp { app ->
-        waitUntil("the stars move") { app.isMoving() }
+        assertTrue(app.isMoving())
     }
 
     @Test
     fun `nothing moves when the computer is set to reduce motion`() {
         computerReducesMotion = true
         withApp { app ->
-            waitUntil("the Cards are shown") { app.button("The Star") != null }
-            app.settle()
-
             assertFalse(app.isMoving())
-            app.click("The Star")
-            val opened = eventually("the sheet is open") { app.sheet("The Star") }
+            val opened = app.openCard("The Star")
             app.settle()
             assertEquals(app.sheet("The Star"), opened, "the sheet was still growing")
             assertFalse(app.isMoving())
@@ -33,7 +30,7 @@ class ReduceMotionTest {
 
     @Test
     fun `a change to the setting is followed when the person comes back to the app`() = withApp { app ->
-        waitUntil("the stars move") { app.isMoving() }
+        assertTrue(app.isMoving())
 
         app.whileAnotherWindowIsUsed { computerReducesMotion = true }
 

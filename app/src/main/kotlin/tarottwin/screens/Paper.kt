@@ -20,9 +20,6 @@ fun Modifier.paper(): Modifier = this
     .innerShadow(shape, Shadows.paperInside)
     .clip(shape)
     .drawWithCache {
-        val fibres = grain(
-            size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1),
-            Colors.paperGrain, strength = 0.55f, across = 0.035f / density, down = 0.6f / density, octaves = 3,
-        )
-        onDrawBehind { drawImage(fibres, alpha = 0.5f, blendMode = BlendMode.Multiply) }
+        val fibres = grain(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Grains.paper, density)
+        onDrawBehind { drawImage(fibres, alpha = Grains.paper.opacity, blendMode = BlendMode.Multiply) }
     }

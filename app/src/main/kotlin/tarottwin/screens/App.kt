@@ -24,7 +24,7 @@ fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(LocalReduc
     Sky()
     Column {
         Menu()
-        // The space around the Cards scrolls with them, so that their glow is not cut off.
+        // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
         Box(Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
             Cards(core, Modifier.widthIn(max = 1400.dp).fillMaxWidth().padding(start = 40.dp, top = 36.dp, end = 40.dp, bottom = 56.dp))
         }

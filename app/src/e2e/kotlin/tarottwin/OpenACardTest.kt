@@ -24,16 +24,14 @@ class OpenACardTest {
 
     @Test
     fun `only the × closes a Card, and another Card takes its place`() = withRunningApp { app ->
-        app.click("Eight of Cups")
-        waitUntil("the sheet opens") { app.sheet("Eight of Cups") != null }
+        app.openCard("Eight of Cups")
 
         app.press(KeyEvent.VK_ESCAPE)
         app.clickAt(5, 700)
         app.settle()
         assertNotNull(app.sheet("Eight of Cups"), "Escape or the sky closed the sheet")
 
-        app.click("The Star")
-        waitUntil("The Star takes its place") { app.sheet("The Star") != null }
+        app.openCard("The Star")
         assertNull(app.sheet("Eight of Cups"))
 
         app.click("Close")
@@ -42,8 +40,7 @@ class OpenACardTest {
 
     @Test
     fun `clicking on a sheet does not reach the Card underneath`() = withRunningApp { app ->
-        app.click("Queen of Wands")
-        waitUntil("the sheet opens") { app.sheet("Queen of Wands") != null }
+        app.openCard("Queen of Wands")
         app.settle()
 
         // The sheet covers the right side of the Eight of Cups.
@@ -56,9 +53,8 @@ class OpenACardTest {
     }
 
     @Test
-    fun `an open Card stays in view when the window is made smaller`() = withRunningApp { app ->
-        app.click("The Star")
-        waitUntil("the sheet opens") { app.sheet("The Star") != null }
+    fun `an open Card stays within the sides of the window when the window is made smaller`() = withRunningApp { app ->
+        app.openCard("The Star")
 
         // Narrow enough that The Star moves down to a second row.
         app.resize(600, 700)

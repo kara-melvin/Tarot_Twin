@@ -44,17 +44,18 @@ private val growing = tween<Float>(280, easing = CubicBezierEasing(0.16f, 0.9f, 
 private val shrinking = tween<Float>(190, easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.4f))
 
 /**
- * A Card's paper sheet. It lies [over] its Card, as far as it can while staying [within] the width of
- * the sky, and grows out of the Card and shrinks back into it. Only the × closes it.
+ * A Card's paper sheet. It lies [over] its Card, as far as it can within the width [within]
+ * which it must stay, and grows out of the Card and shrinks back into it. Only the × closes it.
  */
 @Composable
 fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
     val scope = rememberCoroutineScope()
     val grow = motion(growing)
     val shrink = motion(shrinking)
-    // Starting at full size, and not only getting there at once, so that no small sheet flashes by.
-    val size = remember { Animatable(if (grow == growing) 0f else 1f) }
-    LaunchedEffect(Unit) { size.animateTo(1f, grow) }
+    // Without motion it starts open, so that no small sheet flashes by.
+    val still = LocalReduceMotion.current
+    val opened = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, grow) }
 
     val margin = 8.dp
     val width = 480.dp.coerceAtMost(within - margin * 2)
@@ -67,13 +68,13 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
             // Padding and not an offset, so that the sky can be scrolled to the end of the sheet.
             .absolutePadding(left = left, top = top)
             .graphicsLayer {
-                val scale = 0.03f + 0.97f * size.value
+                val scale = 0.03f + 0.97f * opened.value
                 scaleX = scale
                 scaleY = scale
-                alpha = 0.2f + 0.8f * size.value
+                alpha = 0.2f + 0.8f * opened.value
                 transformOrigin = TransformOrigin(
-                    (over.center.x - left.toPx()) / this.size.width,
-                    (over.center.y - top.toPx()) / this.size.height,
+                    (over.center.x - left.toPx()) / size.width,
+                    (over.center.y - top.toPx()) / size.height,
                 )
             }
             .width(width)
@@ -89,12 +90,12 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
             BasicText(card.name, Modifier.padding(end = 24.dp).semantics { heading() }, Type.sheetTitle)
             Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Colors.paperRule))
             BasicText("Core Meaning", Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
-            Meaning("Upright", card.upright)
-            Meaning("Reversed", card.reversed)
+            OrientationMeaning("Upright", card.upright)
+            OrientationMeaning("Reversed", card.reversed)
         }
         CloseButton(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             scope.launch {
-                size.animateTo(0f, shrink)
+                opened.animateTo(0f, shrink)
                 onClosed()
             }
         }
@@ -102,7 +103,7 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
 }
 
 @Composable
-private fun Meaning(orientation: String, meaning: CoreMeaning) {
+private fun OrientationMeaning(orientation: String, meaning: CoreMeaning) {
     BasicText(orientation, Modifier.semantics { heading() }, Type.orientation)
     BasicText(meaning.keywords.joinToString(" · "), Modifier.padding(bottom = 6.dp), Type.keywords)
     BasicText(meaning.text, Modifier.padding(bottom = 14.dp), Type.body)

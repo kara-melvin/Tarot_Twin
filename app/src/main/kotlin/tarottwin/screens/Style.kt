@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-// The visual style's values (issue #18). The screens name colors, shadows and type by their role and
-// never hold a value of their own, so a theme only has to replace what is in this file.
+// The visual style's values (issue #18). The screens name colors, shadows, grains and type by their role
+// and never hold such a value of their own, so a theme only has to replace what is in this file.
 
 object Colors {
     val sky = Color(0xFF17120F)
@@ -27,11 +27,9 @@ object Colors {
     val onSkyRule = Color(0x4DD9CDB4)
     val star = Color(0xFFFFEED2)
     val skyCorners = Color.Black.copy(alpha = 0.55f)
-    val skyGrain = linearColor(0.9f, 0.82f, 0.68f)
 
     val paper = Color(0xFFECE2CB)
     val paperRule = Color(0xFFCDBF9F)
-    val paperGrain = linearColor(0.62f, 0.5f, 0.32f)
     val ink = Color(0xFF2A2019)
     val inkSecondary = Color(0xFF6B5A42)
     val inkKeywords = Color(0xFF6B3F12)
@@ -46,6 +44,14 @@ object Shadows {
     val paper = Shadow(60.dp, Color.Black, offset = DpOffset(0.dp, 24.dp), alpha = 0.7f)
     val paperEdge = Shadow(0.dp, Color(0xFFB9AB8C), offset = DpOffset(0.dp, 2.dp))
     val paperInside = Shadow(70.dp, Color(0xFF7D5F2D), alpha = 0.18f)
+    /** The soft light around a hovered or open Card, and the thin line of it along the edge. */
+    val glow = Shadow(28.dp, Colors.gold, alpha = 0.42f)
+    val glowEdge = Shadow(0.dp, Colors.gold, spread = 1.dp, alpha = 0.7f)
+}
+
+object Grains {
+    val sky = Grain(linearColor(0.9f, 0.82f, 0.68f), across = 0.9f, down = 0.9f, octaves = 2, strength = 0.9f, opacity = 0.08f)
+    val paper = Grain(linearColor(0.62f, 0.5f, 0.32f), across = 0.035f, down = 0.6f, octaves = 3, strength = 0.55f, opacity = 0.5f)
 }
 
 object Type {

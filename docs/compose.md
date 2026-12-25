@@ -29,7 +29,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 
 ## The reduce-motion setting
 
-The app asks when it opens and whenever the person comes back to its window. Every animation goes through `motion()` or reads `LocalReduceMotion`.
+The app asks when it opens and whenever the person leaves its window or comes back to it. Every animation goes through `motion()` or reads `LocalReduceMotion`.
 
 | System | Where the answer comes from | Tried |
 |---|---|---|

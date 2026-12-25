@@ -33,8 +33,8 @@ fun runApp(core: Core, reducesMotion: () -> Boolean = ::computerReducesMotion) =
 }
 
 /**
- * The computer's reduce-motion setting. It is asked for again whenever the person comes back to the
- * window, which is when they may have changed it. Nothing moves until the first answer.
+ * The computer's reduce-motion setting. It is asked for again whenever the person leaves the window or
+ * comes back to it, because in between they may have changed it. Nothing moves until the first answer.
  */
 @Composable
 private fun followed(reducesMotion: () -> Boolean): Boolean {

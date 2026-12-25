@@ -4,19 +4,18 @@ import jdk.jfr.Recording
 import jdk.jfr.consumer.RecordedEvent
 import jdk.jfr.consumer.RecordedMethod
 import jdk.jfr.consumer.RecordingFile
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.nio.channels.SocketChannel
+import java.nio.ByteBuffer
+import java.nio.channels.DatagramChannel
 import java.time.Duration
 import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteExisting
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /** The app never connects to the internet (ADR-0002). */
 class PrivacyTest {
@@ -24,8 +23,7 @@ class PrivacyTest {
     fun `opening the app and a Card opens no network connection`() {
         val used = networkUseDuring {
             withRunningApp { app ->
-                app.click("The Star")
-                waitUntil("the Card is open") { app.sheet("The Star") != null }
+                app.openCard("The Star")
                 app.settle()
                 app.click("Close")
             }
@@ -36,18 +34,22 @@ class PrivacyTest {
 
     /** Without this, the test above would also pass if the watching did not work. */
     @Test
-    fun `each way of using the network would be noticed`() {
+    fun `every method being watched is noticed when it is used`() {
         val here = InetAddress.getLoopbackAddress()
         ServerSocket(0, 5, here).use { server ->
             val address = InetSocketAddress(here, server.localPort)
-            val ways = mapOf(
-                "a connection" to { Socket().use { it.connect(address) } },
-                "a connection through a channel" to { SocketChannel.open(address).close() },
-                "a message without a connection" to { DatagramSocket().use { it.send(DatagramPacket(ByteArray(1), 1, address)) } },
-                "waiting for others to connect" to { ServerSocket(0, 5, here).close() },
-                "looking up a name" to { InetAddress.getAllByName("localhost"); Unit },
+            val bound = DatagramChannel.open().bind(InetSocketAddress(here, 0))
+            val ways = mapOf<String, () -> Any>(
+                "sun.nio.ch.Net.connect" to { Socket().use { it.connect(address) } },
+                "sun.nio.ch.Net.bind" to { ServerSocket(0, 5, here).close() },
+                "sun.nio.ch.DatagramChannelImpl.send" to { bound.use { it.send(ByteBuffer.allocate(1), address) } },
+                "java.net.InetAddress.getAddressesFromNameService" to { InetAddress.getAllByName("localhost") },
+                "java.net.InetAddress.getHostFromNameService" to { InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)).hostName },
             )
-            for ((way, use) in ways) assertNotEquals(emptyList(), networkUseDuring(use), way)
+            for ((method, use) in ways) {
+                val used = networkUseDuring { use() }
+                assertTrue(used.any { it.startsWith("$method ") }, "$method was not noticed, only $used")
+            }
         }
     }
 }
