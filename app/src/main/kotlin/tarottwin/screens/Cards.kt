@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -53,6 +55,7 @@ fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(44.dp)) {
             for (card in cards) {
                 CardOnSky(
+                    core,
                     card,
                     open = card.id == openId,
                     Modifier.onGloballyPositioned { places[card.id] = it.boundsInParent() },
@@ -71,7 +74,7 @@ private val cardShape = RoundedCornerShape(12.dp)
 private val pictureShape = RoundedCornerShape(5.dp)
 
 @Composable
-private fun CardOnSky(card: CardSummary, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
@@ -79,7 +82,8 @@ private fun CardOnSky(card: CardSummary, open: Boolean, modifier: Modifier, onCl
 
     Column(
         modifier
-            .size(168.dp, 290.dp)
+            // High enough that the artwork, whose height differs a little from Card to Card, loses next to nothing.
+            .size(168.dp, 304.dp)
             .dropShadow(cardShape, Shadows.card)
             .goldGlow { glow }
             .background(Colors.card, cardShape)
@@ -91,8 +95,9 @@ private fun CardOnSky(card: CardSummary, open: Boolean, modifier: Modifier, onCl
             }
             .padding(start = 9.dp, top = 9.dp, end = 9.dp),
     ) {
-        // Stands in for the artwork until its public-domain status is verified (issue #17).
-        Box(Modifier.fillMaxWidth().weight(1f).background(Colors.cardPicture, pictureShape))
+        Box(Modifier.fillMaxWidth().weight(1f).clip(pictureShape).background(Colors.cardPicture)) {
+            Artwork(core, card.id, width = 150.dp, Modifier.fillMaxHeight())
+        }
         BasicText(
             card.name.uppercase(),
             // The Card already says its name; in capitals, a screen reader may spell it out.

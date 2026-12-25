@@ -4,42 +4,61 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createParentDirectories
+import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 
-/** The app's own written content. */
-class Content(val cards: List<Card>)
+/** The app's own content: what is written about the Cards, and their pictures. */
+class Content internal constructor(val cards: List<Card>, internal val artwork: Artwork)
 
-/** Reads the authored files in [folder]. Fails, naming the file, if something in one is wrong. */
-fun readContent(folder: Path): Content = parseContent(authoredFiles(folder))
+/**
+ * Reads the authored files in [folder]. Fails, naming the file, if something in one is wrong,
+ * or if this is for a [release] and something is still missing.
+ */
+fun readContent(folder: Path, release: Boolean = false): Content =
+    contentOf(authoredFiles(folder), AuthoredArtwork(folder), release)
+
+private fun contentOf(files: Map<String, String>, artwork: Artwork, release: Boolean): Content {
+    val cards = parseCards(files)
+    if (release) for (card in cards) {
+        requireNotNull(artwork.large(card.id)) { "${card.id}.md: there is no ${artworkFile(card.id)}" }
+    }
+    return Content(cards, artwork)
+}
 
 /** The text of every authored file, by its path within [folder]. */
-private fun authoredFiles(folder: Path): Map<String, String> = folder.walk()
+private fun authoredFiles(folder: Path): Map<String, String> = folder.walk().filter { it.extension == "md" }
     .associate { it.relativeTo(folder).invariantSeparatorsPathString to it.readText() }
-    .filterKeys { it.endsWith(".md") }
     .toSortedMap()
 
 /** The content compiled into the app. */
-fun bundledContent(): Content = parseContent(bundled("files.txt").lines().associateWith(::bundled))
+fun bundledContent(): Content = Content(parseCards(bundledText("files.txt").lines().associateWith(::bundledText)), BundledArtwork)
 
-private fun bundled(file: String): String =
-    checkNotNull(Content::class.java.getResourceAsStream("/content/$file")) { "The app is missing $file" }
-        .use { it.readBytes().decodeToString() }
+private object BundledArtwork : Artwork {
+    override fun large(cardId: String) = bundled(artworkFile(cardId))
+    override fun thumbnail(cardId: String) = bundled(thumbnailFile(cardId))
+}
+
+private fun bundledText(file: String) = checkNotNull(bundled(file)) { "The app is missing $file" }.decodeToString()
+
+private fun bundled(file: String): ByteArray? =
+    Content::class.java.getResourceAsStream("/content/$file")?.use { it.readBytes() }
 
 /**
  * Run by the build: compiles the authored files in the first folder into the second, which is bundled
- * with the app. Content that is wrong stops the build. The list of files is there because
- * Java has no simple way to ask what is inside a bundle.
+ * with the app. Content that is wrong stops the build; after a third word, "release", so does content
+ * that is not finished. The list of files is there because Java has no simple way to ask what is inside a bundle.
  */
-fun main(folders: Array<String>) {
-    val (authored, compiled) = folders.map { Path(it) }
+fun main(arguments: Array<String>) {
+    val (authored, compiled) = arguments.map { Path(it) }
     val files = authoredFiles(authored)
-    try {
-        parseContent(files)
+    val artwork = try {
+        AuthoredArtwork(authored).also { contentOf(files, it, release = arguments.getOrNull(2) == "release") }
     } catch (problem: IllegalArgumentException) {
         // Only the message: a stack trace would bury it.
         System.err.println("The content cannot be built. ${problem.message}")
@@ -47,5 +66,6 @@ fun main(folders: Array<String>) {
     }
     val bundle = compiled.resolve("content").createDirectories()
     for ((file, text) in files) bundle.resolve(file).createParentDirectories().writeText(text)
+    for ((file, picture) in artwork.files) bundle.resolve(file).createParentDirectories().writeBytes(picture)
     bundle.resolve("files.txt").writeText(files.keys.joinToString("\n"))
 }

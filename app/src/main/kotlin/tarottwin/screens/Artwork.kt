@@ -1,0 +1,34 @@
+package tarottwin.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import tarottwin.core.Core
+import org.jetbrains.skia.Image as SkiaImage
+
+/**
+ * A Card's artwork, [width] wide. If the [modifier] leaves it less height than it needs, its top and bottom
+ * are cut off alike. A Card without artwork, which only a development build can have, shows nothing.
+ */
+@Composable
+fun Artwork(core: Core, cardId: String, width: Dp, modifier: Modifier = Modifier, description: String? = null) {
+    val pixels = with(LocalDensity.current) { width.roundToPx() }
+    val picture = remember(cardId, pixels) {
+        core.getArtwork(cardId, pixels)?.let { SkiaImage.makeFromEncoded(it).toComposeImageBitmap() }
+    } ?: return
+    Image(
+        picture,
+        description,
+        modifier.width(width),
+        contentScale = ContentScale.Crop,
+        // High is only better for making a picture larger; making one smaller, it drops thin lines.
+        filterQuality = if (picture.width < pixels) FilterQuality.High else FilterQuality.Medium,
+    )
+}

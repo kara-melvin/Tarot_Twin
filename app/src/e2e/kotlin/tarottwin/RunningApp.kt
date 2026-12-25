@@ -4,8 +4,10 @@ import tarottwin.core.Core
 import tarottwin.core.bundledContent
 import tarottwin.shell.computerReducesMotion
 import tarottwin.shell.runApp
+import java.awt.Color
 import java.awt.EventQueue
 import java.awt.Frame
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Window
@@ -46,12 +48,11 @@ class RunningApp(
     fun shows(words: String) = texts().any { words in it }
 
     fun click(button: String) {
-        var before: Rectangle? = null
+        // A sheet that has only just begun to grow can seem to stand still for a moment.
+        val places = mutableListOf<Rectangle?>()
         val place = eventually("the button \"$button\" appears and stands still") {
-            val now = button(button)
-            val still = now == before
-            before = now
-            now.takeIf { still }
+            places += button(button)
+            places.takeLast(6).distinct().singleOrNull().takeIf { places.size >= 6 }
         }
         clickOn(place)
     }
@@ -60,6 +61,17 @@ class RunningApp(
     fun openCard(name: String): Rectangle {
         click(name)
         return eventually("the sheet of $name opens") { sheet(name) }
+    }
+
+    /** Opens a Card and scrolls past its artwork, until the name of its last Lens can be clicked. */
+    fun openLenses(name: String) {
+        val sheet = openCard(name)
+        settle()
+        waitUntil("the last Lens of $name is in sight") {
+            scrollDown(over = sheet)
+            button(lenses().last())!!.maxY < sheet(name)!!.maxY
+        }
+        settle()
     }
 
     fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())
@@ -85,6 +97,11 @@ class RunningApp(
 
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
+
+    /** The artwork on the open sheet of a Card. Compose does not tell Java that something is a picture. */
+    fun artwork(card: String) = find(AccessibleRole.UNKNOWN, "The artwork of $card")
+
+    fun colorAt(place: Rectangle): Color = robot.getPixelColor(place.x, place.y)
 
     /** The names of the Lenses on the open sheet, from top to bottom. */
     fun lenses(): List<String> = things().filter { it.canCollapse }.sortedBy { it.place.y }.map { it.name }
@@ -146,8 +163,10 @@ class RunningApp(
             val context = accessible.accessibleContext ?: return
             val name = context.accessibleName
             val component = context.accessibleComponent
-            if (name != null && component != null) {
-                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size), context.accessibleStateSet)
+            // Null while it is being taken off the screen.
+            val corner: Point? = component?.locationOnScreen
+            if (name != null && corner != null) {
+                found += Thing(context.accessibleRole, name, Rectangle(corner, component.size), context.accessibleStateSet)
             }
             for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)
         }

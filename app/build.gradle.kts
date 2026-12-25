@@ -29,6 +29,11 @@ compose.desktop.application {
     jvmArgs += allowNativeCode
 }
 
+// The app for other people, as a folder or an installer, is not built from unfinished content.
+tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable")) }.configureEach {
+    dependsOn(":core:checkRelease")
+}
+
 tasks.register<Test>("e2e") {
     description = "Opens the real app and uses it with real mouse clicks and key presses. Needs a screen."
     group = "verification"

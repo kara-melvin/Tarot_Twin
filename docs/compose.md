@@ -58,6 +58,8 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 - **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
 - **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
+- **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name.
+- **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
 - **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
@@ -78,4 +80,5 @@ The document model and its edits need no screen, so they belong in the Core and 
 - Gradle's downloads are kept in `/home/dev/.claude/gradle`, which survives restarts. Nearly everything else in the home folder does not.
 - There is no display or graphics card. Run the app with `xvfb-run -a -s "-screen 0 1600x1100x24" ./gradlew run`. The window is not at the screen's corner, so measure clicks from the window.
 - `python3` is missing.
+- Two sessions in two containers cannot run Gradle at once with the same downloads folder: the second stops with "Timeout waiting to lock journal cache". Give it a folder of its own: copy `wrapper` and `caches/modules-2` into an empty folder and set `GRADLE_USER_HOME` to it.
 - `gh issue view <n>` fails with a Projects (classic) error. Add `--json title,body,comments`.

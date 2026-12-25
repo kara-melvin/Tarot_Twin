@@ -19,6 +19,13 @@ class Core(dataFolder: Path, private val content: Content) {
     fun getCard(id: String): Card =
         requireNotNull(content.cards.find { it.id == id }) { "There is no Card \"$id\"" }
 
+    /**
+     * A Card's picture, as a JPEG file: the smallest there is that is at least [width] pixels wide, or else the largest.
+     * Null if the Card has none yet.
+     */
+    fun getArtwork(id: String, width: Int): ByteArray? =
+        if (width <= THUMBNAIL_WIDTH) content.artwork.thumbnail(id) else content.artwork.large(id)
+
     fun setCollapsed(lens: LensType, collapsed: Boolean) {
         collapsedLenses = if (collapsed) collapsedLenses + lens else collapsedLenses - lens
         collapsedLensesFile.write(collapsedLenses)

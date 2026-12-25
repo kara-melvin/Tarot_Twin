@@ -1,6 +1,8 @@
 package tarottwin.core
 
+import java.awt.image.BufferedImage
 import java.nio.file.Path
+import javax.imageio.ImageIO
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteIfExists
@@ -29,12 +31,18 @@ abstract class AuthoredContent {
     protected fun author(file: String, text: String) =
         content.resolve(file).createParentDirectories().writeText(text)
 
+    /** Draws a plain picture as the artwork of the Card [id]. */
+    protected fun authorArtwork(id: String, width: Int = 300, height: Int = 520) {
+        val file = content.resolve("artwork/$id.jpg").createParentDirectories()
+        ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", file.toFile())
+    }
+
     protected fun deleteAuthored(file: String) = content.resolve(file).deleteIfExists()
 
     protected fun authorCard(file: String, text: String) = author("cards/$file", text)
 
-    protected fun openCore() = Core(data, readContent(content))
+    protected fun openCore(release: Boolean = false) = Core(data, readContent(content, release))
 
-    protected fun assertRefused(message: String) =
-        assertEquals(message, assertFailsWith<IllegalArgumentException>(message) { readContent(content) }.message)
+    protected fun assertRefused(message: String, release: Boolean = false) =
+        assertEquals(message, assertFailsWith<IllegalArgumentException>(message) { readContent(content, release) }.message)
 }
