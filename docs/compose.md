@@ -57,7 +57,8 @@ The document model and its edits need no screen, so they belong in the Core and 
 `./gradlew e2e` runs them, from `app/src/e2e/`. They need a screen; in this container that is `xvfb-run` (see below).
 
 - **The real app**: a test starts it beside itself, in the same process, with an empty data folder, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
-- **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it.
+- **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
+- **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
 - **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
 - **Gradle keeps the environment** of the first run in its configuration cache, including the screen's name and password. The `e2e` task therefore reads it again each time.

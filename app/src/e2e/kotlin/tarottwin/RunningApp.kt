@@ -11,17 +11,23 @@ import java.awt.Robot
 import java.awt.Window
 import java.awt.event.InputEvent.BUTTON1_DOWN_MASK
 import java.awt.event.WindowEvent
+import java.nio.file.Path
 import javax.accessibility.Accessible
 import javax.accessibility.AccessibleRole
+import javax.accessibility.AccessibleState
+import javax.accessibility.AccessibleStateSet
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 
 /**
- * The real app, open on the screen with its own empty data folder. A test finds things in it the way
+ * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own. A test finds things in it the way
  * a screen reader does, by what they are and what they say, and uses them with the real mouse and keyboard.
  */
-class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoCloseable {
-    private val folder = createTempDirectory("tarot-twin-e2e-")
+class RunningApp(
+    private val dataFolder: Path? = null,
+    reducesMotion: () -> Boolean = ::computerReducesMotion,
+) : AutoCloseable {
+    private val folder = dataFolder ?: createTempDirectory("tarot-twin-e2e-")
     private val app = thread { runApp(Core(folder, bundledContent()), reducesMotion) }
     private val robot = Robot().apply { autoDelay = 10 }
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
@@ -79,6 +85,17 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
 
+    /** The names of the Lenses on the open sheet, from top to bottom. */
+    fun lenses(): List<String> = things().filter { it.canCollapse }.sortedBy { it.place.y }.map { it.name }
+
+    fun collapsedLenses(): List<String> = things().filter { it.collapsed }.map { it.name }
+
+    /** Turns the mouse wheel. */
+    fun scrollDown(over: Rectangle) {
+        robot.mouseMove(over.centerX.toInt(), over.centerY.toInt())
+        robot.mouseWheel(3)
+    }
+
     /** Every pixel of the window. */
     fun picture(): IntArray = place.let { robot.createScreenCapture(it).getRGB(0, 0, it.width, it.height, null, 0, it.width) }
 
@@ -108,7 +125,7 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
         window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
         app.join(5_000)
         check(!app.isAlive) { "The app did not close" }
-        folder.toFile().deleteRecursively()
+        if (dataFolder == null) folder.toFile().deleteRecursively()
     }
 
     private fun texts() = things().filter { it.role == AccessibleRole.LABEL }.map { it.name }
@@ -117,7 +134,10 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
     private fun find(role: AccessibleRole, name: String): Rectangle? =
         things().find { it.role == role && it.name == name }?.place
 
-    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle)
+    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, private val states: AccessibleStateSet) {
+        val canCollapse get() = states.contains(AccessibleState.EXPANDABLE)
+        val collapsed get() = states.contains(AccessibleState.COLLAPSED)
+    }
 
     private fun things(): List<Thing> {
         val found = mutableListOf<Thing>()
@@ -126,7 +146,7 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
             val name = context.accessibleName
             val component = context.accessibleComponent
             if (name != null && component != null) {
-                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size))
+                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size), context.accessibleStateSet)
             }
             for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)
         }
@@ -136,7 +156,7 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
 }
 
 /** Opens the app, uses it, and closes it. */
-fun withRunningApp(use: (RunningApp) -> Unit) = RunningApp().use(use)
+fun withRunningApp(dataFolder: Path? = null, use: (RunningApp) -> Unit) = RunningApp(dataFolder).use(use)
 
 /** Waits for something the app does in its own time. */
 fun <T : Any> eventually(what: String, look: () -> T?): T {

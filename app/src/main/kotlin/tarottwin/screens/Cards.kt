@@ -60,7 +60,7 @@ fun Cards(core: Core, modifier: Modifier = Modifier) {
         }
         openId?.let { id ->
             key(id) {
-                CardSheet(remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth) { openId = null }
+                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth) { openId = null }
             }
         }
     }
