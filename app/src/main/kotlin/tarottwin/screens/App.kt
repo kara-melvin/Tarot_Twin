@@ -6,9 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
 
@@ -57,14 +59,18 @@ fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
             openSpread = null
         }
         key(section, openSpread) {
-            // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
-            Box(Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
-                val margins = Modifier.widthIn(max = 1400.dp).fillMaxWidth().padding(start = 40.dp, top = 36.dp, end = 40.dp, bottom = 56.dp)
-                val spread = openSpread
-                when {
-                    section == Section.CARD_LIBRARY -> Cards(core, margins)
-                    spread != null -> OpenSpread(core, spread, margins)
-                    else -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { openSpread = it }) }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // What the first row of Cards leaves above and below their sheets when nothing is scrolled.
+                val tallestSheet = (maxHeight - 88.dp).coerceAtLeast(240.dp)
+                // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+                    val margins = Modifier.widthIn(max = 1400.dp).fillMaxWidth().padding(start = 40.dp, top = 36.dp, end = 40.dp, bottom = 56.dp)
+                    val spread = openSpread
+                    when {
+                        section == Section.CARD_LIBRARY -> Cards(core, tallestSheet, margins)
+                        spread != null -> OpenSpread(core, spread, margins)
+                        else -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { openSpread = it }) }
+                    }
                 }
             }
         }

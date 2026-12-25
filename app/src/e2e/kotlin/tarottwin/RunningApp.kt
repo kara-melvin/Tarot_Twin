@@ -16,6 +16,7 @@ import java.nio.file.Path
 import javax.accessibility.Accessible
 import javax.accessibility.AccessibleRole
 import javax.accessibility.AccessibleState
+import javax.accessibility.AccessibleStateSet
 import javax.accessibility.AccessibleText
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
@@ -108,6 +109,17 @@ class RunningApp(
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
 
+    /** The names of the Lenses on the open sheet, from top to bottom. */
+    fun lenses(): List<String> = things().filter { it.canCollapse }.sortedBy { it.place.y }.map { it.name }
+
+    fun collapsedLenses(): List<String> = things().filter { it.collapsed }.map { it.name }
+
+    /** Turns the mouse wheel. */
+    fun scrollDown(over: Rectangle) {
+        robot.mouseMove(over.centerX.toInt(), over.centerY.toInt())
+        robot.mouseWheel(3)
+    }
+
     /** Every pixel of the window. */
     fun picture(): IntArray = place.let { robot.createScreenCapture(it).getRGB(0, 0, it.width, it.height, null, 0, it.width) }
 
@@ -155,7 +167,11 @@ class RunningApp(
 
     private fun thing(role: AccessibleRole, name: String) = things().find { it.role == role && it.name == name }
 
-    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, val focused: Boolean, val written: String?)
+    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, private val states: AccessibleStateSet, val written: String?) {
+        val focused get() = states.contains(AccessibleState.FOCUSED)
+        val canCollapse get() = states.contains(AccessibleState.EXPANDABLE)
+        val collapsed get() = states.contains(AccessibleState.COLLAPSED)
+    }
 
     private fun things(): List<Thing> {
         val found = mutableListOf<Thing>()
@@ -164,8 +180,8 @@ class RunningApp(
             val name = context.accessibleName
             val component = context.accessibleComponent
             if (name != null && component != null) {
-                val focused = context.accessibleStateSet.contains(AccessibleState.FOCUSED)
-                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size), focused, context.accessibleText?.written())
+                val place = Rectangle(component.locationOnScreen, component.size)
+                found += Thing(context.accessibleRole, name, place, context.accessibleStateSet, context.accessibleText?.written())
             }
             for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)
         }

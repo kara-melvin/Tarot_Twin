@@ -57,8 +57,9 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 `./gradlew e2e` runs them, from `app/src/e2e/`. They need a screen; in this container that is `xvfb-run` (see below).
 
-- **The real app**: a test starts it beside itself, in the same process, with an empty data folder, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
-- **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it.
+- **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
+- **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
+- **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **Writing**: a text field has the role `TEXT` and the name its `contentDescription` gives it. Java's `AccessibleText` says what is written in it.
 - **Saving on closing**: the app's background saving outlives its window here, because the test keeps the process running. A test of what closing saves must give the app a `saveDelay` too long to matter.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.

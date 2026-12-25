@@ -2,6 +2,8 @@
 
 package tarottwin.screens
 
+import androidx.compose.foundation.ScrollbarStyle
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -30,6 +32,7 @@ object Colors {
     val skyCorners = Color.Black.copy(alpha = 0.55f)
 
     val paper = Color(0xFFECE2CB)
+    val paperEdge = Color(0xFFB9AB8C)
     val paperRule = Color(0xFFCDBF9F)
     val paperHover = Color(0xFFE0D4B8)
     /** The sheet that shows underneath ruled paper. */
@@ -46,10 +49,19 @@ object Colors {
     val goldHover = Color(0xFFD9B667)
 }
 
+val paperScrollbar = ScrollbarStyle(
+    minimalHeight = 32.dp,
+    thickness = 6.dp,
+    shape = RoundedCornerShape(3.dp),
+    hoverDurationMillis = 0,
+    unhoverColor = Colors.paperEdge,
+    hoverColor = Colors.inkSecondary,
+)
+
 object Shadows {
     val card = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 12.dp), alpha = 0.6f)
     val paper = Shadow(60.dp, Color.Black, offset = DpOffset(0.dp, 24.dp), alpha = 0.7f)
-    val paperEdge = Shadow(0.dp, Color(0xFFB9AB8C), offset = DpOffset(0.dp, 2.dp))
+    val paperEdge = Shadow(0.dp, Colors.paperEdge, offset = DpOffset(0.dp, 2.dp))
     val paperUnder = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 10.dp), alpha = 0.5f)
     val button = Shadow(20.dp, Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.3f)
     val paperInside = Shadow(70.dp, Color(0xFF7D5F2D), alpha = 0.18f)
@@ -78,8 +90,10 @@ object Type {
 
     val body = literata(18)
     val keywords = body.copy(color = Colors.inkKeywords, fontStyle = FontStyle.Italic)
-    val orientation = body.copy(color = Colors.inkSecondary).smallCapitals()
     val lensName = literata(17).copy(fontWeight = FontWeight.SemiBold).smallCapitals()
+    val lensToggle = literata(17).copy(color = Colors.inkSecondary, fontWeight = FontWeight.SemiBold)
+    /** The name of a part of a Lens: an Orientation or a Correspondence. */
+    val lensPart = body.copy(color = Colors.inkSecondary).smallCapitals()
     val sheetTitle = literata(32, lineHeight = 1.2)
     val bodySecondary = body.copy(color = Colors.inkSecondary)
     val button = literata(17)

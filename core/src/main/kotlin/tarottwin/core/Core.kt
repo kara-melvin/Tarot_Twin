@@ -13,12 +13,17 @@ private val lineBreak = Regex("\\R")
 
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
- * Every change is saved by itself within [saveDelay]; call [save] before the app closes.
+ * Every change to a Spread is saved by itself within [saveDelay]; call [save] before the app closes.
  */
 class Core(dataFolder: Path, private val content: Content, saveDelay: Duration = 500.milliseconds) {
-    private val spreadFiles = SpreadFiles(dataFolder.createDirectories())
+    private val collapsedLensesFile = CollapsedLensesFile(dataFolder.createDirectories())
+    private val spreadFiles = SpreadFiles(dataFolder)
     private val spreads = mutableMapOf<String, Spread>()
     private val autosave = Autosave(saveDelay, spreadFiles::write)
+
+    /** The Lenses that are collapsed, on every Card alike. Until the person changes that, only Core Meaning is expanded. */
+    var collapsedLenses: Set<LensType> = collapsedLensesFile.read() ?: (LensType.entries.toSet() - LensType.CORE_MEANING)
+        private set
 
     /** What to tell the person about each saved Spread that cannot be opened. Its document is left as it is. */
     val unopenedSpreads: List<String>
@@ -33,6 +38,11 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
 
     fun getCard(id: String): Card =
         requireNotNull(content.cards.find { it.id == id }) { "There is no Card \"$id\"" }
+
+    fun setCollapsed(lens: LensType, collapsed: Boolean) {
+        collapsedLenses = if (collapsed) collapsedLenses + lens else collapsedLenses - lens
+        collapsedLensesFile.write(collapsedLenses)
+    }
 
     /** Every Spread, by name. */
     fun listSpreads(): List<Spread> = spreads.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
