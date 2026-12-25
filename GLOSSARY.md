@@ -53,7 +53,7 @@ _Avoid_: Prompts, journaling questions
 ### Shared meanings
 
 **Correspondence**:
-A meaning defined once and shared by every **Card** it appears on: a number, color, symbol, suit, element, planet or sign. A **Card** links to its **Correspondences** and says how each shows up on that card.
+A meaning defined once and shared by every **Card** it appears on: a number, color, symbol, suit, element, planet or sign. Those seven are its kinds. A **Card** links to its **Correspondences** and says how each shows up on that card.
 _Avoid_: Association, attribute, tag
 
 **Interpretation**:
