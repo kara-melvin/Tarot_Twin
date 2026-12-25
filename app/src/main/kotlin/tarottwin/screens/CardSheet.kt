@@ -3,13 +3,11 @@ package tarottwin.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absolutePadding
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,18 +36,20 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import tarottwin.core.Card
-import tarottwin.core.Lens
-import tarottwin.core.OrientationMeaning
+import tarottwin.core.Core
+
+private val margin = 32.dp
 
 private val growing = tween<Float>(280, easing = CubicBezierEasing(0.16f, 0.9f, 0.25f, 1f))
 private val shrinking = tween<Float>(190, easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.4f))
 
 /**
  * A Card's paper sheet. It lies [over] its Card, as far as it can within the width [within]
- * which it must stay, and grows out of the Card and shrinks back into it. Only the × closes it.
+ * which it must stay, and is at most [tallest] high; longer Lenses scroll. It grows out of the
+ * Card and shrinks back into it. Only the × closes it.
  */
 @Composable
-fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
+fun CardSheet(core: Core, card: Card, over: Rect, within: Dp, tallest: Dp, onClosed: () -> Unit) {
     val scope = rememberCoroutineScope()
     val grow = motion(growing)
     val shrink = motion(shrinking)
@@ -58,10 +58,10 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
     val opened = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { opened.animateTo(1f, grow) }
 
-    val margin = 8.dp
-    val width = 480.dp.coerceAtMost(within - margin * 2)
+    val gap = 8.dp
+    val width = 480.dp.coerceAtMost(within - gap * 2)
     val density = LocalDensity.current
-    val left = with(density) { over.center.x.toDp() - width / 2 }.coerceAtMost(within - margin - width).coerceAtLeast(margin)
+    val left = with(density) { over.center.x.toDp() - width / 2 }.coerceAtMost(within - gap - width).coerceAtLeast(gap)
     val top = with(density) { over.top.toDp() } + 16.dp
 
     Box(
@@ -79,6 +79,7 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
                 )
             }
             .width(width)
+            .heightIn(max = tallest)
             .paper()
             // Clicks on the paper stop here and do not reach the Cards underneath.
             .pointerInput(Unit) { }
@@ -87,15 +88,10 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
                 isTraversalGroup = true
             },
     ) {
-        Column(Modifier.padding(start = 32.dp, top = 26.dp, end = 32.dp, bottom = 28.dp)) {
-            BasicText(card.name, Modifier.padding(end = 24.dp).semantics { heading() }, Type.sheetTitle)
-            Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Colors.paperRule))
-            // The other Lenses are not on the sheet yet (#23).
-            for (lens in card.lenses.filterIsInstance<Lens.CoreMeaning>()) {
-                BasicText(lens.type.title, Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
-                OrientationSection("Upright", lens.upright)
-                OrientationSection("Reversed", lens.reversed)
-            }
+        Column(Modifier.padding(top = 26.dp, bottom = 28.dp)) {
+            BasicText(card.name, Modifier.padding(start = margin, end = margin + 24.dp).semantics { heading() }, Type.sheetTitle)
+            PaperRule(Modifier.padding(start = margin, top = 14.dp, end = margin))
+            Lenses(core, card.lenses, margin, Modifier.weight(1f, fill = false))
         }
         CloseButton(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             scope.launch {
@@ -104,13 +100,6 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun OrientationSection(orientation: String, meaning: OrientationMeaning) {
-    BasicText(orientation, Modifier.semantics { heading() }, Type.orientation)
-    BasicText(meaning.keywords.joinToString(" · "), Modifier.padding(bottom = 6.dp), Type.keywords)
-    BasicText(meaning.text, Modifier.padding(bottom = 14.dp), Type.body)
 }
 
 @Composable
