@@ -84,7 +84,11 @@ _Avoid_: Intention, query, topic
 
 **Notes**:
 The person's own writing in a **Reading**: one overall entry for the whole spread, and an optional short entry on each **Position**.
-_Avoid_: Interpretation (reserved for the app's text), journal, comments
+_Avoid_: Interpretation (reserved for the app's text), journal (reserved for the **Journal**), comments
+
+**Journal**:
+The place where every past **Reading** is listed by date and can be searched, reopened, renamed or deleted. It is never the first thing the app shows.
+_Avoid_: Readings list, history, home, archive
 
 **Reading Patterns**:
 A summary of what repeats across the **Cards** in a **Reading**, such as suits, numbers, elements, Major Arcana and reversals, with the **Correspondence** each repeat points to. It reports repeats and never draws a conclusion.
