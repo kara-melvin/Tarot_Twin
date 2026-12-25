@@ -1,0 +1,172 @@
+package tarottwin.core
+
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.createDirectories
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+
+class SpreadsTest : AuthoredContent() {
+    @Test
+    fun `a Spread is exactly as it was left when the app is opened again`() {
+        val core = openCore()
+        val id = core.createSpread().id
+        core.renameSpread(id, "Été: \"What now?\" 🌙")
+        core.describeSpread(id, "For the turn of a season.\n\n  Three Cards, \\ left to right. ")
+        core.save()
+
+        val reopened = openCore().getSpread(id)
+
+        assertEquals("Été: \"What now?\" 🌙", reopened.name)
+        assertEquals("For the turn of a season.\n\n  Three Cards, \\ left to right. ", reopened.description)
+    }
+
+    @Test
+    fun `there are no Spreads at first`() {
+        assertEquals(emptyList(), openCore().listSpreads())
+    }
+
+    @Test
+    fun `Spreads are listed by name, whatever its capitals, before and after the app is opened again`() {
+        val core = openCore()
+        for (name in listOf("three Card", "One Card", "Year Ahead")) core.renameSpread(core.createSpread().id, name)
+        assertEquals(listOf("One Card", "three Card", "Year Ahead"), core.listSpreads().map { it.title })
+
+        core.save()
+
+        assertEquals(listOf("One Card", "three Card", "Year Ahead"), savedSpreads())
+    }
+
+    @Test
+    fun `a Spread without a name still has something to be listed by`() {
+        val core = openCore()
+        val id = core.createSpread().id
+        assertEquals("Unnamed Spread", core.getSpread(id).title)
+
+        core.renameSpread(id, "  ")
+
+        assertEquals("Unnamed Spread", core.getSpread(id).title)
+        assertEquals("  ", core.getSpread(id).name)
+    }
+
+    @Test
+    fun `asking for a Spread that does not exist says which one`() {
+        val failure = assertFailsWith<IllegalArgumentException> { openCore().getSpread("lost") }
+
+        assertEquals("There is no Spread \"lost\"", failure.message)
+    }
+
+    @Test
+    fun `a change is saved by itself shortly after it is made`() {
+        val core = openCore()
+        core.renameSpread(core.createSpread().id, "Year Ahead")
+
+        waitUntil("the change is saved") { savedSpreads() == listOf("Year Ahead") }
+    }
+
+    @Test
+    fun `changes do not wait for the disk, and closing the app saves those still waiting`() {
+        val core = openCore(saveDelay = 1.hours)
+        core.renameSpread(core.createSpread().id, "Year Ahead")
+        assertEquals(emptyList(), savedSpreads())
+
+        core.save()
+
+        assertEquals(listOf("Year Ahead"), savedSpreads())
+    }
+
+    @Test
+    fun `a change that cannot be saved is reported on closing, kept, and saved once that is possible again`() {
+        val core = openCore()
+        data.toFile().deleteRecursively()
+        core.renameSpread(core.createSpread().id, "Year Ahead")
+
+        assertFailsWith<IOException> { core.save() }
+        assertEquals(listOf("Year Ahead"), core.listSpreads().map { it.title })
+
+        data.resolve("spreads").createDirectories()
+        waitUntil("the change is saved after all") { savedSpreads() == listOf("Year Ahead") }
+    }
+
+    /** Saved Spreads must open for ever, so this text may only be added to, never changed. */
+    @Test
+    fun `a Spread in format 1 opens, and is what the app writes`() {
+        val saved = """{"format":1,"name":"Year Ahead","description":"Twelve Cards.\nOne a month."}"""
+        savedDocument("year").writeText(saved)
+
+        val core = openCore()
+        assertEquals(listOf(Spread("year", "Year Ahead", "Twelve Cards.\nOne a month.")), core.listSpreads())
+
+        core.describeSpread("year", "")
+        core.describeSpread("year", "Twelve Cards.\nOne a month.")
+        core.save()
+        assertEquals(saved, savedDocument("year").readText())
+    }
+
+    @Test
+    fun `a Spread from a newer version of the app is reported and left as it is, and the others open`() {
+        val newer = """{"format":2,"title":{"text":"Year Ahead"}}"""
+        savedDocument("newer").writeText(newer)
+        savedDocument("one").writeText("""{"format":1,"name":"One Card","description":""}""")
+
+        val core = openCore()
+
+        assertEquals(listOf("One Card"), core.listSpreads().map { it.title })
+        assertEquals(listOf("A Spread was saved by a newer version of Tarot Twin, so this version cannot open it. (newer.json)"), core.unopenedSpreads)
+        core.save()
+        assertEquals(newer, savedDocument("newer").readText())
+    }
+
+    @Test
+    fun `a damaged Spread is reported and left as it is, and the others open`() {
+        val damaged = listOf("", "{\"format\":1,\"na", "[]", "{}", """{"format":1}""", """{"format":1,"name":["a"],"description":""}""", """{"format":1,"name":null,"description":""}""")
+        savedDocument("one").writeText("""{"format":1,"name":"One Card","description":""}""")
+        for (text in damaged) {
+            savedDocument("damaged").writeText(text)
+
+            val core = openCore()
+
+            assertEquals(listOf("One Card"), core.listSpreads().map { it.title }, text)
+            assertEquals(listOf("A saved Spread is damaged or cannot be read. (damaged.json)"), core.unopenedSpreads, text)
+            assertEquals(text, savedDocument("damaged").readText())
+        }
+    }
+
+    /** Kills an app that is saving over and over, at a different moment each time. */
+    @Test
+    fun `a crash during a save leaves the Spread as it was before or after that save`() {
+        val id = openCore().run { createSpread().id.also { save() } }
+        for (crash in 1..6) {
+            val app = ProcessBuilder(
+                "${System.getProperty("java.home")}/bin/java", "-cp", System.getProperty("java.class.path"),
+                "tarottwin.core.SaveForeverKt", data.toString(), id,
+            ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            assertEquals("saving", app.inputReader().readLine())
+            Thread.sleep(100L + 37 * crash)
+            app.destroyForcibly().waitFor(10, TimeUnit.SECONDS)
+
+            val description = openCore().getSpread(id).description
+            assertEquals(LONG, description.length, "crash $crash left half a Spread")
+            assertEquals(1, description.toSet().size, "crash $crash mixed two saves")
+            assertEquals(1, openCore().listSpreads().size)
+        }
+    }
+
+    private fun savedDocument(id: String) = data.resolve("spreads").createDirectories().resolve("$id.json")
+
+    /** What the app would show if it were opened now. */
+    private fun savedSpreads() = openCore().listSpreads().map { it.title }
+
+    private fun waitUntil(what: String, isSo: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (!isSo()) {
+            assertTrue(System.nanoTime() < end, "Waited 10 seconds, but not so: $what")
+            Thread.sleep(20)
+        }
+    }
+}

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 
 object Colors {
     val sky = Color(0xFF17120F)
+    val onSky = Color(0xFFF1E9D8)
     val onSkySecondary = Color(0xFFB8AC95)
     val onSkyRule = Color(0x4DD9CDB4)
     val star = Color(0xFFFFEED2)
@@ -30,6 +31,11 @@ object Colors {
 
     val paper = Color(0xFFECE2CB)
     val paperRule = Color(0xFFCDBF9F)
+    val paperHover = Color(0xFFE0D4B8)
+    /** The sheet that shows underneath ruled paper. */
+    val paperUnder = Color(0xFFD6C9A9)
+    val writingRule = Color(0x4D5F4828)
+    val writingSelection = Color(0x66B08A4A)
     val ink = Color(0xFF2A2019)
     val inkSecondary = Color(0xFF6B5A42)
     val inkKeywords = Color(0xFF6B3F12)
@@ -37,12 +43,15 @@ object Colors {
     val card = Color(0xFFEFE6D2)
     val cardPicture = Color(0xFFD6C9A9)
     val gold = Color(0xFFC9A24B)
+    val goldHover = Color(0xFFD9B667)
 }
 
 object Shadows {
     val card = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 12.dp), alpha = 0.6f)
     val paper = Shadow(60.dp, Color.Black, offset = DpOffset(0.dp, 24.dp), alpha = 0.7f)
     val paperEdge = Shadow(0.dp, Color(0xFFB9AB8C), offset = DpOffset(0.dp, 2.dp))
+    val paperUnder = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 10.dp), alpha = 0.5f)
+    val button = Shadow(20.dp, Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.3f)
     val paperInside = Shadow(70.dp, Color(0xFF7D5F2D), alpha = 0.18f)
     /** The soft light around a hovered or open Card, and the thin line of it along the edge. */
     val glow = Shadow(28.dp, Colors.gold, alpha = 0.42f)
@@ -61,12 +70,19 @@ object Type {
         fontFamily = FontFamily(ResourceFont("fonts/PixelifySans.ttf")),
         letterSpacing = 0.02.em,
     ).withLineHeight(14 * 1.6)
+    val menuItem = menu.copy(color = Colors.onSky)
+    val activeMenuItem = menu.copy(color = Colors.gold)
 
     val body = literata(18)
     val keywords = body.copy(color = Colors.inkKeywords, fontStyle = FontStyle.Italic)
     val orientation = body.copy(color = Colors.inkSecondary).smallCapitals()
     val lensName = literata(17).copy(fontWeight = FontWeight.SemiBold).smallCapitals()
     val sheetTitle = literata(32, lineHeight = 1.2)
+    val bodySecondary = body.copy(color = Colors.inkSecondary)
+    val button = literata(17)
+    val fieldName = bodySecondary.smallCapitals()
+    val writing = literata(18).onRules()
+    val writingLarge = literata(24).onRules()
     val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
     val close = literata(28, lineHeight = 1.0)
 }
@@ -93,6 +109,11 @@ private fun literata(size: Int, lineHeight: Double = 1.6): TextStyle {
 private fun TextStyle.withLineHeight(height: Double) = copy(
     lineHeight = height.sp,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** Only this alignment keeps the letters at the same height above the ruled lines at every size. */
+private fun TextStyle.onRules() = copy(
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
 )
 
 private fun TextStyle.smallCapitals() = copy(fontFeatureSettings = "smcp", letterSpacing = 0.08.em)

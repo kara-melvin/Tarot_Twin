@@ -1,19 +1,53 @@
 package tarottwin.core
 
 import java.nio.file.Path
+import java.util.UUID
 import kotlin.io.path.createDirectories
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What a list of Cards needs to show one. */
 data class CardSummary(val id: String, val name: String)
 
-/** The one way into the app's rules and data. It knows nothing of Compose or the screen. */
-class Core(dataFolder: Path, private val content: Content) {
+/**
+ * The one way into the app's rules and data. It knows nothing of Compose or the screen.
+ * Every change is saved by itself within [saveDelay]; call [save] before the app closes.
+ */
+class Core(dataFolder: Path, private val content: Content, saveDelay: Duration = 500.milliseconds) {
+    private val spreadFiles = SpreadFiles(dataFolder.createDirectories())
+    private val spreads = mutableMapOf<String, Spread>()
+    private val autosave = Autosave(saveDelay, spreadFiles::write)
+
+    /** What to tell the person about each saved Spread that cannot be opened. Its document is left as it is. */
+    val unopenedSpreads: List<String>
+
     init {
-        dataFolder.createDirectories()
+        val (opened, problems) = spreadFiles.read()
+        opened.associateByTo(spreads) { it.id }
+        unopenedSpreads = problems
     }
 
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
 
     fun getCard(id: String): Card =
         requireNotNull(content.cards.find { it.id == id }) { "There is no Card \"$id\"" }
+
+    /** Every Spread, by name. */
+    fun listSpreads(): List<Spread> = spreads.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+
+    fun getSpread(id: String): Spread = requireNotNull(spreads[id]) { "There is no Spread \"$id\"" }
+
+    fun createSpread(): Spread = Spread(UUID.randomUUID().toString(), name = "", description = "").also(::keep)
+
+    fun renameSpread(id: String, name: String) = keep(getSpread(id).copy(name = name))
+
+    fun describeSpread(id: String, description: String) = keep(getSpread(id).copy(description = description))
+
+    /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
+    fun save() = autosave.save()
+
+    private fun keep(spread: Spread) {
+        spreads[spread.id] = spread
+        autosave.add(spread)
+    }
 }

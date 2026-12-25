@@ -1,0 +1,78 @@
+package tarottwin.core
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
+import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.moveTo
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
+
+private const val FORMAT = 1
+
+/** The saved Spreads: one document each, named after the Spread's id. */
+internal class SpreadFiles(dataFolder: Path) {
+    private val folder = dataFolder.resolve("spreads").createDirectories()
+
+    /** The Spreads that can be opened, and for each that cannot, what to tell the person. */
+    fun read(): Pair<List<Spread>, List<String>> {
+        val spreads = mutableListOf<Spread>()
+        val problems = mutableListOf<String>()
+        for (file in folder.listDirectoryEntries("*.json").sorted()) {
+            try {
+                val document = Json.parseToJsonElement(file.readText()).jsonObject
+                if (document.format() > FORMAT) {
+                    problems += "A Spread was saved by a newer version of Tarot Twin, so this version cannot open it. (${file.name})"
+                } else {
+                    spreads += document.spread(file.nameWithoutExtension)
+                }
+            } catch (problem: Exception) {
+                if (problem !is IllegalArgumentException && problem !is IOException) throw problem
+                problems += "A saved Spread is damaged or cannot be read. (${file.name})"
+            }
+        }
+        return spreads to problems
+    }
+
+    fun write(spread: Spread) {
+        val document = buildJsonObject {
+            put("format", FORMAT)
+            put("name", spread.name)
+            put("description", spread.description)
+        }
+        writeWhole(folder.resolve("${spread.id}.json"), document.toString())
+    }
+}
+
+private fun JsonObject.format(): Int = requireNotNull((this["format"] as? JsonPrimitive)?.intOrNull) { "It has no format version" }
+
+private fun JsonObject.spread(id: String) = Spread(id, text("name"), text("description"))
+
+private fun JsonObject.text(part: String): String =
+    requireNotNull((this[part] as? JsonPrimitive)?.takeIf { it.isString }) { "It has no $part" }.content
+
+/** Replaces [file] in one step once [text] is safely on the disk, so that a crash leaves the old document or the new one. */
+private fun writeWhole(file: Path, text: String) {
+    val unfinished = file.resolveSibling("${file.fileName}.tmp")
+    FileChannel.open(unfinished, CREATE, WRITE, TRUNCATE_EXISTING).use { channel ->
+        val bytes = ByteBuffer.wrap(text.encodeToByteArray())
+        while (bytes.hasRemaining()) channel.write(bytes)
+        channel.force(true)
+    }
+    unfinished.moveTo(file, ATOMIC_MOVE, REPLACE_EXISTING)
+}

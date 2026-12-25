@@ -18,11 +18,13 @@ import tarottwin.core.bundledContent
 import tarottwin.screens.App
 import tarottwin.screens.Colors
 import java.awt.Dimension
+import java.io.IOException
+import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 
 /** Opens the app's window, and returns once the person has closed it. */
 fun runApp(core: Core, reducesMotion: () -> Boolean = ::computerReducesMotion) = application(exitProcessOnExit = false) {
-    Window(::exitApplication, rememberWindowState(size = DpSize(1360.dp, 900.dp)), title = "Tarot Twin") {
+    Window({ if (saved(core) || wantsToCloseAnyway()) exitApplication() }, rememberWindowState(size = DpSize(1360.dp, 900.dp)), title = "Tarot Twin") {
         LaunchedEffect(Unit) {
             window.minimumSize = Dimension(800, 600)
             // So that no white shows while the window opens or is made larger.
@@ -30,6 +32,24 @@ fun runApp(core: Core, reducesMotion: () -> Boolean = ::computerReducesMotion) =
         }
         App(core, followed(reducesMotion))
     }
+}
+
+/** Saves what the person changed last. False if that is impossible, for example because the disk is full. */
+private fun saved(core: Core): Boolean = try {
+    core.save()
+    true
+} catch (_: IOException) {
+    false
+}
+
+private fun wantsToCloseAnyway(): Boolean {
+    val answers = arrayOf("Keep the app open", "Close without saving")
+    val answer = JOptionPane.showOptionDialog(
+        null,
+        "Your latest changes could not be saved. The disk may be full.\nWhile the app is open, it keeps trying.",
+        "Tarot Twin", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, answers, answers.first(),
+    )
+    return answer == 1
 }
 
 /**

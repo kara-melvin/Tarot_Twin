@@ -10,19 +10,30 @@ import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Window
 import java.awt.event.InputEvent.BUTTON1_DOWN_MASK
+import java.awt.event.KeyEvent
 import java.awt.event.WindowEvent
+import java.nio.file.Path
 import javax.accessibility.Accessible
 import javax.accessibility.AccessibleRole
+import javax.accessibility.AccessibleState
+import javax.accessibility.AccessibleText
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The real app, open on the screen with its own empty data folder. A test finds things in it the way
- * a screen reader does, by what they are and what they say, and uses them with the real mouse and keyboard.
+ * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own,
+ * which it deletes on closing. A test finds things in it the way a screen reader does, by what they are
+ * and what they say, and uses them with the real mouse and keyboard.
  */
-class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoCloseable {
-    private val folder = createTempDirectory("tarot-twin-e2e-")
-    private val app = thread { runApp(Core(folder, bundledContent()), reducesMotion) }
+class RunningApp(
+    private val dataFolder: Path? = null,
+    reducesMotion: () -> Boolean = ::computerReducesMotion,
+    saveDelay: Duration = 500.milliseconds,
+) : AutoCloseable {
+    private val folder = dataFolder ?: createTempDirectory("tarot-twin-e2e-")
+    private val app = thread { runApp(Core(folder, bundledContent(), saveDelay), reducesMotion) }
     private val robot = Robot().apply { autoDelay = 10 }
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
 
@@ -68,6 +79,24 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
         robot.keyRelease(key)
     }
 
+    /** Types letters, digits, spaces, full stops and new lines on the real keyboard. */
+    fun type(words: String) {
+        for (letter in words) {
+            if (letter.isUpperCase()) robot.keyPress(KeyEvent.VK_SHIFT)
+            press(KeyEvent.getExtendedKeyCodeForChar(letter.code))
+            if (letter.isUpperCase()) robot.keyRelease(KeyEvent.VK_SHIFT)
+        }
+        robot.waitForIdle()
+    }
+
+    /** Where the person can write what is called [name]. */
+    fun field(name: String) = find(AccessibleRole.TEXT, name)
+
+    fun isTypingIn(field: String) = things().any { it.role == AccessibleRole.TEXT && it.name == field && it.focused }
+
+    /** What is written in a field. */
+    fun written(field: String): String? = things().find { it.role == AccessibleRole.TEXT && it.name == field }?.written
+
     fun resize(width: Int, height: Int) = EventQueue.invokeAndWait {
         window.minimumSize = null
         window.setSize(width, height)
@@ -104,11 +133,16 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
         robot.mouseRelease(BUTTON1_DOWN_MASK)
     }
 
+    /** What the × of the window does. */
+    fun askToClose() = EventQueue.invokeLater { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) }
+
+    val isClosed get() = !app.isAlive
+
     override fun close() {
-        window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
+        if (!isClosed) askToClose()
         app.join(5_000)
         check(!app.isAlive) { "The app did not close" }
-        folder.toFile().deleteRecursively()
+        if (dataFolder == null) folder.toFile().deleteRecursively()
     }
 
     private fun texts() = things().filter { it.role == AccessibleRole.LABEL }.map { it.name }
@@ -117,7 +151,7 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
     private fun find(role: AccessibleRole, name: String): Rectangle? =
         things().find { it.role == role && it.name == name }?.place
 
-    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle)
+    private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, val focused: Boolean, val written: String?)
 
     private fun things(): List<Thing> {
         val found = mutableListOf<Thing>()
@@ -126,17 +160,21 @@ class RunningApp(reducesMotion: () -> Boolean = ::computerReducesMotion) : AutoC
             val name = context.accessibleName
             val component = context.accessibleComponent
             if (name != null && component != null) {
-                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size))
+                val focused = context.accessibleStateSet.contains(AccessibleState.FOCUSED)
+                found += Thing(context.accessibleRole, name, Rectangle(component.locationOnScreen, component.size), focused, context.accessibleText?.written())
             }
             for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)
         }
-        EventQueue.invokeAndWait { visit(window as Accessible) }
+        // The window, and any question the app asks in a window of its own.
+        EventQueue.invokeAndWait { Window.getWindows().filter { it.isShowing }.forEach { visit(it as Accessible) } }
         return found
     }
+
+    private fun AccessibleText.written() = (0 until charCount).joinToString("") { getAtIndex(AccessibleText.CHARACTER, it) }
 }
 
 /** Opens the app, uses it, and closes it. */
-fun withRunningApp(use: (RunningApp) -> Unit) = RunningApp().use(use)
+fun withRunningApp(dataFolder: Path? = null, use: (RunningApp) -> Unit) = RunningApp(dataFolder).use(use)
 
 /** Waits for something the app does in its own time. */
 fun <T : Any> eventually(what: String, look: () -> T?): T {
