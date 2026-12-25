@@ -20,8 +20,9 @@ import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 
 /**
- * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own. A test finds things in it the way
- * a screen reader does, by what they are and what they say, and uses them with the real mouse and keyboard.
+ * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own,
+ * which it deletes on closing. A test finds things in it the way a screen reader does, by what they are
+ * and what they say, and uses them with the real mouse and keyboard.
  */
 class RunningApp(
     private val dataFolder: Path? = null,

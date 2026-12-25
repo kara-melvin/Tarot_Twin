@@ -45,4 +45,13 @@ class CollapsedLensesTest : AuthoredContent() {
 
         assertEquals(setOf(LensType.COLORS), core.collapsedLenses)
     }
+
+    @Test
+    fun `a damaged file does not stop the app from remembering again`() {
+        data.createDirectories().resolve("collapsed-lenses.txt").writeText("")
+
+        openCore().setCollapsed(LensType.COLORS, true)
+
+        assertEquals(setOf(LensType.COLORS), openCore().collapsedLenses)
+    }
 }

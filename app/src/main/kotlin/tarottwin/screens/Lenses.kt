@@ -3,6 +3,7 @@ package tarottwin.screens
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,24 +94,20 @@ private fun LensName(name: String, expanded: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun LensContent(lens: Lens) = Column(Modifier.padding(bottom = 14.dp)) {
+private fun LensContent(lens: Lens) = Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(14.dp)) {
     when (lens) {
         is Lens.CoreMeaning -> {
             OrientationSection("Upright", lens.upright)
-            OrientationSection("Reversed", lens.reversed, Modifier.padding(top = 14.dp))
+            OrientationSection("Reversed", lens.reversed)
         }
-        is Lens.OfCorrespondences -> lens.links.forEachIndexed { index, link ->
-            LinkSection(link, Modifier.padding(top = if (index > 0) 14.dp else 0.dp))
-        }
+        is Lens.OfCorrespondences -> for (link in lens.links) LinkSection(link)
         is Lens.FoolsJourney -> BasicText(lens.text, style = Type.body)
-        is Lens.ReflectionQuestions -> lens.questions.forEachIndexed { index, question ->
-            BasicText(question, Modifier.padding(top = if (index > 0) 10.dp else 0.dp), Type.body)
-        }
+        is Lens.ReflectionQuestions -> for (question in lens.questions) BasicText(question, style = Type.body)
     }
 }
 
 @Composable
-private fun OrientationSection(orientation: String, meaning: OrientationMeaning, modifier: Modifier = Modifier) = Column(modifier) {
+private fun OrientationSection(orientation: String, meaning: OrientationMeaning) = Column {
     BasicText(orientation, Modifier.semantics { heading() }, Type.lensPart)
     BasicText(meaning.keywords.joinToString(" · "), Modifier.padding(bottom = 6.dp), Type.keywords)
     BasicText(meaning.text, style = Type.body)
@@ -118,7 +115,7 @@ private fun OrientationSection(orientation: String, meaning: OrientationMeaning,
 
 /** What a Correspondence means on any Card and, set in from it, how it shows up on this one. */
 @Composable
-private fun LinkSection(link: Link, modifier: Modifier) = Column(modifier) {
+private fun LinkSection(link: Link) = Column {
     BasicText(link.correspondence.name, Modifier.semantics { heading() }, Type.lensPart)
     BasicText(link.correspondence.interpretation, style = Type.body)
     BasicText(

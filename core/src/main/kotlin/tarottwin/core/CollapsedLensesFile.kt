@@ -4,12 +4,12 @@ import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
-import kotlin.io.path.exists
 import kotlin.io.path.moveTo
 import kotlin.io.path.readLines
 import kotlin.io.path.writeLines
 
 private const val FORMAT = "format 1"
+private val anyFormat = Regex("format \\d+")
 
 /**
  * Where the app remembers which Lenses are collapsed: the format's version, then a line for each Lens.
@@ -25,8 +25,9 @@ internal class CollapsedLensesFile(folder: Path) {
     }
 
     fun write(collapsed: Set<LensType>) {
-        // A file from a newer version of the app is left as it is.
-        if (file.exists() && lines()?.firstOrNull() != FORMAT) return
+        // A file from a newer version of the app is left as it is. A damaged one is replaced.
+        val format = lines()?.firstOrNull()
+        if (format != null && format != FORMAT && anyFormat.matches(format)) return
         try {
             unfinished.writeLines(listOf(FORMAT) + collapsed.map { it.name })
             // In one step, so that a crash cannot leave half a file.

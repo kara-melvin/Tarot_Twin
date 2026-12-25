@@ -8,7 +8,7 @@ data class Card(val id: String, val name: String, val arcana: Arcana, val number
 
 enum class Arcana { MAJOR, MINOR }
 
-/** The eight Lenses, in the order they are read. */
+/** The eight Lenses, in the order they are read. The constants' names are permanent, because the collapsed Lenses are saved by them. */
 enum class LensType(val title: String) {
     CORE_MEANING("Core Meaning"),
     SUIT_AND_ELEMENT("Suit & Element"),
