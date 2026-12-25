@@ -1,68 +1,31 @@
 package tarottwin.core
 
-import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.createTempDirectory
 import kotlin.io.path.isDirectory
-import kotlin.io.path.writeText
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-private val theStar = """
-    ---
-    name: The Star
-    keywords:
-      upright: [hope, renewal, quiet trust]
-      reversed: [doubt, dimmed hope, guardedness]
-    ---
-
-    ## Upright
-
-    This card invites you to notice where calm has returned.
-
-    ## Reversed
-
-    Reversed, this card invites you to ask
-    what has made hope feel far away.
-
-""".trimIndent()
-
-class CardsTest {
-    private val folder: Path = createTempDirectory("tarot-twin-test-")
-    private val content = folder.resolve("content")
-    private val data = folder.resolve("data")
-
-    @AfterTest
-    fun deleteFolder() {
-        folder.toFile().deleteRecursively()
-    }
-
-    private fun authorCard(file: String, text: String) =
-        content.resolve("cards").createDirectories().resolve(file).writeText(text)
-
-    private fun openCore() = Core(data, readContent(content))
-
+class CardsTest : AuthoredContent() {
     @Test
     fun `an authored Card can be read with its Core Meaning for each Orientation`() {
         authorCard("the-star.md", theStar)
 
+        val card = openCore().getCard("the-star")
+
+        assertEquals("The Star", card.name)
         assertEquals(
-            Card(
-                id = "the-star",
-                name = "The Star",
-                upright = CoreMeaning(
+            Lens.CoreMeaning(
+                upright = OrientationMeaning(
                     keywords = listOf("hope", "renewal", "quiet trust"),
                     text = "This card invites you to notice where calm has returned.",
                 ),
-                reversed = CoreMeaning(
+                reversed = OrientationMeaning(
                     keywords = listOf("doubt", "dimmed hope", "guardedness"),
                     text = "Reversed, this card invites you to ask what has made hope feel far away.",
                 ),
             ),
-            openCore().getCard("the-star"),
+            card.lenses.first(),
         )
     }
 
@@ -106,29 +69,19 @@ class CardsTest {
     }
 
     @Test
-    fun `a Card file with a part missing is refused, naming the file and the part`() {
-        val broken = mapOf(
-            "the header between \"---\" lines" to theStar.replace("---\n", ""),
-            "\"name\"" to theStar.replace("name: The Star\n", ""),
-            "\"keywords.upright\"" to theStar.replace("[hope, renewal, quiet trust]", "[]"),
-            "\"keywords.reversed\"" to theStar.replace(Regex("  reversed: .*\n"), ""),
-            "\"## Upright\"" to theStar.replace("## Upright", ""),
-            "\"## Reversed\"" to theStar.substringBefore("## Reversed"),
-        )
-
-        for ((part, text) in broken) {
-            authorCard("the-star.md", text)
-            val failure = assertFailsWith<IllegalArgumentException>("without $part") { readContent(content) }
-            assertEquals("the-star.md: $part is missing", failure.message)
-        }
-    }
-
-    @Test
     fun `the sample Cards are compiled into the app`() {
         val core = Core(data, bundledContent())
 
         assertEquals(listOf("Eight of Cups", "Queen of Wands", "The Star"), core.listCards().map { it.name })
-        assertEquals(listOf("hope", "renewal", "quiet trust"), core.getCard("the-star").upright.keywords)
+        assertEquals(listOf("hope", "renewal", "quiet trust"), core.getCard("the-star").lenses.filterIsInstance<Lens.CoreMeaning>().single().upright.keywords)
+    }
+
+    @Test
+    fun `the sample content has a Correspondence of every kind`() {
+        val core = Core(data, bundledContent())
+        val links = core.listCards().flatMap { core.getCard(it.id).lenses }.filterIsInstance<Lens.OfCorrespondences>().flatMap { it.links }
+
+        assertEquals(Kind.entries.toSet(), links.map { it.correspondence.kind }.toSet())
     }
 
     @Test

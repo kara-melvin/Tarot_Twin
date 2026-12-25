@@ -38,7 +38,8 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import tarottwin.core.Card
-import tarottwin.core.CoreMeaning
+import tarottwin.core.Lens
+import tarottwin.core.OrientationMeaning
 
 private val growing = tween<Float>(280, easing = CubicBezierEasing(0.16f, 0.9f, 0.25f, 1f))
 private val shrinking = tween<Float>(190, easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.4f))
@@ -89,9 +90,12 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
         Column(Modifier.padding(start = 32.dp, top = 26.dp, end = 32.dp, bottom = 28.dp)) {
             BasicText(card.name, Modifier.padding(end = 24.dp).semantics { heading() }, Type.sheetTitle)
             Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Colors.paperRule))
-            BasicText("Core Meaning", Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
-            OrientationMeaning("Upright", card.upright)
-            OrientationMeaning("Reversed", card.reversed)
+            // The other Lenses are not on the sheet yet (#23).
+            for (lens in card.lenses.filterIsInstance<Lens.CoreMeaning>()) {
+                BasicText(lens.name, Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() }, Type.lensName)
+                OrientationSection("Upright", lens.upright)
+                OrientationSection("Reversed", lens.reversed)
+            }
         }
         CloseButton(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             scope.launch {
@@ -103,7 +107,7 @@ fun CardSheet(card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
 }
 
 @Composable
-private fun OrientationMeaning(orientation: String, meaning: CoreMeaning) {
+private fun OrientationSection(orientation: String, meaning: OrientationMeaning) {
     BasicText(orientation, Modifier.semantics { heading() }, Type.orientation)
     BasicText(meaning.keywords.joinToString(" · "), Modifier.padding(bottom = 6.dp), Type.keywords)
     BasicText(meaning.text, Modifier.padding(bottom = 14.dp), Type.body)
