@@ -2,7 +2,7 @@
 
 What the trial of 2026-12-25 taught us, for whoever builds the real app. The decision and its reasons are in ADR-0004.
 
-The trial's code is on the local branch `prototype/compose-trial`, in `prototypes/compose-trial/`. Its README says how to run it, and `screenshots/` holds it beside the Electron version. It is throwaway code: rebuild from it test-first, do not copy it in.
+The trial's code is on the branch `prototype/compose-trial`, in `prototypes/compose-trial/`. Its README says how to run it, and `screenshots/` holds it beside the Electron version. It is throwaway code: rebuild from it test-first, do not copy it in.
 
 ## Versions
 
