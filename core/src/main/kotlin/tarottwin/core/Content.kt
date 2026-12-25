@@ -1,0 +1,71 @@
+package tarottwin.core
+
+import java.nio.file.Path
+import kotlin.io.path.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+/** The app's own written content. */
+class Content(val cards: List<Card>)
+
+/** One of the deck's Cards. Its [id] is permanent, because saved Readings will refer to Cards by it. */
+data class Card(val id: String, val name: String, val upright: CoreMeaning, val reversed: CoreMeaning)
+
+/** A Card's traditional meaning in one Orientation. */
+data class CoreMeaning(val keywords: List<String>, val text: String)
+
+/** Reads the authored files in [folder]. Fails, naming the file, if a part of one is missing. */
+fun readContent(folder: Path): Content = Content(cardFiles(folder).map { parseCard(it.name, it.readText()) })
+
+private fun cardFiles(folder: Path) = folder.resolve("cards").listDirectoryEntries("*.md").sorted()
+
+/** The content compiled into the app. */
+fun bundledContent(): Content = Content(
+    bundled("cards.txt").lines().map { file -> parseCard(file, bundled("cards/$file")) },
+)
+
+private fun bundled(file: String): String =
+    checkNotNull(Content::class.java.getResourceAsStream("/content/$file")) { "The app is missing $file" }
+        .use { it.readBytes().decodeToString() }
+
+/**
+ * Run by the build: compiles the authored files in the first folder into the second, which is bundled
+ * with the app. A Card with a part missing stops the build. The list of files is there because a
+ * program cannot ask what is inside its own bundle.
+ */
+fun main(folders: Array<String>) {
+    val (authored, compiled) = folders.map { Path(it) }
+    readContent(authored)
+    val cards = compiled.resolve("content/cards").createDirectories()
+    for (file in cardFiles(authored)) file.copyTo(cards.resolve(file.name))
+    cards.resolveSibling("cards.txt").writeText(cardFiles(authored).joinToString("\n") { it.name })
+}
+
+private fun parseCard(file: String, source: String): Card {
+    fun String?.required(part: String): String {
+        require(!isNullOrBlank()) { "$file: $part is missing" }
+        return trim()
+    }
+
+    val parts = Regex("^---\n(.*?)\n---\n(.*)$", RegexOption.DOT_MATCHES_ALL).find(source.replace("\r\n", "\n"))
+    val header = parts?.groupValues?.get(1).required("the header between \"---\" lines")
+    val body = "\n" + parts?.groupValues?.get(2)
+
+    fun headerLine(pattern: String) = Regex("^$pattern$", RegexOption.MULTILINE).find(header)?.groupValues?.get(1)
+    fun meaning(orientation: String, title: String) = CoreMeaning(
+        keywords = headerLine(" +$orientation: *\\[(.*)] *").required("\"keywords.$orientation\"").split(",").map { it.trim() },
+        // An author may wrap a paragraph over several lines.
+        text = body.substringAfter("\n## $title\n", "").substringBefore("\n## ").required("\"## $title\"").replace(Regex("\\s+"), " "),
+    )
+
+    return Card(
+        id = file.removeSuffix(".md"),
+        name = headerLine("name: *(.*)").required("\"name\""),
+        upright = meaning("upright", "Upright"),
+        reversed = meaning("reversed", "Reversed"),
+    )
+}

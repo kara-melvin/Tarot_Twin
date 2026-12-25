@@ -1,0 +1,52 @@
+package tarottwin.shell
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tarottwin.core.Core
+import tarottwin.core.bundledContent
+import tarottwin.screens.App
+import tarottwin.screens.Colors
+import java.awt.Dimension
+import kotlin.system.exitProcess
+
+/** Opens the app's window, and returns once the person has closed it. */
+fun runApp(core: Core, reducesMotion: () -> Boolean = ::computerReducesMotion) = application(exitProcessOnExit = false) {
+    Window(::exitApplication, rememberWindowState(size = DpSize(1360.dp, 900.dp)), title = "Tarot Twin") {
+        LaunchedEffect(Unit) {
+            window.minimumSize = Dimension(800, 600)
+            // So that no white shows while the window opens or is made larger.
+            window.background = java.awt.Color(Colors.sky.toArgb())
+        }
+        App(core, followed(reducesMotion))
+    }
+}
+
+/**
+ * The computer's reduce-motion setting. It is asked for again whenever the person comes back to the
+ * window, which is when they may have changed it. Nothing moves until the first answer.
+ */
+@Composable
+private fun followed(reducesMotion: () -> Boolean): Boolean {
+    val inUse = LocalWindowInfo.current.isWindowFocused
+    val reduceMotion by produceState(initialValue = true, inUse) {
+        value = withContext(Dispatchers.IO) { reducesMotion() }
+    }
+    return reduceMotion
+}
+
+fun main() {
+    runApp(Core(dataFolder(), bundledContent()))
+    // Threads that Compose or Java left behind must not keep the closed app running.
+    exitProcess(0)
+}

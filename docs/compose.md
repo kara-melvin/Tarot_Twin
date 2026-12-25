@@ -24,7 +24,20 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 - **Shadows**: `dropShadow` and `innerShadow` take the CSS blur sizes directly. Put the space around the Cards inside the scrolling area, or their glow is cut off.
 - **Fonts**: a browser picks Literata's optical size (`opsz`) by itself; Compose needs it set for each text size, through a constructor marked internal (`ResourceFont`).
 - **Small capitals**: Compose uses Literata's own, which are a little wider than the ones the browser imitated.
-- **Reduce motion**: Compose does not report the computer's setting, which #18 requires us to follow. Unsolved.
+- **Reduce motion**: Compose does not report the computer's setting, so `ReduceMotion.kt` asks the system. See below.
+- **Clicks**: a sheet lets clicks through to whatever lies under it unless it has a `pointerInput` of its own.
+
+## The reduce-motion setting
+
+The app asks when it opens and whenever the person comes back to its window. Every animation goes through `motion()` or reads `LocalReduceMotion`.
+
+| System | Where the answer comes from | Tried |
+|---|---|---|
+| GNOME 50 and later, KDE Plasma | The desktop portal's `reduced-motion`, asked with `busctl` (part of systemd) | Against a stand-in portal only |
+| Older GNOME | `Gtk/EnableAnimations`, which Java already receives from the desktop | No |
+| Windows | `SystemParametersInfoW` with `SPI_GETCLIENTAREAANIMATION`, called from Java without a library | No; nobody has run the app on Windows |
+
+A system that gives no answer counts as not reducing motion.
 
 ## The Notes page
 
@@ -41,21 +54,20 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 ## End-to-end tests
 
-The trial's checks (`src/main/kotlin/checks/`) show a way that works and adds no library:
+`./gradlew e2e` runs them, from `app/src/e2e/`. They need a screen; in this container that is `xvfb-run` (see below).
 
-- A check is a small Kotlin program that starts the real app beside itself, in the same process, then uses it through Java's `Robot`: real mouse moves, clicks and key presses, with positions measured from the window's corner.
-- It then looks at what the person would find afterwards, such as the saved document, the clipboard or a screenshot.
-- It needs a screen. In this container that is `xvfb-run` (see below). It replaces the system clipboard while it runs.
-- The checks run the app from Gradle, not from an installer, because installers cannot be built here. The installed app is tried by a person (#16).
-
-The trial's checks are separate programs, not tests that a single command runs and reports on. Making them so is part of ticket #2.
+- **The real app**: a test starts it beside itself, in the same process, with an empty data folder, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
+- **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it.
+- **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
+- **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
+- **Gradle keeps the environment** of the first run in its configuration cache, including the screen's name and password. The `e2e` task therefore reads it again each time.
+- The tests run the app from Gradle, not from an installer, because installers cannot be built here. The installed app is tried by a person (#16).
 
 ## Not tested
 
 - Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
 - Accented and non-Latin input methods. Restyling text part-way through one may interrupt it.
-- Screen readers.
-- That the running app opens no network connection.
+- Screen readers, although the end-to-end tests read the same names and roles as one.
 - Installers. Packaging needs `objcopy`, which the container lacks.
 - The first sheet to open paused for about a tenth of a second here, with drawing done in software.
 
