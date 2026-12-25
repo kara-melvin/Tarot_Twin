@@ -39,6 +39,17 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 **Rejected: [Compose Rich Editor](https://github.com/MohamedRejeb/compose-rich-editor)** (Apache 2.0, active, mostly one author). Version 1.2.1 stayed on the ruled lines, indented bullets and undid bold correctly. It adds nine library files, and its document format is marked experimental. Reconsider it if our editor becomes a burden.
 
+## End-to-end tests
+
+The trial's checks (`src/main/kotlin/checks/`) show a way that works and adds no library:
+
+- A check is a small Kotlin program that starts the real app beside itself, in the same process, then uses it through Java's `Robot`: real mouse moves, clicks and key presses, with positions measured from the window's corner.
+- It then looks at what the person would find afterwards, such as the saved document, the clipboard or a screenshot.
+- It needs a screen. In this container that is `xvfb-run` (see below). It replaces the system clipboard while it runs.
+- The checks run the app from Gradle, not from an installer, because installers cannot be built here. The installed app is tried by a person (#16).
+
+The trial's checks are separate programs, not tests that a single command runs and reports on. Making them so is part of ticket #2.
+
 ## Not tested
 
 - Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
