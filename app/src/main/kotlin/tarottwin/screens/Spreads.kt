@@ -1,10 +1,7 @@
 package tarottwin.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,13 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +36,7 @@ fun Spreads(core: Core, onOpen: (id: String) -> Unit, modifier: Modifier = Modif
             BasicText("Spreads", Modifier.weight(1f).semantics { heading() }, Type.sheetTitle)
             GoldButton("New Spread") { onOpen(core.createSpread().id) }
         }
-        if (spreads.isEmpty()) {
+        if (spreads.isEmpty() && core.unopenedSpreads.isEmpty()) {
             PaperRule()
             BasicText("You have no Spreads yet.", Modifier.padding(top = 14.dp), Type.bodySecondary)
         }
@@ -59,16 +51,12 @@ fun Spreads(core: Core, onOpen: (id: String) -> Unit, modifier: Modifier = Modif
 @Composable
 private fun SpreadLine(spread: Spread, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
     PaperRule()
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (hovered || focused) Modifier.background(Colors.paperHover) else Modifier)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spread.title }
+            .then(if (interactions.isPointedAt()) Modifier.background(Colors.paperHover) else Modifier)
+            .button(spread.title, interactions, onClick)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
         BasicText(spread.title, style = Type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -80,25 +68,6 @@ private fun SpreadLine(spread: Spread, onClick: () -> Unit) {
 
 @Composable
 private fun PaperRule() = Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.paperRule))
-
-/** The one main button on a screen. */
-@Composable
-private fun GoldButton(name: String, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    Box(
-        Modifier
-            .dropShadow(paperShape, Shadows.button)
-            .background(if (hovered || focused) Colors.goldHover else Colors.gold, paperShape)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = name }
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-    ) {
-        BasicText(name, style = Type.button)
-    }
-}
 
 /** One Spread, open to be changed. Every change goes straight to the Core, which saves it. */
 @Composable
@@ -115,11 +84,7 @@ fun OpenSpread(core: Core, id: String, modifier: Modifier = Modifier) {
             RuledField(
                 "Name",
                 name,
-                onWritten = {
-                    // Text pasted into the name may have several lines.
-                    name = it.replace('\n', ' ')
-                    core.renameSpread(id, name)
-                },
+                onWritten = { name = core.renameSpread(id, it).name },
                 Modifier.padding(bottom = 18.dp).focusRequester(nameField),
                 Type.writingLarge,
                 singleLine = true,

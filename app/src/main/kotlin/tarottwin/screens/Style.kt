@@ -63,6 +63,9 @@ object Grains {
     val paper = Grain(linearColor(0.62f, 0.5f, 0.32f), across = 0.035f, down = 0.6f, octaves = 3, strength = 0.55f, opacity = 0.5f)
 }
 
+/** How far apart the lines on ruled paper are. All writing on it has this line height. */
+val ruledLine = 30.dp
+
 object Type {
     val menu = TextStyle(
         color = Colors.onSkySecondary,
@@ -113,6 +116,7 @@ private fun TextStyle.withLineHeight(height: Double) = copy(
 
 /** Only this alignment keeps the letters at the same height above the ruled lines at every size. */
 private fun TextStyle.onRules() = copy(
+    lineHeight = ruledLine.value.sp,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
 )
 

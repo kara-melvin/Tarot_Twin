@@ -3,6 +3,7 @@ package tarottwin.core
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -91,6 +92,32 @@ class SpreadsTest : AuthoredContent() {
 
         data.resolve("spreads").createDirectories()
         waitUntil("the change is saved after all") { savedSpreads() == listOf("Year Ahead") }
+    }
+
+    @Test
+    fun `a Spread that cannot be saved does not keep the others from being saved`() {
+        val core = openCore()
+        val stuck = core.createSpread().id
+        core.save()
+        // A folder in its place, which cannot be replaced by a file.
+        savedDocument(stuck).deleteExisting()
+        savedDocument(stuck).resolve("in the way").createDirectories()
+
+        core.renameSpread(stuck, "One Card")
+        core.renameSpread(core.createSpread().id, "Year Ahead")
+
+        assertFailsWith<IOException> { core.save() }
+        assertEquals(listOf("Year Ahead"), savedSpreads())
+    }
+
+    @Test
+    fun `a name is kept on one line`() {
+        val core = openCore()
+        val id = core.createSpread().id
+
+        core.renameSpread(id, "Year\nAhead\r\n2027")
+
+        assertEquals("Year Ahead 2027", core.getSpread(id).name)
     }
 
     /** Saved Spreads must open for ever, so this text may only be added to, never changed. */

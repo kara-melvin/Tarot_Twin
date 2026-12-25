@@ -25,13 +25,15 @@ import kotlin.io.path.readText
 
 private const val FORMAT = 1
 
+/** The Spreads that could be [opened], and what to tell the person about each that could not. */
+internal class SavedSpreads(val opened: List<Spread>, val problems: List<String>)
+
 /** The saved Spreads: one document each, named after the Spread's id. */
 internal class SpreadFiles(dataFolder: Path) {
     private val folder = dataFolder.resolve("spreads").createDirectories()
 
-    /** The Spreads that can be opened, and for each that cannot, what to tell the person. */
-    fun read(): Pair<List<Spread>, List<String>> {
-        val spreads = mutableListOf<Spread>()
+    fun read(): SavedSpreads {
+        val opened = mutableListOf<Spread>()
         val problems = mutableListOf<String>()
         for (file in folder.listDirectoryEntries("*.json").sorted()) {
             try {
@@ -39,14 +41,14 @@ internal class SpreadFiles(dataFolder: Path) {
                 if (document.format() > FORMAT) {
                     problems += "A Spread was saved by a newer version of Tarot Twin, so this version cannot open it. (${file.name})"
                 } else {
-                    spreads += document.spread(file.nameWithoutExtension)
+                    opened += document.spread(file.nameWithoutExtension)
                 }
             } catch (problem: Exception) {
                 if (problem !is IllegalArgumentException && problem !is IOException) throw problem
                 problems += "A saved Spread is damaged or cannot be read. (${file.name})"
             }
         }
-        return spreads to problems
+        return SavedSpreads(opened, problems)
     }
 
     fun write(spread: Spread) {

@@ -3,10 +3,7 @@ package tarottwin.screens
 import androidx.compose.foundation.DefaultContextMenuRepresentation
 import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -90,18 +83,12 @@ private fun Menu(active: Section, onChosen: (Section) -> Unit) {
 @Composable
 private fun MenuItem(name: String, active: Boolean, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val underline = if (active) Colors.gold else if (hovered || focused) Colors.onSkyRule else null
+    val underline = if (active) Colors.gold else if (interactions.isPointedAt()) Colors.onSkyRule else null
     BasicText(
         name,
         Modifier
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = name
-                selected = active
-            }
+            .button(name, interactions, onClick)
+            .semantics { selected = active }
             .drawBehind {
                 val thickness = 2.dp.toPx()
                 underline?.let { drawRect(it, Offset(0f, size.height - thickness), Size(size.width, thickness)) }

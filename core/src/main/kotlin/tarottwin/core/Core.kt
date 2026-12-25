@@ -9,6 +9,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /** What a list of Cards needs to show one. */
 data class CardSummary(val id: String, val name: String)
 
+private val lineBreak = Regex("\\R")
+
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
  * Every change is saved by itself within [saveDelay]; call [save] before the app closes.
@@ -22,9 +24,9 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     val unopenedSpreads: List<String>
 
     init {
-        val (opened, problems) = spreadFiles.read()
-        opened.associateByTo(spreads) { it.id }
-        unopenedSpreads = problems
+        val saved = spreadFiles.read()
+        saved.opened.associateByTo(spreads) { it.id }
+        unopenedSpreads = saved.problems
     }
 
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
@@ -39,7 +41,8 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
 
     fun createSpread(): Spread = Spread(UUID.randomUUID().toString(), name = "", description = "").also(::keep)
 
-    fun renameSpread(id: String, name: String) = keep(getSpread(id).copy(name = name))
+    /** Gives a Spread a name, which is kept on one line, and returns the Spread as it now is. */
+    fun renameSpread(id: String, name: String): Spread = getSpread(id).copy(name = name.replace(lineBreak, " ")).also(::keep)
 
     fun describeSpread(id: String, description: String) = keep(getSpread(id).copy(description = description))
 

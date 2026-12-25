@@ -20,14 +20,21 @@ internal class Autosave(delay: Duration, private val write: (Spread) -> Unit) {
         plan()
     }
 
-    /** Saves now whatever is waiting. What cannot be saved goes on waiting. */
+    /** Saves now whatever is waiting. What cannot be saved goes on waiting, and does not keep the rest from being saved. */
     @Synchronized
     fun save() {
+        var failure: IOException? = null
         for (spread in synchronized(waiting) { waiting.values.toList() }) {
-            write(spread)
+            try {
+                write(spread)
+            } catch (problem: IOException) {
+                failure = failure ?: problem
+                continue
+            }
             // Unless it changed again in the meantime.
             synchronized(waiting) { waiting.remove(spread.id, spread) }
         }
+        failure?.let { throw it }
     }
 
     private fun plan() {

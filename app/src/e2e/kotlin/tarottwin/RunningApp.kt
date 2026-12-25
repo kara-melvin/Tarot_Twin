@@ -92,10 +92,10 @@ class RunningApp(
     /** Where the person can write what is called [name]. */
     fun field(name: String) = find(AccessibleRole.TEXT, name)
 
-    fun isTypingIn(field: String) = things().any { it.role == AccessibleRole.TEXT && it.name == field && it.focused }
+    fun isTypingIn(field: String) = thing(AccessibleRole.TEXT, field)?.focused == true
 
     /** What is written in a field. */
-    fun written(field: String): String? = things().find { it.role == AccessibleRole.TEXT && it.name == field }?.written
+    fun written(field: String): String? = thing(AccessibleRole.TEXT, field)?.written
 
     fun resize(width: Int, height: Int) = EventQueue.invokeAndWait {
         window.minimumSize = null
@@ -141,15 +141,19 @@ class RunningApp(
     override fun close() {
         if (!isClosed) askToClose()
         app.join(5_000)
-        check(!app.isAlive) { "The app did not close" }
+        val closed = isClosed
+        // So that a failed test does not leave its windows to the next.
+        if (!closed) EventQueue.invokeAndWait { Window.getWindows().forEach { it.dispose() } }
+        check(closed) { "The app did not close" }
         if (dataFolder == null) folder.toFile().deleteRecursively()
     }
 
     private fun texts() = things().filter { it.role == AccessibleRole.LABEL }.map { it.name }
 
     /** Where it is on the screen, or null if it is not there. */
-    private fun find(role: AccessibleRole, name: String): Rectangle? =
-        things().find { it.role == role && it.name == name }?.place
+    private fun find(role: AccessibleRole, name: String): Rectangle? = thing(role, name)?.place
+
+    private fun thing(role: AccessibleRole, name: String) = things().find { it.role == role && it.name == name }
 
     private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, val focused: Boolean, val written: String?)
 

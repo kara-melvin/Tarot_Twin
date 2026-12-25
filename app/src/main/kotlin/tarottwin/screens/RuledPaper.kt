@@ -31,8 +31,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-private val lineHeight = 30.dp
-
 /** How far a ruled line lies under the feet of the letters. */
 private val underWriting = 4.dp
 
@@ -58,7 +56,7 @@ fun RuledField(
 ) {
     val density = LocalDensity.current
     // A whole number of pixels, or Compose rounds each line and the writing drifts off the rules.
-    val line = with(density) { lineHeight.toPx().roundToInt() }
+    val line = with(density) { ruledLine.toPx().roundToInt() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     // The field says its name itself.

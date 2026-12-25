@@ -42,6 +42,7 @@ A system that gives no answer counts as not reducing motion.
 ## The Notes page
 
 - **Line height**: text sits on the ruled lines only with `LineHeightStyle.Alignment.Proportional`, `Trim.None`, and a line height rounded to a whole number of pixels. Then headings and sizes from 14 to 28px all keep the same baseline, at any display scaling.
+- **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` fixes its height.
 - **No `ParagraphStyle`**: in a text field it adds a blank line at its edges, which breaks the ruling. So a heading or bullet line starts with an invisible, zero-width character that marks its kind, and the bullet's dot is drawn in the page margin. The marker never reaches a saved document or another program.
 - **Undo**: Compose's undo drops formatting. Ours keeps whole-document snapshots, and Compose's history is cleared after each command so that it never acts.
 - **Clipboard**: Compose copies plain text only. Ours adds our own document format beside the plain text, for the shortcuts and the right-click menu alike.
