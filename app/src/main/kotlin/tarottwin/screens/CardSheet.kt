@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,10 +45,11 @@ private val shrinking = tween<Float>(190, easing = CubicBezierEasing(0.5f, 0f, 0
 
 /**
  * A Card's paper sheet. It lies [over] its Card, as far as it can within the width [within]
- * which it must stay, and grows out of the Card and shrinks back into it. Only the × closes it.
+ * which it must stay, and is at most [tallest] high; longer Lenses scroll. It grows out of the
+ * Card and shrinks back into it. Only the × closes it.
  */
 @Composable
-fun CardSheet(core: Core, card: Card, over: Rect, within: Dp, onClosed: () -> Unit) {
+fun CardSheet(core: Core, card: Card, over: Rect, within: Dp, tallest: Dp, onClosed: () -> Unit) {
     val scope = rememberCoroutineScope()
     val grow = motion(growing)
     val shrink = motion(shrinking)
@@ -77,6 +79,7 @@ fun CardSheet(core: Core, card: Card, over: Rect, within: Dp, onClosed: () -> Un
                 )
             }
             .width(width)
+            .heightIn(max = tallest)
             .paper()
             // Clicks on the paper stop here and do not reach the Cards underneath.
             .pointerInput(Unit) { }
@@ -88,7 +91,7 @@ fun CardSheet(core: Core, card: Card, over: Rect, within: Dp, onClosed: () -> Un
         Column(Modifier.padding(top = 26.dp, bottom = 28.dp)) {
             BasicText(card.name, Modifier.padding(start = margin, end = margin + 24.dp).semantics { heading() }, Type.sheetTitle)
             PaperRule(Modifier.padding(start = margin, top = 14.dp, end = margin))
-            Lenses(core, card.lenses, margin)
+            Lenses(core, card.lenses, margin, Modifier.weight(1f, fill = false))
         }
         CloseButton(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             scope.launch {

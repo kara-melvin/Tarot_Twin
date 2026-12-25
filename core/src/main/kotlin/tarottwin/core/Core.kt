@@ -10,8 +10,8 @@ data class CardSummary(val id: String, val name: String)
 class Core(dataFolder: Path, private val content: Content) {
     private val collapsedLensesFile = CollapsedLensesFile(dataFolder.createDirectories())
 
-    /** The Lenses the person has collapsed. They are collapsed on every Card. */
-    var collapsedLenses: Set<LensType> = collapsedLensesFile.read()
+    /** The Lenses that are collapsed, on every Card alike. Until the person changes that, only Core Meaning is expanded. */
+    var collapsedLenses: Set<LensType> = collapsedLensesFile.read() ?: (LensType.entries.toSet() - LensType.CORE_MEANING)
         private set
 
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -45,11 +44,11 @@ import tarottwin.core.OrientationMeaning
  * The text keeps [margin] free on both sides; the scrollbar is in the right one.
  */
 @Composable
-fun Lenses(core: Core, lenses: List<Lens>, margin: Dp) {
+fun Lenses(core: Core, lenses: List<Lens>, margin: Dp, modifier: Modifier = Modifier) {
     var collapsed by remember { mutableStateOf(core.collapsedLenses) }
     val scroll = rememberScrollState()
 
-    Box(Modifier.heightIn(max = 380.dp)) {
+    Box(modifier) {
         Column(Modifier.verticalScroll(scroll).padding(horizontal = margin)) {
             lenses.forEachIndexed { index, lens ->
                 if (index > 0) PaperRule()

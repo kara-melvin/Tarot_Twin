@@ -37,13 +37,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tarottwin.core.CardSummary
 import tarottwin.core.Core
 
-/** Every Card in rows on the sky, with the open one's sheet lying over it. */
+/** Every Card in rows on the sky, with the open one's sheet, at most [tallestSheet] high, lying over it. */
 @Composable
-fun Cards(core: Core, modifier: Modifier = Modifier) {
+fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
     val cards = remember { core.listCards() }
     var openId by remember { mutableStateOf<String?>(null) }
     val places = remember { mutableStateMapOf<String, Rect>() }
@@ -60,7 +61,7 @@ fun Cards(core: Core, modifier: Modifier = Modifier) {
         }
         openId?.let { id ->
             key(id) {
-                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth) { openId = null }
+                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth, tallest = tallestSheet) { openId = null }
             }
         }
     }

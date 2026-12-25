@@ -19,9 +19,10 @@ internal class CollapsedLensesFile(folder: Path) {
     private val file = folder.resolve("collapsed-lenses.txt")
     private val unfinished = folder.resolve("collapsed-lenses.txt.tmp")
 
-    fun read(): Set<LensType> {
+    /** Null if nothing was saved yet, or nothing that can be read. */
+    fun read(): Set<LensType>? {
         val lines = lines().orEmpty()
-        return if (lines.firstOrNull() == FORMAT) LensType.entries.filter { it.name in lines }.toSet() else emptySet()
+        return if (lines.firstOrNull() == FORMAT) LensType.entries.filter { it.name in lines }.toSet() else null
     }
 
     fun write(collapsed: Set<LensType>) {

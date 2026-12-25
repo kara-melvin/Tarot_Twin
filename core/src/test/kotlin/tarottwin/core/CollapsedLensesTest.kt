@@ -7,20 +7,38 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CollapsedLensesTest : AuthoredContent() {
+    private val allButCoreMeaning = setOf(
+        LensType.SUIT_AND_ELEMENT,
+        LensType.NUMEROLOGY,
+        LensType.COLORS,
+        LensType.SYMBOLS,
+        LensType.ASTROLOGY,
+        LensType.FOOLS_JOURNEY,
+        LensType.REFLECTION_QUESTIONS,
+    )
+
     @Test
-    fun `no Lens is collapsed at first`() {
-        assertEquals(emptySet(), openCore().collapsedLenses)
+    fun `only Core Meaning is expanded at first`() {
+        assertEquals(allButCoreMeaning, openCore().collapsedLenses)
     }
 
     @Test
     fun `the Lenses left collapsed are still collapsed when the app is opened again`() {
         val core = openCore()
-        core.setCollapsed(LensType.COLORS, true)
-        core.setCollapsed(LensType.FOOLS_JOURNEY, true)
         core.setCollapsed(LensType.COLORS, false)
+        core.setCollapsed(LensType.CORE_MEANING, true)
 
-        assertEquals(setOf(LensType.FOOLS_JOURNEY), core.collapsedLenses)
-        assertEquals(setOf(LensType.FOOLS_JOURNEY), openCore().collapsedLenses)
+        val left = allButCoreMeaning - LensType.COLORS + LensType.CORE_MEANING
+        assertEquals(left, core.collapsedLenses)
+        assertEquals(left, openCore().collapsedLenses)
+    }
+
+    @Test
+    fun `when every Lens was left expanded, they all are when the app is opened again`() {
+        val core = openCore()
+        for (lens in allButCoreMeaning) core.setCollapsed(lens, false)
+
+        assertEquals(emptySet(), openCore().collapsedLenses)
     }
 
     @Test
@@ -29,29 +47,29 @@ class CollapsedLensesTest : AuthoredContent() {
         file.writeText("format 2\nCOLORS\n")
 
         val core = openCore()
-        assertEquals(emptySet(), core.collapsedLenses)
-        core.setCollapsed(LensType.SYMBOLS, true)
+        assertEquals(allButCoreMeaning, core.collapsedLenses)
+        core.setCollapsed(LensType.SYMBOLS, false)
 
-        assertEquals(setOf(LensType.SYMBOLS), core.collapsedLenses)
+        assertEquals(allButCoreMeaning - LensType.SYMBOLS, core.collapsedLenses)
         assertEquals("format 2\nCOLORS\n", file.readText())
     }
 
     @Test
-    fun `a Lens can be collapsed even when that cannot be saved`() {
+    fun `a Lens can be expanded even when that cannot be saved`() {
         val core = openCore()
         data.toFile().deleteRecursively()
 
-        core.setCollapsed(LensType.COLORS, true)
+        core.setCollapsed(LensType.COLORS, false)
 
-        assertEquals(setOf(LensType.COLORS), core.collapsedLenses)
+        assertEquals(allButCoreMeaning - LensType.COLORS, core.collapsedLenses)
     }
 
     @Test
     fun `a damaged file does not stop the app from remembering again`() {
         data.createDirectories().resolve("collapsed-lenses.txt").writeText("")
 
-        openCore().setCollapsed(LensType.COLORS, true)
+        openCore().setCollapsed(LensType.COLORS, false)
 
-        assertEquals(setOf(LensType.COLORS), openCore().collapsedLenses)
+        assertEquals(allButCoreMeaning - LensType.COLORS, openCore().collapsedLenses)
     }
 }
