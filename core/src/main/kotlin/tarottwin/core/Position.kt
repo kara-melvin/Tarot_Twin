@@ -27,9 +27,11 @@ internal fun snapped(place: Int, lines: List<Int>): Int = lines.minByOrNull { ab
  * Its middle is at [x], [y] on the [Canvas], and it is rotated about that by [rotation] degrees clockwise, from 0 to 359.
  */
 data class Position(val number: Int, val name: String, val meaning: String, val x: Int, val y: Int, val rotation: Int = 0) {
-    /** How far it reaches to the left and right of its middle, and above and below it. */
-    private val reachAcross get() = reach(Canvas.CARD_WIDTH, Canvas.CARD_HEIGHT)
-    private val reachDown get() = reach(Canvas.CARD_HEIGHT, Canvas.CARD_WIDTH)
+    /** How far it reaches to the left and right of its middle, as it is rotated. */
+    val reachAcross get() = reach(Canvas.CARD_WIDTH, Canvas.CARD_HEIGHT)
+
+    /** How far it reaches above and below its middle, as it is rotated. */
+    val reachDown get() = reach(Canvas.CARD_HEIGHT, Canvas.CARD_WIDTH)
 
     private fun reach(along: Int, across: Int): Int {
         val angle = Math.toRadians(rotation.toDouble())

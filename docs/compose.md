@@ -27,6 +27,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 - **Reduce motion**: Compose does not report the computer's setting, so `ReduceMotion.kt` asks the system. See below.
 - **Pictures**: `FilterQuality.High` is only for making a picture larger. Making one smaller, it drops thin lines; `Medium` keeps them.
 - **Clicks**: a sheet lets clicks through to whatever lies under it unless it has a `pointerInput` of its own.
+- **Rotated things**: Compose tells a screen reader the wrong place and size for something under `rotate`. Give it an upright box around the whole, with `semantics(mergeDescendants = true)` before that box's `size`: a modifier that only describes takes its size from the next layout modifier after it. Mouse movements under `rotate` are measured along the rotated sides, so `dragPosition` turns them back.
 
 ## The reduce-motion setting
 

@@ -35,6 +35,13 @@ private val gap = 44.dp
 fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = Modifier) {
     var spread by remember { mutableStateOf(core.getSpread(id)) }
     var openNumber by remember { mutableStateOf<Int?>(null) }
+    // Changes with every slip that is opened, and not when the open Position is renumbered, so that its slip stays as it is.
+    var opening by remember { mutableStateOf(0) }
+    fun open(number: Int) {
+        if (number == openNumber) return
+        openNumber = number
+        opening++
+    }
 
     BoxWithConstraints(modifier) {
         val width = maxWidth
@@ -48,7 +55,7 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
                 SpreadPaper(spread, onNamed = { spread = core.renameSpread(id, it) }, onDescribed = { spread = core.describeSpread(id, it) })
                 GoldButton("Add Position") {
                     spread = core.addPosition(id)
-                    openNumber = spread.positions.last().number
+                    open(spread.positions.last().number)
                 }
             }
             // A little less than there is, or rounding to whole pixels could move it below too soon.
@@ -57,18 +64,25 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
                     spread.positions,
                     scale,
                     openNumber,
-                    onOpen = { openNumber = it },
-                    onMoved = { number, x, y -> spread = core.movePosition(id, number, x, y) },
+                    onOpen = ::open,
+                    onMoved = { number, x, y, snap -> spread = core.movePosition(id, number, x, y, snap) },
                 ) {
                     spread.positions.find { it.number == openNumber }?.let { position ->
-                        key(position.number) {
-                            PositionSlip(
-                                position,
-                                scale,
-                                onNamed = { spread = core.renamePosition(id, position.number, it) },
-                                onMeaning = { spread = core.setPositionMeaning(id, position.number, it) },
-                                onClosed = { openNumber = null },
-                            )
+                        val changes = PositionChanges(
+                            name = { spread = core.renamePosition(id, position.number, it) },
+                            meaning = { spread = core.setPositionMeaning(id, position.number, it) },
+                            rotate = { spread = core.rotatePosition(id, position.number, it) },
+                            renumber = {
+                                spread = core.renumberPosition(id, position.number, it)
+                                openNumber = it
+                            },
+                            remove = {
+                                spread = core.removePosition(id, position.number)
+                                openNumber = null
+                            },
+                        )
+                        key(opening) {
+                            PositionSlip(position, isLast = position.number == spread.positions.size, scale, changes, onClosed = { openNumber = null })
                         }
                     }
                 }
