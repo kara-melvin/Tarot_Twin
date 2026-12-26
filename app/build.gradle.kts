@@ -57,7 +57,7 @@ compose.desktop.application {
 
 // The app for other people, as a folder or an installer, is built only from a whole deck. An installer
 // to try out can be built from a partial one, with -PpartialDeck.
-if (!providers.gradleProperty("partialDeck").isPresent) {
+if (providers.gradleProperty("partialDeck").getOrElse("false") == "false") {
     tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable.*")) }.configureEach {
         dependsOn(":core:checkRelease")
     }

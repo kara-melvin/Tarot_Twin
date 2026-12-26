@@ -18,23 +18,28 @@ class Content internal constructor(val cards: List<Card>, internal val artwork: 
 
 /**
  * Reads the authored files in [folder]. Fails, naming the file, if something in one is wrong,
- * or if this is for a [release] and the deck is not whole: all 78 Cards, each with its artwork.
+ * or if this is for a [release] and the deck is not whole: all 78 Cards, each in the file
+ * named after it and with its artwork.
  */
 fun readContent(folder: Path, release: Boolean = false): Content =
     contentOf(authoredFiles(folder), AuthoredArtwork(folder), release)
 
 private fun contentOf(files: Map<String, String>, artwork: Artwork, release: Boolean): Content {
     val cards = parseCards(files)
-    if (release) requireWholeDeck(cards.map { it.id }.toSet(), artwork)
+    if (release) requireWholeDeck(cards, artwork)
     return Content(cards, artwork)
 }
 
-private fun requireWholeDeck(written: Set<String>, artwork: Artwork) {
+private fun requireWholeDeck(cards: List<Card>, artwork: Artwork) {
+    val written = cards.associateBy { it.id }
     for (id in deck) {
         require(id in written) { "${cardFile(id)}: is missing" }
         requireNotNull(artwork.large(id)) { "${artworkFile(id)}: is missing" }
     }
-    for (id in written) require(id in deck) { "${cardFile(id)}: is not named after a Card" }
+    for ((id, card) in written) {
+        require(id in deck) { "${cardFile(id)}: is not named after a Card" }
+        require(card.name.lowercase().replace(' ', '-') == id) { "${cardFile(id)}: is about ${card.name}" }
+    }
 }
 
 /** The text of every authored file, by its path within [folder]. */

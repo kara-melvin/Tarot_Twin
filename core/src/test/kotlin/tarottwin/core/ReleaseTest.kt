@@ -8,7 +8,7 @@ class ReleaseTest : AuthoredContent() {
     /** Authors a whole deck: every Card with its text and artwork. */
     private fun authorDeck() {
         for (id in deck) {
-            authorCard("$id.md", theStar)
+            authorCard("$id.md", theStar.replace("The Star", id.replace('-', ' ')))
             authorArtwork(id)
         }
     }
@@ -44,6 +44,15 @@ class ReleaseTest : AuthoredContent() {
         authorCard("the-starr.md", theStar)
 
         assertRefused("cards/the-starr.md: is not named after a Card", release = true)
+        openCore()
+    }
+
+    @Test
+    fun `a release is refused if a file is about another Card than its name says`() {
+        authorDeck()
+        authorCard("king-of-cups.md", theStar)
+
+        assertRefused("cards/king-of-cups.md: is about The Star", release = true)
         openCore()
     }
 
