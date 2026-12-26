@@ -77,6 +77,10 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 - Each system's installer is built on that system, with `jpackage` from the Java that runs Gradle.
 - The packaged Java holds only some of its modules. After adding a library, run `./gradlew :app:suggestRuntimeModules`, then open the packaged app: a missing module shows only there.
+- `java.instrument` and `jdk.unsupported` are what that command names; the app also opened without them. `jdk.accessibility` is there for screen readers on Windows and has not been tried with one.
+- Compose downloads WiX 3.11.2, which makes the Windows installer, without checking it. `compose.desktop.application.downloadWix=false` in `gradle.properties` stops that, and `jpackage` then looks for an installed one. GitHub's `windows-2025` lists 3.14.1.
+- On Linux, `menuGroup` becomes the menu entry's `Categories`, so it must be one of the desktop's own categories. On Windows it is the name of the folder in the Start menu.
+- The `.deb` asks for the libraries of the system it is built on, by name. Newer systems still answer to the old names (`libasound2`), but older ones do not know the new (`libasound2t64`). So the workflow uses the oldest Ubuntu that GitHub offers. When GitHub retires it, move to the next oldest.
 - The packaged app can read its own version from the system property `jpackage.app-version`. It is absent under `./gradlew run`.
 
 ## Not tested
@@ -84,7 +88,8 @@ The document model and its edits need no screen, so they belong in the Core and 
 - Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
 - Accented and non-Latin input methods. Restyling text part-way through one may interrupt it.
 - Screen readers, although the end-to-end tests read the same names and roles as one.
-- The Windows installer. The Linux package has been built in the container, and the app inside it opens there; it has not been installed with `apt`.
+- The Windows installer, which has never been built. The Linux package has been built in the container, and the app inside it opens there; it has not been installed with `apt`.
+- The workflow `.github/workflows/installers.yml`, which has never run on GitHub.
 - The first sheet to open paused for about a tenth of a second here, with drawing done in software.
 
 ## This container

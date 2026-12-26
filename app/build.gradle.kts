@@ -36,15 +36,19 @@ compose.desktop.application {
         packageVersion = providers.gradleProperty("appVersion").getOrElse("0.0.0")
         description = "A private, offline companion for learning to read tarot intuitively"
         vendor = "Tarot Twin"
+        // The first two are what suggestRuntimeModules names. The third lets screen readers on Windows read the app.
+        modules("java.instrument", "jdk.unsupported", "jdk.accessibility")
 
         linux {
             packageName = "tarot-twin"
             shortcut = true
+            menuGroup = "Education;" // one of the desktop's own categories, not a name of ours
         }
         windows {
             perUserInstall = true
             shortcut = true
             menu = true
+            menuGroup = "Tarot Twin"
             // Windows knows by this that an installer is a newer version of the same app. Never change it.
             upgradeUuid = "7f27e7a0-63ba-4ef8-86e5-7e58047a3bfe"
         }

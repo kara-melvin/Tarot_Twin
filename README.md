@@ -42,9 +42,19 @@ The second command opens the real app and uses it with real mouse clicks and key
 ./gradlew :app:packageExe -PappVersion=1.0.0    # on Windows
 ```
 
-The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`.
+The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`. Windows also needs the [WiX Toolset](https://github.com/wixtoolset/wix3/releases), version 3.14; the build does not download it.
 
 Windows installs a version over an older one only if its number is higher. It knows the app by the `upgradeUuid` in `app/build.gradle.kts`, which must never change.
+
+## Release it
+
+GitHub builds the installers, each on its own system, with `.github/workflows/installers.yml`:
+
+1. On GitHub, open **Releases**, then **Draft a new release**.
+2. Give it a new tag such as `v1.0.0`. The number must be higher than the last one. Write what is new, and publish it.
+3. The workflow runs the tests, builds the Windows installer and the Linux package, attaches both to the release, and adds `.github/install-instructions.md` to its notes. If a test fails or the deck is not whole, it attaches nothing.
+
+To try the installers without a release, open **Actions**, **Installers**, **Run workflow**. They are kept for a week at the bottom of the run's page, and may hold a partial deck. A pull request that changes how the app is packaged builds them too.
 
 ## How it is laid out
 
@@ -56,6 +66,7 @@ core/                         the Core: all rules and data; knows nothing of Com
 app/src/main/…/shell/         the Shell: the window, the data folder, the computer's settings
 app/src/main/…/screens/       the Interface; colors, shadows and type come from Style.kt
 app/src/e2e/                  the tests that use the real app
+.github/                      the workflow that builds the installers, and the install instructions
 ```
 
 The screens reach files only through the Core. The vocabulary is in `GLOSSARY.md`, the main decisions are in `docs/adr/`, and `docs/compose.md` holds what to know before changing the screens or a dependency.
