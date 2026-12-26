@@ -72,6 +72,10 @@ fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
 
 private val cardShape = RoundedCornerShape(12.dp)
 private val pictureShape = RoundedCornerShape(5.dp)
+private val cardEdge = 9.dp
+
+/** As wide as the Core's thumbnails. Any wider, and every Card would load its large picture. */
+private val pictureWidth = 150.dp
 
 @Composable
 private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -83,7 +87,7 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
     Column(
         modifier
             // High enough that the artwork, whose height differs a little from Card to Card, loses next to nothing.
-            .size(168.dp, 304.dp)
+            .size(pictureWidth + cardEdge * 2, 304.dp)
             .dropShadow(cardShape, Shadows.card)
             .goldGlow { glow }
             .background(Colors.card, cardShape)
@@ -93,10 +97,10 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
                 contentDescription = card.name
                 selected = open
             }
-            .padding(start = 9.dp, top = 9.dp, end = 9.dp),
+            .padding(start = cardEdge, top = cardEdge, end = cardEdge),
     ) {
         Box(Modifier.fillMaxWidth().weight(1f).clip(pictureShape).background(Colors.cardPicture)) {
-            Artwork(core, card.id, width = 150.dp, Modifier.fillMaxHeight())
+            Artwork(core, card.id, width = pictureWidth, Modifier.fillMaxHeight())
         }
         BasicText(
             card.name.uppercase(),

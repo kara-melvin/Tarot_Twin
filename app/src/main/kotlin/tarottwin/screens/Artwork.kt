@@ -1,6 +1,7 @@
 package tarottwin.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -26,7 +27,8 @@ fun Artwork(core: Core, cardId: String, width: Dp, modifier: Modifier = Modifier
     Image(
         picture,
         description,
-        modifier.width(width),
+        // Without its height, a picture with more pixels than it needs would be laid out as high as it has pixels.
+        modifier.width(width).height(width * picture.height / picture.width),
         contentScale = ContentScale.Crop,
         // High is only better for making a picture larger; making one smaller, it drops thin lines.
         filterQuality = if (picture.width < pixels) FilterQuality.High else FilterQuality.Medium,

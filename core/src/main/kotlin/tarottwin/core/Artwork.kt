@@ -3,6 +3,7 @@ package tarottwin.core
 import java.awt.Image
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.file.Path
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
@@ -24,6 +25,7 @@ internal interface Artwork {
 internal class AuthoredArtwork(contentFolder: Path) : Artwork {
     private val pictures = contentFolder.resolve("artwork").takeIf { it.exists() }?.listDirectoryEntries("*.jpg").orEmpty()
         .associate { it.nameWithoutExtension to it.readBytes() }
+        .onEach { (id, _) -> require(id in deck) { "${artworkFile(id)}: is not named after a Card" } }
     private val thumbnails = pictures.mapValues { (cardId, jpeg) -> makeThumbnail(jpeg, artworkFile(cardId)) }
 
     /** Every file to bundle, by its path within the content folder. */
@@ -38,7 +40,12 @@ internal fun artworkFile(cardId: String) = "artwork/$cardId.jpg"
 internal fun thumbnailFile(cardId: String) = "thumbnails/$cardId.jpg"
 
 private fun makeThumbnail(jpeg: ByteArray, file: String): ByteArray {
-    val large = requireNotNull(ImageIO.read(jpeg.inputStream())) { "$file: is not a picture" }
+    val large = try {
+        ImageIO.read(jpeg.inputStream())
+    } catch (_: IOException) {
+        null
+    }
+    requireNotNull(large) { "$file: is not a picture" }
     val height = large.height * THUMBNAIL_WIDTH / large.width
     val small = BufferedImage(THUMBNAIL_WIDTH, height, BufferedImage.TYPE_INT_RGB)
     // Averages the pixels that become one, which keeps the thin black lines whole.

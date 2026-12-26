@@ -18,16 +18,14 @@ class Content internal constructor(val cards: List<Card>, internal val artwork: 
 
 /**
  * Reads the authored files in [folder]. Fails, naming the file, if something in one is wrong,
- * or if this is for a [release] and something is still missing.
+ * or if this is for a [release] and one of the 78 Cards has no artwork.
  */
 fun readContent(folder: Path, release: Boolean = false): Content =
     contentOf(authoredFiles(folder), AuthoredArtwork(folder), release)
 
 private fun contentOf(files: Map<String, String>, artwork: Artwork, release: Boolean): Content {
     val cards = parseCards(files)
-    if (release) for (card in cards) {
-        requireNotNull(artwork.large(card.id)) { "${card.id}.md: there is no ${artworkFile(card.id)}" }
-    }
+    if (release) for (id in deck) requireNotNull(artwork.large(id)) { "${artworkFile(id)}: is missing" }
     return Content(cards, artwork)
 }
 
@@ -51,14 +49,16 @@ private fun bundled(file: String): ByteArray? =
 
 /**
  * Run by the build: compiles the authored files in the first folder into the second, which is bundled
- * with the app. Content that is wrong stops the build; after a third word, "release", so does content
- * that is not finished. The list of files is there because Java has no simple way to ask what is inside a bundle.
+ * with the app. Content that is wrong stops the build; after a third word, "release", so does a Card
+ * without artwork. The list of files is there because Java has no simple way to ask what is inside a bundle.
  */
 fun main(arguments: Array<String>) {
-    val (authored, compiled) = arguments.map { Path(it) }
+    val (authored, compiled) = arguments.take(2).map { Path(it) }
+    val more = arguments.drop(2)
+    require(more.isEmpty() || more == listOf("release")) { "Not understood: $more" }
     val files = authoredFiles(authored)
     val artwork = try {
-        AuthoredArtwork(authored).also { contentOf(files, it, release = arguments.getOrNull(2) == "release") }
+        AuthoredArtwork(authored).also { contentOf(files, it, release = more.isNotEmpty()) }
     } catch (problem: IllegalArgumentException) {
         // Only the message: a stack trace would bury it.
         System.err.println("The content cannot be built. ${problem.message}")

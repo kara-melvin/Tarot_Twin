@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** For tests that author content files in a temporary folder and open a Core on them. */
 abstract class AuthoredContent {
     private val folder: Path = createTempDirectory("tarot-twin-test-")
-    private val content = folder.resolve("content")
+    protected val content = folder.resolve("content")
     protected val data: Path = folder.resolve("data")
 
     @BeforeTest

@@ -32,7 +32,7 @@ val compileContent = tasks.register<JavaExec>("compileContent") {
 
 /** Every task that packages the app for other people depends on this one. */
 tasks.register<JavaExec>("checkRelease") {
-    description = "Fails if the content is not finished: every Card needs its artwork."
+    description = "Fails if one of the 78 Cards has no artwork."
     group = "verification"
     compilesContent(layout.buildDirectory.dir("release-content"), "release")
 }

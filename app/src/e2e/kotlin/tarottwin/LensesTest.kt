@@ -40,8 +40,7 @@ class LensesTest {
     @Test
     fun `the Lenses scroll under the Card's name`() = withRunningApp { app ->
         app.openLenses("The Star")
-        for (lens in listOf("Symbols", "Colors", "Numerology")) app.click(lens)
-        waitUntil("the Lenses are expanded") { app.collapsedLenses().size == 3 }
+        app.expandLenses()
         app.settle()
         val sheet = app.sheet("The Star")!!
         val name = app.text("The Star")!!
@@ -56,8 +55,7 @@ class LensesTest {
     @Test
     fun `a long sheet grows and shrinks with the window, and fits in it`() = withRunningApp { app ->
         app.openLenses("The Star")
-        for (lens in listOf("Symbols", "Colors", "Numerology")) app.click(lens)
-        waitUntil("the Lenses are expanded") { app.collapsedLenses().size == 3 }
+        app.expandLenses()
 
         val heights = listOf(600, 900, 1050).map { height ->
             app.resize(1360, height)
@@ -100,5 +98,11 @@ class LensesTest {
         } finally {
             folder.toFile().deleteRecursively()
         }
+    }
+
+    /** Expands enough Lenses of The Star that its sheet has to scroll. */
+    private fun RunningApp.expandLenses() {
+        for (lens in listOf("Symbols", "Colors", "Numerology")) click(lens)
+        waitUntil("the Lenses are expanded") { collapsedLenses().size == 3 }
     }
 }

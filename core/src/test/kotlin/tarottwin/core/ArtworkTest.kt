@@ -2,10 +2,13 @@ package tarottwin.core
 
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ArtworkTest : AuthoredContent() {
     private fun Core.artwork(id: String, width: Int): BufferedImage? = getArtwork(id, width)?.let { ImageIO.read(it.inputStream()) }
@@ -35,14 +38,21 @@ class ArtworkTest : AuthoredContent() {
     }
 
     @Test
-    fun `a release is refused if a Card has no artwork`() {
+    fun `a release is refused if a Card of the deck has no artwork, whether or not it is written about`() {
         authorCard("the-star.md", theStar)
-        authorCard("eight-of-cups.md", eightOfCups)
-        authorArtwork("the-star")
-        assertRefused("eight-of-cups.md: there is no artwork/eight-of-cups.jpg", release = true)
+        for (id in deck - "king-of-cups") authorArtwork(id)
+        assertRefused("artwork/king-of-cups.jpg: is missing", release = true)
 
-        authorArtwork("eight-of-cups")
+        authorArtwork("king-of-cups")
         openCore(release = true)
+    }
+
+    @Test
+    fun `artwork that is not named after a Card is refused`() {
+        authorCard("the-star.md", theStar)
+        authorArtwork("the-starr")
+
+        assertRefused("artwork/the-starr.jpg: is not named after a Card")
     }
 
     @Test
@@ -53,25 +63,24 @@ class ArtworkTest : AuthoredContent() {
         assertRefused("artwork/the-star.jpg: is not a picture")
     }
 
-    private val majorArcana = listOf(
-        "the-fool", "the-magician", "the-high-priestess", "the-empress", "the-emperor", "the-hierophant", "the-lovers",
-        "the-chariot", "strength", "the-hermit", "wheel-of-fortune", "justice", "the-hanged-man", "death", "temperance",
-        "the-devil", "the-tower", "the-star", "the-moon", "the-sun", "judgement", "the-world",
-    )
-    private val ranks = listOf(
-        "ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "page", "knight", "queen", "king",
-    )
-    private val minorArcana = listOf("wands", "cups", "swords", "pentacles").flatMap { suit -> ranks.map { "$it-of-$suit" } }
+    @Test
+    fun `artwork that breaks off is refused`() {
+        authorCard("the-star.md", theStar)
+        authorArtwork("the-star")
+        val file = content.resolve("artwork/the-star.jpg")
+        file.writeBytes(file.readBytes().copyOf(400))
+
+        assertRefused("artwork/the-star.jpg: is not a picture")
+    }
 
     @Test
     fun `all 78 Cards have their artwork in the app, large and as a thumbnail`() {
         val core = Core(data, bundledContent())
-        val deck = majorArcana + minorArcana
-        assertEquals(78, deck.size)
+        assertEquals(78, deck.toSet().size)
 
         for (id in deck) {
             assertEquals(150, assertNotNull(core.artwork(id, 150), "$id has no thumbnail").width, id)
-            assertEquals(300, assertNotNull(core.artwork(id, 300), "$id has no artwork").width, id)
+            assertTrue(assertNotNull(core.artwork(id, 300), "$id has no artwork").width >= 300, id)
         }
     }
 }

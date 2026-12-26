@@ -25,6 +25,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 - **Fonts**: a browser picks Literata's optical size (`opsz`) by itself; Compose needs it set for each text size, through a constructor marked internal (`ResourceFont`).
 - **Small capitals**: Compose uses Literata's own, which are a little wider than the ones the browser imitated.
 - **Reduce motion**: Compose does not report the computer's setting, so `ReduceMotion.kt` asks the system. See below.
+- **Pictures**: `FilterQuality.High` is only for making a picture larger. Making one smaller, it drops thin lines; `Medium` keeps them.
 - **Clicks**: a sheet lets clicks through to whatever lies under it unless it has a `pointerInput` of its own.
 
 ## The reduce-motion setting
@@ -60,6 +61,7 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
 - **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
 - **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name.
+- **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **Writing**: a text field has the role `TEXT` and the name its `contentDescription` gives it. Java's `AccessibleText` says what is written in it.

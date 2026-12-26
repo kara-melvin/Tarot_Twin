@@ -29,8 +29,8 @@ compose.desktop.application {
     jvmArgs += allowNativeCode
 }
 
-// The app for other people, as a folder or an installer, is not built from unfinished content.
-tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable")) }.configureEach {
+// The app for other people, as a folder or an installer, is not built while a Card has no artwork.
+tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable.*")) }.configureEach {
     dependsOn(":core:checkRelease")
 }
 

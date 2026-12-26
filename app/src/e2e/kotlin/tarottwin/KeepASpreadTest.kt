@@ -63,12 +63,12 @@ class KeepASpreadTest {
             app.click("New Spread")
             waitUntil("the Spread is open") { app.field("Name") != null }
 
-            app.askToClose()
+            app.askToCloseUnsaved()
             app.click("Keep the app open")
             app.settle()
             assertNotNull(app.field("Name"), "the app closed")
 
-            app.askToClose()
+            app.askToCloseUnsaved()
             app.click("Close without saving")
             waitUntil("the app is closed") { app.isClosed }
         }

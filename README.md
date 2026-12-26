@@ -115,7 +115,7 @@ The build stops, naming the file and the problem, if a part is missing, a text i
 
 ## Change a Card's artwork
 
-A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one. `./gradlew :core:checkRelease` fails if a Card has none, and so does every command that packages the app for other people.
+A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one. `./gradlew :core:checkRelease` fails if any of the 78 Cards has none, and so does every command that packages the app for other people.
 
 Before adding a picture from anywhere else, read `docs/research/card-artwork.md`. Some scans that are labelled "public domain" are claimed by someone.
 
