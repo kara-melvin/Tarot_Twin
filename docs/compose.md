@@ -85,11 +85,11 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 ## Not tested
 
-- Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
+- Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows. The unit tests pass there, on GitHub.
 - Accented and non-Latin input methods. Restyling text part-way through one may interrupt it.
 - Screen readers, although the end-to-end tests read the same names and roles as one.
-- The Windows installer, which has never been built. The Linux package has been built in the container, and the app inside it opens there; it has not been installed with `apt`.
-- The workflow `.github/workflows/installers.yml`, which has never run on GitHub.
+- The Windows installer. GitHub built it on 2026-12-26, but nobody has installed it. The Linux package opens in the container; it has not been installed with `apt`.
+- Attaching the installers to a release, and adding the instructions to its notes. The rest of `.github/workflows/installers.yml` has run.
 - The first sheet to open paused for about a tenth of a second here, with drawing done in software.
 
 ## This container

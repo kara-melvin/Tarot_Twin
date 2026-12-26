@@ -54,7 +54,7 @@ GitHub builds the installers, each on its own system, with `.github/workflows/in
 2. Give it a new tag such as `v1.0.0`. The number must be higher than the last one. Write what is new, and publish it.
 3. The workflow runs the tests, builds the Windows installer and the Linux package, attaches both to the release, and adds `.github/install-instructions.md` to its notes. If a test fails or the deck is not whole, it attaches nothing.
 
-Nobody has built or tried the Windows installer yet. Before the first release, run the workflow as below, then install, open and reinstall the app on a real Windows computer.
+GitHub has built the Windows installer, but nobody has tried it yet. Before the first release, take one from a run of the workflow, as below, and install, open and reinstall the app on a real Windows computer.
 
 To try the installers without a release, open **Actions**, **Installers**, **Run workflow**. They are kept for a week at the bottom of the run's page, and may hold a partial deck. A pull request that changes how the app is packaged builds them too.
 
