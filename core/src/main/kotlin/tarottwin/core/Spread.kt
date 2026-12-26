@@ -1,7 +1,15 @@
 package tarottwin.core
 
-/** A layout that the person designs once and reads with many times. Its [id] is permanent. */
-data class Spread(val id: String, val name: String, val description: String) {
+/**
+ * A layout that the person designs once and reads with many times. Its [id] is permanent.
+ * Its [positions] are in the order of their numbers, which run from 1 without gaps.
+ */
+data class Spread(val id: String, val name: String, val description: String, val positions: List<Position> = emptyList()) {
+    init {
+        require(positions.map { it.number } == (1..positions.size).toList()) { "The Positions are not numbered from 1 without gaps" }
+    }
+
     /** What to call it in a list. The person may not have named it yet. */
     val title: String get() = name.ifBlank { "Unnamed Spread" }
 }
+

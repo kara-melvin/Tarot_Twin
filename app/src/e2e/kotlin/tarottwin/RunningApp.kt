@@ -92,6 +92,16 @@ class RunningApp(
 
     fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())
 
+    /** Drags a thing by its middle, the way a hand does: not in one jump. */
+    fun drag(place: Rectangle, right: Int, down: Int) {
+        val (x, y) = place.centerX.toInt() to place.centerY.toInt()
+        robot.mouseMove(x, y)
+        robot.mousePress(BUTTON1_DOWN_MASK)
+        for (step in 1..20) robot.mouseMove(x + right * step / 20, y + down * step / 20)
+        robot.mouseRelease(BUTTON1_DOWN_MASK)
+        settle()
+    }
+
     /** Gives the app time to do something it should not do. Longer than any animation. */
     fun settle() = Thread.sleep(600)
 

@@ -11,15 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,35 +63,3 @@ private fun SpreadLine(spread: Spread, onClick: () -> Unit) {
 @Composable
 private fun PaperRule() = Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.paperRule))
 
-/** One Spread, open to be changed. Every change goes straight to the Core, which saves it. */
-@Composable
-fun OpenSpread(core: Core, id: String, modifier: Modifier = Modifier) {
-    val spread = remember { core.getSpread(id) }
-    var name by remember { mutableStateOf(spread.name) }
-    var description by remember { mutableStateOf(spread.description) }
-    val nameField = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (spread.name.isEmpty()) nameField.requestFocus() }
-
-    // The sky beside the paper is for the Positions (#25).
-    Box(modifier) {
-        RuledPaper(Modifier.widthIn(max = 420.dp)) {
-            RuledField(
-                "Name",
-                name,
-                onWritten = { name = core.renameSpread(id, it).name },
-                Modifier.padding(bottom = 18.dp).focusRequester(nameField),
-                Type.writingLarge,
-                singleLine = true,
-            )
-            RuledField(
-                "Description",
-                description,
-                onWritten = {
-                    description = it
-                    core.describeSpread(id, it)
-                },
-                lines = 5,
-            )
-        }
-    }
-}
