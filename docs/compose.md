@@ -71,14 +71,25 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
 - **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
 - **Gradle keeps the environment** of the first run in its configuration cache, including the screen's name and password. The `e2e` task therefore reads it again each time.
-- The tests run the app from Gradle, not from an installer, because installers cannot be built here. The installed app is tried by a person (#16).
+- The tests run the app from Gradle, not from an installer, so they do not notice a part of Java that the installer lacks. The installed app is tried by a person (#16).
+
+## Packaging
+
+- Each system's installer is built on that system, with `jpackage` from the Java that runs Gradle.
+- The packaged Java holds only some of its modules. After adding a library, run `./gradlew :app:suggestRuntimeModules`, then open the packaged app: a missing module shows only there.
+- `java.instrument` and `jdk.unsupported` are what that command names; the app also opened without them. `jdk.accessibility` is there for screen readers on Windows and has not been tried with one.
+- Compose downloads WiX 3.11.2, which makes the Windows installer, without checking it. `compose.desktop.application.downloadWix=false` in `gradle.properties` stops that. Then the environment variable `WIX_PATH` must name the `bin` folder of an installed one, or the build fails with "Cannot query the value of … 'wixToolsetDir'". GitHub's `windows-2025` has 3.14.1, and its own variable `WIX` says where.
+- On Linux, `menuGroup` becomes the menu entry's `Categories`, so it must be one of the desktop's own categories. On Windows it is the name of the folder in the Start menu.
+- The `.deb` asks for the libraries of the system it is built on, by name. Newer systems still answer to the old names (`libasound2`), but older ones do not know the new (`libasound2t64`). So the workflow uses the oldest Ubuntu that GitHub offers. When GitHub retires it, move to the next oldest.
+- The packaged app can read its own version from the system property `jpackage.app-version`. It is absent under `./gradlew run`.
 
 ## Not tested
 
-- Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
+- Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows. The unit tests pass there, on GitHub.
 - Accented and non-Latin input methods. Restyling text part-way through one may interrupt it.
 - Screen readers, although the end-to-end tests read the same names and roles as one.
-- Installers. Packaging needs `objcopy`, which the container lacks.
+- The Windows installer. GitHub built it on 2026-12-26, but nobody has installed it. The Linux package opens in the container; it has not been installed with `apt`.
+- Attaching the installers to a release, and adding the instructions to its notes. The rest of `.github/workflows/installers.yml` has run.
 - The first sheet to open paused for about a tenth of a second here, with drawing done in software.
 
 ## This container

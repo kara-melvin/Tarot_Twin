@@ -35,6 +35,29 @@ xvfb-run -a -s "-screen 0 1600x1100x24" ./gradlew e2e
 
 The second command opens the real app and uses it with real mouse clicks and key presses. `xvfb-run` gives it a virtual screen, so that it does not take over your mouse; on Ubuntu and Debian it comes with `sudo apt install xvfb`. Every test uses its own temporary folder and never touches your own data.
 
+## Package it
+
+```sh
+./gradlew :app:packageDeb -PappVersion=1.0.0    # on Linux
+./gradlew :app:packageExe -PappVersion=1.0.0    # on Windows
+```
+
+The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`. Windows also needs the [WiX Toolset](https://github.com/wixtoolset/wix3/releases), version 3.14, which the build does not download. Tell the build where it is, in PowerShell: `$env:WIX_PATH = "$env:WIX\bin"`.
+
+Windows installs a version over an older one only if its number is higher. It knows the app by the `upgradeUuid` in `app/build.gradle.kts`, which must never change.
+
+## Release it
+
+GitHub builds the installers, each on its own system, with `.github/workflows/installers.yml`:
+
+1. On GitHub, open **Releases**, then **Draft a new release**.
+2. Give it a new tag such as `v1.0.0`. The number must be higher than the last one. Write what is new, and publish it.
+3. The workflow runs the tests, builds the Windows installer and the Linux package, attaches both to the release, and adds `.github/install-instructions.md` to its notes. If a test fails or the deck is not whole, it attaches nothing.
+
+GitHub has built the Windows installer, but nobody has tried it yet. Before the first release, take one from a run of the workflow, as below, and install, open and reinstall the app on a real Windows computer.
+
+To try the installers without a release, open **Actions**, **Installers**, **Run workflow**. They are kept for a week at the bottom of the run's page, and may hold a partial deck. A pull request that changes how the app is packaged builds them too.
+
 ## How it is laid out
 
 ```
@@ -45,6 +68,7 @@ core/                         the Core: all rules and data; knows nothing of Com
 app/src/main/…/shell/         the Shell: the window, the data folder, the computer's settings
 app/src/main/…/screens/       the Interface; colors, shadows and type come from Style.kt
 app/src/e2e/                  the tests that use the real app
+.github/                      the workflow that builds the installers, and the install instructions
 ```
 
 The screens reach files only through the Core. The vocabulary is in `GLOSSARY.md`, the main decisions are in `docs/adr/`, and `docs/compose.md` holds what to know before changing the screens or a dependency.
@@ -113,9 +137,11 @@ One to three sentences on what blue means on any Card.
 
 The build stops, naming the file and the problem, if a part is missing, a text is too long, or a link leads nowhere. It does not mind that Cards are still missing from the deck.
 
+A release does mind. `./gradlew :core:checkRelease` fails unless all 78 Cards are there, each with its artwork and in a file named after it (`king-of-cups.md` for King of Cups), and so does every command that packages the app for other people.
+
 ## Change a Card's artwork
 
-A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one. `./gradlew :core:checkRelease` fails if any of the 78 Cards has none, and so does every command that packages the app for other people.
+A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one.
 
 Before adding a picture from anywhere else, read `docs/research/card-artwork.md`. Some scans that are labelled "public domain" are claimed by someone.
 
