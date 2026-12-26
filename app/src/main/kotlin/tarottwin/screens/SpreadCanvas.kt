@@ -1,21 +1,18 @@
 package tarottwin.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,9 +30,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,6 +110,9 @@ fun SpreadCanvas(
 
 private val positionCorner = 12.dp
 
+/** How far the mouse may move during a click. Compose allows a mouse next to nothing, and would take most clicks for drags. */
+private val unsteadiness = 4.dp
+
 @Composable
 private fun PositionOnSky(
     position: Position,
@@ -129,6 +126,7 @@ private fun PositionOnSky(
     val outline = if (open || interactions.isPointedAt()) Colors.onSky else Colors.onSkySecondary
     val now by rememberUpdatedState(position)
     val moved by rememberUpdatedState(onMoved)
+    val dragged by rememberUpdatedState(onDragging)
     val label = "Position ${position.number}" + if (position.name.isBlank()) "" else ", ${position.name}"
 
     Column(
@@ -140,19 +138,31 @@ private fun PositionOnSky(
             .button(label, interactions, onClick)
             .semantics { selected = open }
             .pointerInput(scale.unit) {
-                // Where the mouse has taken the Position, also past the edge of the canvas, where the Position itself stops.
-                var place = Offset.Zero
-                detectDragGestures(
-                    onDragStart = {
-                        place = Offset(now.x.toFloat(), now.y.toFloat())
-                        onDragging(true)
-                    },
-                    onDragEnd = { onDragging(false) },
-                    onDragCancel = { onDragging(false) },
-                ) { change, distance ->
-                    change.consume()
-                    place += distance / scale.unit.toPx()
-                    moved(place.x.roundToInt(), place.y.roundToInt())
+                awaitEachGesture {
+                    val press = awaitFirstDown(requireUnconsumed = false)
+                    val start = Offset(now.x.toFloat(), now.y.toFloat())
+                    // How far the mouse has gone, also past the edge of the canvas, where the Position itself stops.
+                    var gone = Offset.Zero
+                    var isDrag = false
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.find { it.id == press.id }
+                            if (change == null || !change.pressed) break
+                            gone += change.positionChange()
+                            if (!isDrag && gone.getDistance() >= unsteadiness.toPx()) {
+                                isDrag = true
+                                dragged(true)
+                            }
+                            if (isDrag) {
+                                // So that letting go is not a click.
+                                change.consume()
+                                val place = start + gone / scale.unit.toPx()
+                                moved(place.x.roundToInt(), place.y.roundToInt())
+                            }
+                        }
+                    } finally {
+                        if (isDrag) dragged(false)
+                    }
                 }
             }
             .padding(horizontal = 3.dp, vertical = 10.dp)
@@ -174,48 +184,4 @@ private fun DrawScope.dashedOutline(color: Color, corner: Float) {
         cornerRadius = CornerRadius(corner),
         style = Stroke(thickness, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))),
     )
-}
-
-/**
- * The small ruled slip on which the person writes a Position's name and meaning. It lies over its
- * Position, as far as it can while staying on the canvas. Only the × closes it.
- */
-@Composable
-fun PositionSlip(position: Position, scale: CanvasScale, onNamed: (String) -> Unit, onExplained: (String) -> Unit, onClosed: () -> Unit) {
-    val nameField = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (position.name.isEmpty()) nameField.requestFocus() }
-
-    Box(
-        Modifier
-            .overPosition(position, scale)
-            .width(310.dp)
-            // Clicks on the paper stop here and do not reach the Positions underneath.
-            .pointerInput(Unit) { }
-            .semantics { isTraversalGroup = true },
-    ) {
-        RuledPaper {
-            RuledField(
-                "Name of Position ${position.number}",
-                position.name,
-                onNamed,
-                Modifier.padding(bottom = 14.dp).focusRequester(nameField),
-                singleLine = true,
-            )
-            // A long meaning scrolls, so that the slip still fits on the canvas. This is the height of its heading and seven lines.
-            Box(Modifier.heightIn(max = 29.dp + ruledLine * 7).verticalScroll(rememberScrollState())) {
-                Column { RuledField("Meaning", position.meaning, onExplained, lines = 4) }
-            }
-        }
-        CloseButton(Modifier.align(Alignment.TopEnd).padding(4.dp), onClosed)
-    }
-}
-
-/** Below the Position's number, which stays in sight, unless the canvas ends too soon. */
-private fun Modifier.overPosition(position: Position, scale: CanvasScale) = layout { measurable, constraints ->
-    val slip = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-    val corner = scale.corner(position, this)
-    val middle = corner.x + (scale.unit * Canvas.CARD_WIDTH).roundToPx() / 2
-    val x = (middle - slip.width / 2).coerceIn(0, (constraints.maxWidth - slip.width).coerceAtLeast(0))
-    val y = (corner.y + 44.dp.roundToPx()).coerceIn(0, (constraints.maxHeight - slip.height).coerceAtLeast(0))
-    layout(constraints.maxWidth, constraints.maxHeight) { slip.place(x, y) }
 }

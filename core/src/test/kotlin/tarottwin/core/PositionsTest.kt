@@ -25,7 +25,7 @@ class PositionsTest : AuthoredContent() {
         repeat(2) { core.addPosition(id) }
 
         core.renamePosition(id, 2, "What's blocking me")
-        core.explainPosition(id, 2, "Not who.\nWhat.")
+        core.setPositionMeaning(id, 2, "Not who.\nWhat.")
         core.renamePosition(id, 1, "Where I\nstand")
 
         val (first, second) = core.getSpread(id).positions
@@ -96,6 +96,7 @@ class PositionsTest : AuthoredContent() {
 
         val positions = core.getSpread(id).positions
         assertEquals(78, positions.size)
+        assertEquals(78, positions.distinctBy { it.x to it.y }.size, "one Position hides another completely")
         assertTrue(positions.all { it.x in 84..1316 && it.y in 152..1148 })
     }
 
@@ -105,7 +106,7 @@ class PositionsTest : AuthoredContent() {
         val id = core.createSpread().id
         repeat(3) { core.addPosition(id) }
         core.renamePosition(id, 1, "Été: \"What now?\" 🌙")
-        core.explainPosition(id, 1, "What I bring.\n\n  And \\ leave. ")
+        core.setPositionMeaning(id, 1, "What I bring.\n\n  And \\ leave. ")
         core.movePosition(id, 2, 701, 333)
         val left = core.getSpread(id)
         core.save()

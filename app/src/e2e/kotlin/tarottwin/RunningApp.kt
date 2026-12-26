@@ -73,6 +73,14 @@ class RunningApp(
         clickOn(place)
     }
 
+    /** Makes a new Spread, which is then open. */
+    fun openNewSpread(name: String) {
+        click("Spreads")
+        click("New Spread")
+        waitUntil("the name can be typed at once") { isTypingIn("Name") }
+        type(name)
+    }
+
     /** Clicks a Card and waits for its sheet. */
     fun openCard(name: String): Rectangle {
         click(name)
@@ -131,9 +139,16 @@ class RunningApp(
     /** What is written in a field. */
     fun written(field: String): String? = thing(AccessibleRole.TEXT, field)?.written
 
-    fun resize(width: Int, height: Int) = EventQueue.invokeAndWait {
-        window.minimumSize = null
-        window.setSize(width, height)
+    /** Makes the window another size. Without a window manager, it then loses the keyboard, so what had it is given it back. */
+    fun resize(width: Int, height: Int) {
+        val hadKeyboard = window.mostRecentFocusOwner
+        EventQueue.invokeAndWait {
+            window.minimumSize = null
+            window.setSize(width, height)
+        }
+        settle()
+        EventQueue.invokeAndWait { hadKeyboard?.requestFocus() }
+        waitUntil("the app has the keyboard") { hadKeyboard == null || hadKeyboard.isFocusOwner }
     }
 
     /** The window's place on the screen. */

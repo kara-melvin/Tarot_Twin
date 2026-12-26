@@ -33,8 +33,8 @@ class PositionsTest {
                 val first = app.button("Position 1, Stay")!!
                 app.drag(first, right = 260, down = 330)
                 val moved = app.button("Position 1, Stay")!!
-                // The first few pixels only tell a drag from a click.
-                assertTrue(abs(moved.x - first.x - 260) <= 4 && abs(moved.y - first.y - 330) <= 4, "$first was dragged to $moved")
+                // The canvas measures in units of its own, so a place can be a pixel off.
+                assertTrue(abs(moved.x - first.x - 260) <= 1 && abs(moved.y - first.y - 330) <= 1, "$first was dragged to $moved")
                 assertEquals(null, app.field("Meaning"), "dragging a Position opened it")
                 left = listOf(moved, app.button("Position 2")!!)
             }
@@ -88,10 +88,30 @@ class PositionsTest {
         assertTrue(window.maxX - corner.maxX < 120 && window.maxY - corner.maxY < 120, "$corner is not in the corner of $window")
     }
 
-    private fun RunningApp.openNewSpread(name: String) {
-        click("Spreads")
-        click("New Spread")
-        waitUntil("the name can be typed at once") { isTypingIn("Name") }
-        type(name)
+    @Test
+    fun `a click with an unsteady hand opens a Position and does not move it`() = withRunningApp { app ->
+        app.openNewSpread("One Card")
+        app.click("Add Position")
+        app.click("Close")
+        val place = app.button("Position 1")!!
+
+        app.drag(place, right = 2, down = 1)
+
+        waitUntil("the Position is open") { app.field("Meaning") != null }
+        assertEquals(place, app.button("Position 1"))
+    }
+
+    @Test
+    fun `typing goes on in the same place when the window becomes too narrow for the canvas beside the paper`() = withRunningApp { app ->
+        app.openNewSpread("")
+        app.click("Add Position")
+        waitUntil("the Position's name can be typed at once") { app.isTypingIn("Name of Position 1") }
+        app.type("Stay")
+
+        app.resize(900, 800)
+        app.type(" here")
+
+        assertEquals("Stay here", app.written("Name of Position 1"))
+        assertEquals("", app.written("Name"))
     }
 }

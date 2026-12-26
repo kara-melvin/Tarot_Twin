@@ -62,4 +62,3 @@ private fun SpreadLine(spread: Spread, onClick: () -> Unit) {
 
 @Composable
 private fun PaperRule() = Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.paperRule))
-

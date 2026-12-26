@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -29,56 +29,49 @@ private val gap = 44.dp
 
 /**
  * One Spread, open to be changed: its name and description on paper, and beside it, or below it in a narrow
- * window, its canvas, which is made to fit in [height] if it can. Every change goes straight to the Core, which saves it.
+ * window, its canvas, which is made to fit in [visibleHeight] if it can. Every change goes straight to the Core, which saves it.
  */
 @Composable
-fun OpenSpread(core: Core, id: String, height: Dp, modifier: Modifier = Modifier) {
+fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = Modifier) {
     var spread by remember { mutableStateOf(core.getSpread(id)) }
     var openNumber by remember { mutableStateOf<Int?>(null) }
-
-    val paper = @Composable {
-        Column(Modifier.width(paperWidth), Arrangement.spacedBy(28.dp)) {
-            SpreadPaper(spread, onNamed = { spread = core.renameSpread(id, it) }, onDescribed = { spread = core.describeSpread(id, it) })
-            GoldButton("Add Position") {
-                spread = core.addPosition(id)
-                openNumber = spread.positions.last().number
-            }
-        }
-    }
-    val canvas = @Composable { scale: CanvasScale ->
-        SpreadCanvas(
-            spread.positions,
-            scale,
-            openNumber,
-            onOpen = { openNumber = it },
-            onMoved = { number, x, y -> spread = core.movePosition(id, number, x, y) },
-        ) {
-            spread.positions.find { it.number == openNumber }?.let { position ->
-                key(position.number) {
-                    PositionSlip(
-                        position,
-                        scale,
-                        onNamed = { spread = core.renamePosition(id, position.number, it) },
-                        onExplained = { spread = core.explainPosition(id, position.number, it) },
-                        onClosed = { openNumber = null },
-                    )
-                }
-            }
-        }
-    }
 
     BoxWithConstraints(modifier) {
         val width = maxWidth
         val beside = width - paperWidth - gap
-        if (beside >= narrowestCanvas) {
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                paper()
-                Box(Modifier.weight(1f), Alignment.TopCenter) { canvas(CanvasScale.toFit(beside, height)) }
+        val canvasWidth = if (beside >= narrowestCanvas) beside else width
+        val scale = CanvasScale.toFit(canvasWidth - 1.dp, visibleHeight)
+
+        // The canvas moves below the paper by itself when it no longer fits beside it, so whoever is writing can write on.
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap, Alignment.CenterHorizontally), Arrangement.spacedBy(gap)) {
+            Column(Modifier.width(paperWidth), Arrangement.spacedBy(28.dp)) {
+                SpreadPaper(spread, onNamed = { spread = core.renameSpread(id, it) }, onDescribed = { spread = core.describeSpread(id, it) })
+                GoldButton("Add Position") {
+                    spread = core.addPosition(id)
+                    openNumber = spread.positions.last().number
+                }
             }
-        } else {
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.CenterHorizontally) {
-                paper()
-                canvas(CanvasScale.toFit(width, height))
+            // A little less than there is, or rounding to whole pixels could move it below too soon.
+            Box(Modifier.width(canvasWidth - 1.dp), Alignment.TopCenter) {
+                SpreadCanvas(
+                    spread.positions,
+                    scale,
+                    openNumber,
+                    onOpen = { openNumber = it },
+                    onMoved = { number, x, y -> spread = core.movePosition(id, number, x, y) },
+                ) {
+                    spread.positions.find { it.number == openNumber }?.let { position ->
+                        key(position.number) {
+                            PositionSlip(
+                                position,
+                                scale,
+                                onNamed = { spread = core.renamePosition(id, position.number, it) },
+                                onMeaning = { spread = core.setPositionMeaning(id, position.number, it) },
+                                onClosed = { openNumber = null },
+                            )
+                        }
+                    }
+                }
             }
         }
     }

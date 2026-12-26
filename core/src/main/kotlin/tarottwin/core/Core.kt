@@ -76,7 +76,7 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     fun renamePosition(id: String, number: Int, name: String): Spread = changePosition(id, number) { it.copy(name = name.onOneLine()) }
 
     /** Gives a Position its meaning, and returns the Spread as it now is. */
-    fun explainPosition(id: String, number: Int, meaning: String): Spread = changePosition(id, number) { it.copy(meaning = meaning) }
+    fun setPositionMeaning(id: String, number: Int, meaning: String): Spread = changePosition(id, number) { it.copy(meaning = meaning) }
 
     /** Moves the middle of a Position to [x], [y] on the [Canvas], or as near as it can be, and returns the Spread as it now is. */
     fun movePosition(id: String, number: Int, x: Int, y: Int): Spread = changePosition(id, number) { it.movedTo(x, y) }
