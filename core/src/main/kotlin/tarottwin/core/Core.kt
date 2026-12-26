@@ -11,6 +11,8 @@ data class CardSummary(val id: String, val name: String)
 
 private val lineBreak = Regex("\\R")
 
+private fun String.onOneLine() = replace(lineBreak, " ")
+
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
  * Every change to a Spread is saved by itself within [saveDelay]; call [save] before the app closes.
@@ -59,12 +61,34 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     fun createSpread(): Spread = Spread(UUID.randomUUID().toString(), name = "", description = "").also(::keep)
 
     /** Gives a Spread a name, which is kept on one line, and returns the Spread as it now is. */
-    fun renameSpread(id: String, name: String): Spread = getSpread(id).copy(name = name.replace(lineBreak, " ")).also(::keep)
+    fun renameSpread(id: String, name: String): Spread = getSpread(id).copy(name = name.onOneLine()).also(::keep)
 
-    fun describeSpread(id: String, description: String) = keep(getSpread(id).copy(description = description))
+    /** Gives a Spread a description, and returns the Spread as it now is. */
+    fun describeSpread(id: String, description: String): Spread = getSpread(id).copy(description = description).also(::keep)
+
+    /** Adds a Position with the next number, in a free place if there is one, and returns the Spread as it now is. */
+    fun addPosition(id: String): Spread {
+        val spread = getSpread(id)
+        return spread.copy(positions = spread.positions + Position.after(spread.positions)).also(::keep)
+    }
+
+    /** Gives a Position a name, which is kept on one line, and returns the Spread as it now is. */
+    fun renamePosition(id: String, number: Int, name: String): Spread = changePosition(id, number) { it.copy(name = name.onOneLine()) }
+
+    /** Gives a Position its meaning, and returns the Spread as it now is. */
+    fun setPositionMeaning(id: String, number: Int, meaning: String): Spread = changePosition(id, number) { it.copy(meaning = meaning) }
+
+    /** Moves the middle of a Position to [x], [y] on the [Canvas], or as near as it can be, and returns the Spread as it now is. */
+    fun movePosition(id: String, number: Int, x: Int, y: Int): Spread = changePosition(id, number) { it.movedTo(x, y) }
 
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
+
+    private fun changePosition(id: String, number: Int, change: (Position) -> Position): Spread {
+        val spread = getSpread(id)
+        require(number in 1..spread.positions.size) { "There is no Position $number" }
+        return spread.copy(positions = spread.positions.map { if (it.number == number) change(it) else it }).also(::keep)
+    }
 
     private fun keep(spread: Spread) {
         spreads[spread.id] = spread

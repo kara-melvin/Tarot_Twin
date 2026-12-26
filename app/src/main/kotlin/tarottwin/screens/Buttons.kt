@@ -8,10 +8,12 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -47,5 +49,13 @@ fun GoldButton(name: String, onClick: () -> Unit) {
             .padding(horizontal = 18.dp, vertical = 8.dp),
     ) {
         BasicText(name, style = Type.button)
+    }
+}
+
+/** The × that closes a sheet of paper. */
+@Composable
+fun CloseButton(modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.size(44.dp).button("Close", remember { MutableInteractionSource() }, onClick), Alignment.Center) {
+        BasicText("×", style = Type.close)
     }
 }

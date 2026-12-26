@@ -30,6 +30,8 @@ object Colors {
     val onSkyRule = Color(0x4DD9CDB4)
     val star = Color(0xFFFFEED2)
     val skyCorners = Color.Black.copy(alpha = 0.55f)
+    /** Dims what an empty Position lies over, so that its own number and name can be read. */
+    val emptyPosition = Color(0xD917120F)
 
     val paper = Color(0xFFECE2CB)
     val paperEdge = Color(0xFFB9AB8C)
@@ -101,6 +103,8 @@ object Type {
     val writing = literata(18).onRules()
     val writingLarge = literata(24).onRules()
     val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
+    val positionNumber = literata(20).copy(color = Colors.onSkySecondary)
+    val positionName = literata(13, lineHeight = 1.35).copy(color = Colors.onSky, textAlign = TextAlign.Center)
     val close = literata(28, lineHeight = 1.0)
 }
 

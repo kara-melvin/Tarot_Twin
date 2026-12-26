@@ -14,10 +14,7 @@ class KeepASpreadTest {
         try {
             // This app never saves by itself in time, so what it keeps was saved on closing.
             RunningApp(data, saveDelay = 1.hours).use { app ->
-                app.click("Spreads")
-                app.click("New Spread")
-                waitUntil("the name can be typed at once") { app.isTypingIn("Name") }
-                app.type("Year Ahead")
+                app.openNewSpread("Year Ahead")
                 app.clickOn(app.field("Description")!!)
                 waitUntil("the description can be typed") { app.isTypingIn("Description") }
                 app.type("Twelve cards.\nOne a month")
@@ -37,10 +34,7 @@ class KeepASpreadTest {
 
     @Test
     fun `a renamed Spread is listed under its new name`() = withRunningApp { app ->
-        app.click("Spreads")
-        app.click("New Spread")
-        waitUntil("the name can be typed at once") { app.isTypingIn("Name") }
-        app.type("One Card")
+        app.openNewSpread("One Card")
 
         app.click("Spreads")
         app.click("One Card")

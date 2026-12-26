@@ -39,6 +39,13 @@ import tarottwin.core.Core
 
 private enum class Section(val title: String) { SPREADS("Spreads"), CARD_LIBRARY("Card Library") }
 
+private val pageWidth = 1400.dp
+
+/** Wider, because a Spread's canvas is drawn larger where there is room. */
+private val openSpreadWidth = 1800.dp
+private val marginAbove = 36.dp
+private val marginBelow = 56.dp
+
 /** Everything inside the window. */
 @Composable
 fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
@@ -60,15 +67,17 @@ fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
         }
         key(section, openSpread) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
+                val visible = maxHeight - marginAbove - marginBelow
                 // What the first row of Cards leaves above and below their sheets when nothing is scrolled.
                 val tallestSheet = (maxHeight - 88.dp).coerceAtLeast(240.dp)
                 // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
-                    val margins = Modifier.widthIn(max = 1400.dp).fillMaxWidth().padding(start = 40.dp, top = 36.dp, end = 40.dp, bottom = 56.dp)
+                    val margins = Modifier.widthIn(max = if (openSpread == null) pageWidth else openSpreadWidth).fillMaxWidth()
+                        .padding(start = 40.dp, top = marginAbove, end = 40.dp, bottom = marginBelow)
                     val spread = openSpread
                     when {
                         section == Section.CARD_LIBRARY -> Cards(core, tallestSheet, margins)
-                        spread != null -> OpenSpread(core, spread, margins)
+                        spread != null -> OpenSpread(core, spread, visible, margins)
                         else -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { openSpread = it }) }
                     }
                 }

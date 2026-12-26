@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -23,7 +25,8 @@ import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 
-private const val FORMAT = 1
+/** Format 1 had no Positions. */
+private const val FORMAT = 2
 
 /** The Spreads that could be [opened], and what to tell the person about each that could not. */
 internal class SavedSpreads(val opened: List<Spread>, val problems: List<String>)
@@ -56,17 +59,35 @@ internal class SpreadFiles(dataFolder: Path) {
             put("format", FORMAT)
             put("name", spread.name)
             put("description", spread.description)
+            putJsonArray("positions") { spread.positions.forEach { add(it.document()) } }
         }
         writeWhole(folder.resolve("${spread.id}.json"), document.toString())
     }
 }
 
-private fun JsonObject.format(): Int = requireNotNull((this["format"] as? JsonPrimitive)?.intOrNull) { "It has no format version" }
+private fun JsonObject.format(): Int = whole("format")
 
-private fun JsonObject.spread(id: String) = Spread(id, text("name"), text("description"))
+private fun JsonObject.spread(id: String) = Spread(id, text("name"), text("description"), if (format() == 1) emptyList() else positions())
+
+/** They are saved in the order of their numbers, so the numbers themselves are not. */
+private fun JsonObject.positions(): List<Position> =
+    requireNotNull(this["positions"]) { "It has no positions" }.jsonArray.mapIndexed { index, position -> position.jsonObject.position(index + 1) }
+
+private fun JsonObject.position(number: Int) =
+    Position(number, text("name"), text("meaning"), whole("x"), whole("y")).run { movedTo(x, y) }
+
+private fun Position.document() = buildJsonObject {
+    put("name", name)
+    put("meaning", meaning)
+    put("x", x)
+    put("y", y)
+}
 
 private fun JsonObject.text(part: String): String =
     requireNotNull((this[part] as? JsonPrimitive)?.takeIf { it.isString }) { "It has no $part" }.content
+
+private fun JsonObject.whole(part: String): Int =
+    requireNotNull((this[part] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull) { "It has no $part" }
 
 /** Replaces [file] in one step once [text] is safely on the disk, so that a crash leaves the old document or the new one. */
 private fun writeWhole(file: Path, text: String) {
