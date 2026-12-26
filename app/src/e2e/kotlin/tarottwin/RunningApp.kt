@@ -110,6 +110,16 @@ class RunningApp(
         settle()
     }
 
+    /** Does something while a key is held down. */
+    fun holding(key: Int, action: () -> Unit) {
+        robot.keyPress(key)
+        try {
+            action()
+        } finally {
+            robot.keyRelease(key)
+        }
+    }
+
     /** Gives the app time to do something it should not do. Longer than any animation. */
     fun settle() = Thread.sleep(600)
 

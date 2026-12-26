@@ -78,17 +78,43 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     /** Gives a Position its meaning, and returns the Spread as it now is. */
     fun setPositionMeaning(id: String, number: Int, meaning: String): Spread = changePosition(id, number) { it.copy(meaning = meaning) }
 
-    /** Moves the middle of a Position to [x], [y] on the [Canvas], or as near as it can be, and returns the Spread as it now is. */
-    fun movePosition(id: String, number: Int, x: Int, y: Int): Spread = changePosition(id, number) { it.movedTo(x, y) }
+    /**
+     * Moves the middle of a Position to [x], [y] on the [Canvas], or as near as it can be, and returns the Spread as it now is.
+     * With [snap], a Position that would lie almost in line with another is put exactly in line with it.
+     */
+    fun movePosition(id: String, number: Int, x: Int, y: Int, snap: Boolean = false): Spread = changePositions(id, number) { positions ->
+        val others = if (snap) positions.filter { it.number != number } else emptyList()
+        positions.map { if (it.number == number) it.movedTo(snapped(x, others.map(Position::middleX)), snapped(y, others.map(Position::middleY))) else it }
+    }
+
+    /** Rotates a Position clockwise by [degrees], or the other way if they are negative, without changing where the person put it, and returns the Spread as it now is. */
+    fun rotatePosition(id: String, number: Int, degrees: Int): Spread = changePosition(id, number) { it.rotatedTo(it.rotation + degrees) }
+
+    /** Gives a Position the number [to]. Those between its old number and its new one shift by one. Returns the Spread as it now is. */
+    fun renumberPosition(id: String, number: Int, to: Int): Spread = changePositions(id, number) { positions ->
+        requirePosition(positions, to)
+        val renumbered = positions[number - 1]
+        (positions - renumbered).toMutableList().apply { add(to - 1, renumbered) }
+    }
+
+    /** Removes a Position, with its name and meaning, and returns the Spread as it now is. */
+    fun removePosition(id: String, number: Int): Spread = changePositions(id, number) { it - it[number - 1] }
 
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
 
-    private fun changePosition(id: String, number: Int, change: (Position) -> Position): Spread {
+    private fun changePosition(id: String, number: Int, change: (Position) -> Position): Spread =
+        changePositions(id, number) { positions -> positions.map { if (it.number == number) change(it) else it } }
+
+    /** Makes [change], which is about the Position with this [number], and numbers the Positions in the order it leaves them in. */
+    private fun changePositions(id: String, number: Int, change: (List<Position>) -> List<Position>): Spread {
         val spread = getSpread(id)
-        require(number in 1..spread.positions.size) { "There is no Position $number" }
-        return spread.copy(positions = spread.positions.map { if (it.number == number) change(it) else it }).also(::keep)
+        requirePosition(spread.positions, number)
+        return spread.copy(positions = change(spread.positions).mapIndexed { index, position -> position.copy(number = index + 1) }).also(::keep)
     }
+
+    private fun requirePosition(positions: List<Position>, number: Int) =
+        require(number in 1..positions.size) { "There is no Position $number" }
 
     private fun keep(spread: Spread) {
         spreads[spread.id] = spread

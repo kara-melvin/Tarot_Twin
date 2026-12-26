@@ -25,8 +25,8 @@ import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
 
-/** Format 1 had no Positions. */
-private const val FORMAT = 2
+/** Format 1 had no Positions, and in format 2 they had no rotation. */
+private const val FORMAT = 3
 
 /** The Spreads that could be [opened], and what to tell the person about each that could not. */
 internal class SavedSpreads(val opened: List<Spread>, val problems: List<String>)
@@ -67,20 +67,24 @@ internal class SpreadFiles(dataFolder: Path) {
 
 private fun JsonObject.format(): Int = whole("format")
 
-private fun JsonObject.spread(id: String) = Spread(id, text("name"), text("description"), if (format() == 1) emptyList() else positions())
+private fun JsonObject.spread(id: String) = Spread(id, text("name"), text("description"), positions(format()))
 
 /** They are saved in the order of their numbers, so the numbers themselves are not. */
-private fun JsonObject.positions(): List<Position> =
-    requireNotNull(this["positions"]) { "It has no positions" }.jsonArray.mapIndexed { index, position -> position.jsonObject.position(index + 1) }
+private fun JsonObject.positions(format: Int): List<Position> {
+    if (format < 2) return emptyList()
+    val positions = requireNotNull(this["positions"]) { "It has no positions" }.jsonArray
+    return positions.mapIndexed { index, position -> position.jsonObject.position(format, index + 1) }
+}
 
-private fun JsonObject.position(number: Int) =
-    Position(number, text("name"), text("meaning"), whole("x"), whole("y")).run { movedTo(x, y) }
+private fun JsonObject.position(format: Int, number: Int) =
+    Position(number, text("name"), text("meaning"), whole("x"), whole("y")).rotatedTo(if (format < 3) 0 else whole("rotation")).onCanvas()
 
 private fun Position.document() = buildJsonObject {
     put("name", name)
     put("meaning", meaning)
     put("x", x)
     put("y", y)
+    put("rotation", rotation)
 }
 
 private fun JsonObject.text(part: String): String =
