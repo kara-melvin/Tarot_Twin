@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,15 +42,16 @@ import tarottwin.core.OrientationMeaning
 
 /**
  * A Card's Lenses, stacked and scrolling together. Each can be collapsed, which the app remembers.
- * The text keeps [margin] free on both sides; the scrollbar is in the right one.
+ * What is [above] them scrolls with them. The text keeps [margin] free on both sides; the scrollbar is in the right one.
  */
 @Composable
-fun Lenses(core: Core, lenses: List<Lens>, margin: Dp, modifier: Modifier = Modifier) {
+fun Lenses(core: Core, lenses: List<Lens>, margin: Dp, modifier: Modifier = Modifier, above: @Composable ColumnScope.() -> Unit) {
     var collapsed by remember { mutableStateOf(core.collapsedLenses) }
     val scroll = rememberScrollState()
 
     Box(modifier) {
         Column(Modifier.verticalScroll(scroll).padding(horizontal = margin)) {
+            above()
             lenses.forEachIndexed { index, lens ->
                 if (index > 0) PaperRule()
                 val expanded = lens.type !in collapsed

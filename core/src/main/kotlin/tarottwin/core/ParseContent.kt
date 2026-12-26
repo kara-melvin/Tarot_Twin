@@ -28,8 +28,8 @@ private val kindsByFolder = CorrespondenceKind.entries.associateBy { it.name.low
 private val courtCard = Regex("(Page|Knight|Queen|King) of .*")
 private val writtenLink = Regex("([^\\s:]+/[^\\s:]+): *(.+)")
 
-/** Turns the authored [files], by their path within the content folder, into the app's content. */
-internal fun parseContent(files: Map<String, String>): Content {
+/** Turns the authored [files], by their path within the content folder, into the Cards they describe. */
+internal fun parseCards(files: Map<String, String>): List<Card> {
     files.keys.find { !it.startsWith(CARDS) && !it.startsWith(CORRESPONDENCES) }
         ?.let { throw IllegalArgumentException("$it: should be in $CARDS or $CORRESPONDENCES") }
 
@@ -37,7 +37,7 @@ internal fun parseContent(files: Map<String, String>): Content {
         .map { (path, source) -> parse(AuthoredFile(path.removePrefix(folder), source)) }
 
     val correspondences = parseEach(CORRESPONDENCES, ::parseCorrespondence).associateBy { it.id }
-    return Content(parseEach(CARDS) { parseCard(it, correspondences) })
+    return parseEach(CARDS) { parseCard(it, correspondences) }
 }
 
 private fun parseCorrespondence(file: AuthoredFile) = Correspondence(

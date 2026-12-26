@@ -40,6 +40,7 @@ The second command opens the real app and uses it with real mouse clicks and key
 ```
 content/cards/                the Interpretations of Cards, one text file each
 content/correspondences/      the Interpretations of Correspondences, one text file each, by kind
+content/artwork/              the Cards' pictures, one JPEG file each; the build makes the thumbnails
 core/                         the Core: all rules and data; knows nothing of Compose or the screen
 app/src/main/…/shell/         the Shell: the window, the data folder, the computer's settings
 app/src/main/…/screens/       the Interface; colors, shadows and type come from Style.kt
@@ -111,6 +112,16 @@ One to three sentences on what blue means on any Card.
 ```
 
 The build stops, naming the file and the problem, if a part is missing, a text is too long, or a link leads nowhere. It does not mind that Cards are still missing from the deck.
+
+## Change a Card's artwork
+
+A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one. `./gradlew :core:checkRelease` fails if any of the 78 Cards has none, and so does every command that packages the app for other people.
+
+Before adding a picture from anywhere else, read `docs/research/card-artwork.md`. Some scans that are labelled "public domain" are claimed by someone.
+
+## Artwork
+
+The pictures are the original Rider-Waite-Smith tarot deck of 1909, drawn by Pamela Colman Smith for Arthur Edward Waite. They are in the public domain in the United States, the United Kingdom and the European Union. Holly Voley scanned them from an early printing for the [Internet Sacred Text Archive](https://sacred-texts.com/tarot/index.htm). `docs/research/card-artwork.md` has the sources for all of this.
 
 ## Fonts
 

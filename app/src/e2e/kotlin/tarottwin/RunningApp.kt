@@ -4,8 +4,11 @@ import tarottwin.core.Core
 import tarottwin.core.bundledContent
 import tarottwin.shell.computerReducesMotion
 import tarottwin.shell.runApp
+import java.awt.Color
+import java.awt.Dialog
 import java.awt.EventQueue
 import java.awt.Frame
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Window
@@ -41,6 +44,16 @@ class RunningApp(
     init {
         waitUntil("the Cards are shown") { things().any { it.role == AccessibleRole.PUSH_BUTTON } }
         settle()
+        putInPlace(window)
+    }
+
+    /**
+     * Without a window manager, Java is now and then wrong about where a window opened, and every click would miss.
+     * Moving it to a place that is neither the right one nor the wrong one (0, 0) puts that straight.
+     */
+    private fun putInPlace(window: Window) {
+        EventQueue.invokeAndWait { window.setLocation(20, 20) }
+        settle()
     }
 
     fun button(name: String) = find(AccessibleRole.PUSH_BUTTON, name)
@@ -51,12 +64,11 @@ class RunningApp(
     fun shows(words: String) = texts().any { words in it }
 
     fun click(button: String) {
-        var before: Rectangle? = null
+        // A sheet that has only just begun to grow can seem to stand still for a moment.
+        val places = mutableListOf<Rectangle?>()
         val place = eventually("the button \"$button\" appears and stands still") {
-            val now = button(button)
-            val still = now == before
-            before = now
-            now.takeIf { still }
+            places += button(button)
+            places.takeLast(6).distinct().singleOrNull().takeIf { places.size >= 6 }
         }
         clickOn(place)
     }
@@ -65,6 +77,17 @@ class RunningApp(
     fun openCard(name: String): Rectangle {
         click(name)
         return eventually("the sheet of $name opens") { sheet(name) }
+    }
+
+    /** Opens a Card and scrolls past its artwork, until the name of its last Lens can be clicked. */
+    fun openLenses(name: String) {
+        val sheet = openCard(name)
+        settle()
+        waitUntil("the last Lens of $name is in sight") {
+            scrollDown(over = sheet)
+            button(lenses().last())!!.maxY < sheet(name)!!.maxY
+        }
+        settle()
     }
 
     fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())
@@ -109,6 +132,11 @@ class RunningApp(
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
 
+    /** The artwork on the open sheet of a Card. Compose does not tell Java that something is a picture. */
+    fun artwork(card: String) = find(AccessibleRole.UNKNOWN, "The artwork of $card")
+
+    fun colorAt(place: Point): Color = robot.getPixelColor(place.x, place.y)
+
     /** The names of the Lenses on the open sheet, from top to bottom. */
     fun lenses(): List<String> = things().filter { it.canCollapse }.sortedBy { it.place.y }.map { it.name }
 
@@ -145,8 +173,14 @@ class RunningApp(
         robot.mouseRelease(BUTTON1_DOWN_MASK)
     }
 
+    /** Closes the window, and waits for the app to ask about what it cannot save. */
+    fun askToCloseUnsaved() {
+        askToClose()
+        putInPlace(eventually("the app asks a question") { Window.getWindows().find { it is Dialog && it.isShowing } })
+    }
+
     /** What the × of the window does. */
-    fun askToClose() = EventQueue.invokeLater { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) }
+    private fun askToClose() = EventQueue.invokeLater { window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING)) }
 
     val isClosed get() = !app.isAlive
 
@@ -179,8 +213,10 @@ class RunningApp(
             val context = accessible.accessibleContext ?: return
             val name = context.accessibleName
             val component = context.accessibleComponent
-            if (name != null && component != null) {
-                val place = Rectangle(component.locationOnScreen, component.size)
+            // Null while it is being taken off the screen.
+            val corner: Point? = component?.locationOnScreen
+            if (name != null && corner != null) {
+                val place = Rectangle(corner, component.size)
                 found += Thing(context.accessibleRole, name, place, context.accessibleStateSet, context.accessibleText?.written())
             }
             for (i in 0 until context.accessibleChildrenCount) context.getAccessibleChild(i)?.let(::visit)

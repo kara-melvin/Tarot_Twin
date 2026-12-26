@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class LensesTest {
     @Test
     fun `a Card shows every Lens that applies to it, in order, and no other`() = withRunningApp { app ->
-        app.openCard("The Star")
+        app.openLenses("The Star")
         assertEquals(
             listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey", "Reflection Questions"),
             app.lenses(),
@@ -19,8 +19,8 @@ class LensesTest {
         app.click("Reflection Questions")
         app.click("Fool's Journey")
         waitUntil("both are expanded") { app.collapsedLenses().size == 4 }
-        assertTrue(app.shows("hope returns without needing proof"), "its place in the Fool's Journey")
-        assertTrue(app.shows("What would you pour yourself into if you trusted there was enough?"), "a Reflection Question")
+        waitUntil("its place in the Fool's Journey is shown") { app.shows("hope returns without needing proof") }
+        waitUntil("a Reflection Question is shown") { app.shows("What would you pour yourself into if you trusted there was enough?") }
 
         app.openCard("Eight of Cups")
         assertEquals("Suit & Element", app.lenses()[1])
@@ -29,7 +29,7 @@ class LensesTest {
 
     @Test
     fun `a Correspondence in a Lens shows its shared Interpretation and the Card's own line`() = withRunningApp { app ->
-        app.openCard("The Star")
+        app.openLenses("The Star")
 
         app.click("Colors")
         waitUntil("its name is shown") { app.text("Blue") != null }
@@ -39,8 +39,8 @@ class LensesTest {
 
     @Test
     fun `the Lenses scroll under the Card's name`() = withRunningApp { app ->
-        app.openCard("The Star")
-        for (lens in listOf("Symbols", "Colors", "Numerology")) app.click(lens)
+        app.openLenses("The Star")
+        app.expandLenses()
         app.settle()
         val sheet = app.sheet("The Star")!!
         val name = app.text("The Star")!!
@@ -54,8 +54,8 @@ class LensesTest {
 
     @Test
     fun `a long sheet grows and shrinks with the window, and fits in it`() = withRunningApp { app ->
-        app.openCard("The Star")
-        for (lens in listOf("Symbols", "Colors", "Numerology")) app.click(lens)
+        app.openLenses("The Star")
+        app.expandLenses()
 
         val heights = listOf(600, 900, 1050).map { height ->
             app.resize(1360, height)
@@ -73,7 +73,7 @@ class LensesTest {
         val folder = createTempDirectory("tarot-twin-e2e-")
         try {
             withRunningApp(folder) { app ->
-                app.openCard("The Star")
+                app.openLenses("The Star")
                 waitUntil("only Core Meaning is expanded at first") { app.lenses() - app.collapsedLenses() == listOf("Core Meaning") }
                 assertTrue(app.shows("hope · renewal · quiet trust"))
 
@@ -98,5 +98,11 @@ class LensesTest {
         } finally {
             folder.toFile().deleteRecursively()
         }
+    }
+
+    /** Expands enough Lenses of The Star that its sheet has to scroll. */
+    private fun RunningApp.expandLenses() {
+        for (lens in listOf("Symbols", "Colors", "Numerology")) click(lens)
+        waitUntil("the Lenses are expanded") { collapsedLenses().size == 3 }
     }
 }
