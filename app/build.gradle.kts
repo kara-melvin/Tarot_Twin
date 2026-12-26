@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     kotlin("jvm")
     kotlin("plugin.compose")
@@ -27,11 +29,34 @@ val allowNativeCode = "--enable-native-access=ALL-UNNAMED"
 compose.desktop.application {
     mainClass = "tarottwin.shell.MainKt"
     jvmArgs += allowNativeCode
+
+    nativeDistributions {
+        targetFormats(TargetFormat.Exe, TargetFormat.Deb)
+        packageName = "Tarot Twin"
+        packageVersion = providers.gradleProperty("appVersion").getOrElse("0.0.0")
+        description = "A private, offline companion for learning to read tarot intuitively"
+        vendor = "Tarot Twin"
+
+        linux {
+            packageName = "tarot-twin"
+            shortcut = true
+        }
+        windows {
+            perUserInstall = true
+            shortcut = true
+            menu = true
+            // Windows knows by this that an installer is a newer version of the same app. Never change it.
+            upgradeUuid = "7f27e7a0-63ba-4ef8-86e5-7e58047a3bfe"
+        }
+    }
 }
 
-// The app for other people, as a folder or an installer, is not built while a Card has no artwork.
-tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable.*")) }.configureEach {
-    dependsOn(":core:checkRelease")
+// The app for other people, as a folder or an installer, is built only from a whole deck. An installer
+// to try out can be built from a partial one, with -PpartialDeck.
+if (!providers.gradleProperty("partialDeck").isPresent) {
+    tasks.matching { it.name.startsWith("package") || it.name.matches(Regex("create.*Distributable.*")) }.configureEach {
+        dependsOn(":core:checkRelease")
+    }
 }
 
 tasks.register<Test>("e2e") {

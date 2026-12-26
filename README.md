@@ -35,6 +35,17 @@ xvfb-run -a -s "-screen 0 1600x1100x24" ./gradlew e2e
 
 The second command opens the real app and uses it with real mouse clicks and key presses. `xvfb-run` gives it a virtual screen, so that it does not take over your mouse; on Ubuntu and Debian it comes with `sudo apt install xvfb`. Every test uses its own temporary folder and never touches your own data.
 
+## Package it
+
+```sh
+./gradlew :app:packageDeb -PappVersion=1.0.0    # on Linux
+./gradlew :app:packageExe -PappVersion=1.0.0    # on Windows
+```
+
+The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`.
+
+Windows installs a version over an older one only if its number is higher. It knows the app by the `upgradeUuid` in `app/build.gradle.kts`, which must never change.
+
 ## How it is laid out
 
 ```
@@ -113,9 +124,11 @@ One to three sentences on what blue means on any Card.
 
 The build stops, naming the file and the problem, if a part is missing, a text is too long, or a link leads nowhere. It does not mind that Cards are still missing from the deck.
 
+A release does mind. `./gradlew :core:checkRelease` fails unless all 78 Cards are there, each with its artwork, and so does every command that packages the app for other people.
+
 ## Change a Card's artwork
 
-A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one. `./gradlew :core:checkRelease` fails if any of the 78 Cards has none, and so does every command that packages the app for other people.
+A Card's picture is `content/artwork/`, the Card's file name, and `.jpg`: `content/artwork/the-star.jpg`. While you work, a Card may be without one.
 
 Before adding a picture from anywhere else, read `docs/research/card-artwork.md`. Some scans that are labelled "public domain" are claimed by someone.
 

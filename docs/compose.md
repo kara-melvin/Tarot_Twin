@@ -71,14 +71,20 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
 - **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
 - **Gradle keeps the environment** of the first run in its configuration cache, including the screen's name and password. The `e2e` task therefore reads it again each time.
-- The tests run the app from Gradle, not from an installer, because installers cannot be built here. The installed app is tried by a person (#16).
+- The tests run the app from Gradle, not from an installer, so they do not notice a part of Java that the installer lacks. The installed app is tried by a person (#16).
+
+## Packaging
+
+- Each system's installer is built on that system, with `jpackage` from the Java that runs Gradle.
+- The packaged Java holds only some of its modules. After adding a library, run `./gradlew :app:suggestRuntimeModules`, then open the packaged app: a missing module shows only there.
+- The packaged app can read its own version from the system property `jpackage.app-version`. It is absent under `./gradlew run`.
 
 ## Not tested
 
 - Windows. Kara has run it on her own Linux computer and likes it; nobody has run it on Windows.
 - Accented and non-Latin input methods. Restyling text part-way through one may interrupt it.
 - Screen readers, although the end-to-end tests read the same names and roles as one.
-- Installers. Packaging needs `objcopy`, which the container lacks.
+- The Windows installer. The Linux package has been built in the container, and the app inside it opens there; it has not been installed with `apt`.
 - The first sheet to open paused for about a tenth of a second here, with drawing done in software.
 
 ## This container

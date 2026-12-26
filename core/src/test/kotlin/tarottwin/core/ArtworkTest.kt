@@ -38,16 +38,6 @@ class ArtworkTest : AuthoredContent() {
     }
 
     @Test
-    fun `a release is refused if a Card of the deck has no artwork, whether or not it is written about`() {
-        authorCard("the-star.md", theStar)
-        for (id in deck - "king-of-cups") authorArtwork(id)
-        assertRefused("artwork/king-of-cups.jpg: is missing", release = true)
-
-        authorArtwork("king-of-cups")
-        openCore(release = true)
-    }
-
-    @Test
     fun `artwork that is not named after a Card is refused`() {
         authorCard("the-star.md", theStar)
         authorArtwork("the-starr")

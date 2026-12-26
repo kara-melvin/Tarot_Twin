@@ -28,6 +28,8 @@ private val kindsByFolder = CorrespondenceKind.entries.associateBy { it.name.low
 private val courtCard = Regex("(Page|Knight|Queen|King) of .*")
 private val writtenLink = Regex("([^\\s:]+/[^\\s:]+): *(.+)")
 
+internal fun cardFile(cardId: String) = "$CARDS$cardId.md"
+
 /** Turns the authored [files], by their path within the content folder, into the Cards they describe. */
 internal fun parseCards(files: Map<String, String>): List<Card> {
     files.keys.find { !it.startsWith(CARDS) && !it.startsWith(CORRESPONDENCES) }
