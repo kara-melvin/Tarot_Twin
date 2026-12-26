@@ -50,6 +50,7 @@ jobs:
   build:
     needs: test
     strategy:
+      fail-fast: false # so that a failure on one system does not hide how the other does
       matrix:
         include:
           # The oldest Ubuntu that GitHub offers: the package asks for the libraries of the system it is
@@ -70,6 +71,9 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
+      - name: Use the WiX that is installed here, which makes the Windows installer
+        if: runner.os == 'Windows'
+        run: echo "WIX_PATH=$WIX/bin" >> "$GITHUB_ENV"
       - name: Build it for a release
         if: github.event_name == 'release'
         env:

@@ -42,7 +42,7 @@ The second command opens the real app and uses it with real mouse clicks and key
 ./gradlew :app:packageExe -PappVersion=1.0.0    # on Windows
 ```
 
-The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`. Windows also needs the [WiX Toolset](https://github.com/wixtoolset/wix3/releases), version 3.14; the build does not download it.
+The result is in `app/build/compose/binaries/main/` and has Java inside. To try an installer before the deck is whole, add `-PpartialDeck`. Windows also needs the [WiX Toolset](https://github.com/wixtoolset/wix3/releases), version 3.14, which the build does not download. Tell the build where it is, in PowerShell: `$env:WIX_PATH = "$env:WIX\bin"`.
 
 Windows installs a version over an older one only if its number is higher. It knows the app by the `upgradeUuid` in `app/build.gradle.kts`, which must never change.
 
