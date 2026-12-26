@@ -24,7 +24,8 @@ internal fun snapped(place: Int, lines: List<Int>): Int = lines.minByOrNull { ab
 
 /**
  * One slot in a [Spread]. The person lays the Cards in the order of the [number]s, so a later one lies over an earlier one.
- * Its middle is at [x], [y] on the [Canvas], and it is rotated about that by [rotation] degrees clockwise, from 0 to 359.
+ * The person put its middle at [x], [y] on the [Canvas], and rotated it about that by [rotation] degrees clockwise, from 0 to 359.
+ * Where it lies is [middleX], [middleY]: near the edge, a rotated one makes way for its corners, and goes back when it is turned back.
  */
 data class Position(val number: Int, val name: String, val meaning: String, val x: Int, val y: Int, val rotation: Int = 0) {
     /** How far it reaches to the left and right of its middle, as it is rotated. */
@@ -38,17 +39,21 @@ data class Position(val number: Int, val name: String, val meaning: String, val 
         return ((along * abs(cos(angle)) + across * abs(sin(angle))) / 2).roundToInt()
     }
 
-    /** Moved to [x], [y], or as near to it as all of the Position still lies on the canvas. */
-    internal fun movedTo(x: Int, y: Int) = copy(
-        x = x.coerceIn(reachAcross, Canvas.WIDTH - reachAcross),
-        y = y.coerceIn(reachDown, Canvas.HEIGHT - reachDown),
-    )
+    /** As near to [x], [y] as all of the Position still lies on the canvas. */
+    val middleX get() = x.coerceIn(reachAcross, Canvas.WIDTH - reachAcross)
+    val middleY get() = y.coerceIn(reachDown, Canvas.HEIGHT - reachDown)
 
-    /** Rotated to [degrees], which may be any number, and moved if it would otherwise reach over the edge of the canvas. */
-    internal fun rotatedTo(degrees: Int) = copy(rotation = degrees.mod(360)).run { movedTo(x, y) }
+    /** Moved to [x], [y], or as near to it as all of the Position still lies on the canvas. */
+    internal fun movedTo(x: Int, y: Int) = copy(x = x, y = y).run { copy(x = middleX, y = middleY) }
+
+    /** Rotated to [degrees], which may be any number. */
+    internal fun rotatedTo(degrees: Int) = copy(rotation = degrees.mod(360))
+
+    /** Moved onto the canvas if its place is not on it at all, which only a file from elsewhere can say. */
+    internal fun onCanvas() = if (x in 0..Canvas.WIDTH && y in 0..Canvas.HEIGHT) this else movedTo(x, y)
 
     private fun covers(other: Position) =
-        abs(x - other.x) < reachAcross + other.reachAcross && abs(y - other.y) < reachDown + other.reachDown
+        abs(middleX - other.middleX) < reachAcross + other.reachAcross && abs(middleY - other.middleY) < reachDown + other.reachDown
 
     internal companion object {
         /** The space between new Positions, and between them and the edge of the canvas. */
@@ -64,7 +69,7 @@ data class Position(val number: Int, val name: String, val meaning: String, val 
             val candidates = (0..5).flatMap { shifts ->
                 rows.flatMap { y -> columns.map { x -> Position(others.size + 1, name = "", meaning = "", x + shifts * SHIFT, y + shifts * SHIFT) } }
             }
-            val hidingNone = candidates.filter { new -> others.none { it.x == new.x && it.y == new.y } }
+            val hidingNone = candidates.filter { new -> others.none { it.middleX == new.x && it.middleY == new.y } }
             return hidingNone.ifEmpty { candidates }.minBy { new -> others.count(new::covers) }
         }
     }

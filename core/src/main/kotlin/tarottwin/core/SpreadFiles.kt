@@ -77,7 +77,7 @@ private fun JsonObject.positions(format: Int): List<Position> {
 }
 
 private fun JsonObject.position(format: Int, number: Int) =
-    Position(number, text("name"), text("meaning"), whole("x"), whole("y")).rotatedTo(if (format < 3) 0 else whole("rotation"))
+    Position(number, text("name"), text("meaning"), whole("x"), whole("y")).rotatedTo(if (format < 3) 0 else whole("rotation")).onCanvas()
 
 private fun Position.document() = buildJsonObject {
     put("name", name)

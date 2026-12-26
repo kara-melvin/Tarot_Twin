@@ -249,6 +249,22 @@ class PositionsTest : AuthoredContent() {
         assertEquals(152 to 700, core.movePosition(id, 2, 152, 700, snap = true).place(2))
     }
 
+    @Test
+    fun `turning a Position at the edge and back again leaves it where it was, also after the app is opened again`() {
+        val core = openCore()
+        val id = spreadOf(core, "At the edge")
+        val before = core.movePosition(id, 1, 84, 152)
+        core.rotatePosition(id, 1, 90)
+        assertEquals(152 to 152, core.getSpread(id).place(1))
+        core.save()
+
+        val reopened = openCore()
+        assertEquals(core.getSpread(id), reopened.getSpread(id))
+        assertEquals(before, reopened.rotatePosition(id, 1, -90))
+        repeat(24) { reopened.rotatePosition(id, 1, 15) }
+        assertEquals(before, reopened.getSpread(id))
+    }
+
     /** A new Spread with a Position for each of [names]. */
     private fun spreadOf(core: Core, vararg names: String): String {
         val id = core.createSpread().id
@@ -259,5 +275,6 @@ class PositionsTest : AuthoredContent() {
     /** The names of the Positions, in the order of their numbers. */
     private fun Spread.names() = positions.joinToString(" ") { it.name }
 
-    private fun Spread.place(number: Int) = positions[number - 1].run { x to y }
+    /** Where the middle of a Position lies. */
+    private fun Spread.place(number: Int) = positions[number - 1].run { middleX to middleY }
 }

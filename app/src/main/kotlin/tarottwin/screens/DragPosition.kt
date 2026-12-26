@@ -36,7 +36,7 @@ fun Modifier.dragPosition(
     return pointerInput(scale.unit) {
         awaitEachGesture {
             val press = awaitFirstDown(requireUnconsumed = false)
-            val start = Offset(now.x.toFloat(), now.y.toFloat())
+            val start = Offset(now.middleX.toFloat(), now.middleY.toFloat())
             // How far the mouse has gone, also past the edge of the canvas, where the Position itself stops.
             var gone = Offset.Zero
             var isDrag = false

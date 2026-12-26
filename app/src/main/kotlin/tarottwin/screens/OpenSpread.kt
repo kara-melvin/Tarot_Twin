@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,9 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
                     spread = core.addPosition(id)
                     open(spread.positions.last().number)
                 }
+                if (spread.positions.size > 1) {
+                    BasicText("Positions snap into line with each other. Hold Ctrl while you drag one to place it freely.", style = Type.hintOnSky)
+                }
             }
             // A little less than there is, or rounding to whole pixels could move it below too soon.
             Box(Modifier.width(canvasWidth - 1.dp), Alignment.TopCenter) {
@@ -69,14 +73,14 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
                 ) {
                     spread.positions.find { it.number == openNumber }?.let { position ->
                         val changes = PositionChanges(
-                            name = { spread = core.renamePosition(id, position.number, it) },
-                            meaning = { spread = core.setPositionMeaning(id, position.number, it) },
-                            rotate = { spread = core.rotatePosition(id, position.number, it) },
-                            renumber = {
+                            onNamed = { spread = core.renamePosition(id, position.number, it) },
+                            onMeaning = { spread = core.setPositionMeaning(id, position.number, it) },
+                            onRotated = { spread = core.rotatePosition(id, position.number, it) },
+                            onRenumbered = {
                                 spread = core.renumberPosition(id, position.number, it)
                                 openNumber = it
                             },
-                            remove = {
+                            onRemoved = {
                                 spread = core.removePosition(id, position.number)
                                 openNumber = null
                             },

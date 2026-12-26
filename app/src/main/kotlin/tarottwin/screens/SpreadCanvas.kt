@@ -28,8 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +51,9 @@ class CanvasScale private constructor(val unit: Dp) {
 
     /** Where a place on the canvas is drawn, from the canvas's upper left corner. */
     fun pixels(x: Int, y: Int, density: Density) = with(density) { IntOffset((unit * x).roundToPx(), (unit * y).roundToPx()) }
+
+    /** The upper left corner of the upright box around a Position. */
+    fun corner(position: Position, density: Density) = pixels(position.middleX - position.reachAcross, position.middleY - position.reachDown, density)
 
     companion object {
         /**
@@ -100,14 +101,14 @@ fun SpreadCanvas(
 private val positionCorner = 12.dp
 
 @Composable
-private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean, onClick: () -> Unit, drag: Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val outline = if (open || interactions.isPointedAt()) Colors.onSky else Colors.onSkySecondary
     val label = "Position ${position.number}" + if (position.name.isBlank()) "" else ", ${position.name}"
 
     Column(
         Modifier
-            .offset { with(position) { scale.pixels(x - reachAcross, y - reachDown, this@offset) } }
+            .offset { scale.corner(position, this) }
             // A screen reader is told of the upright box around the Position. Of a rotated one, Compose would tell it the wrong place.
             .semantics(mergeDescendants = true) { }
             .size(scale.unit * position.reachAcross * 2, scale.unit * position.reachDown * 2)
@@ -117,7 +118,7 @@ private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean,
             .drawBehind { dashedOutline(outline, positionCorner.toPx()) }
             .button(label, interactions, onClick)
             .semantics { selected = open }
-            .then(modifier)
+            .then(drag)
             // Its number and name are never upside down, and those of a crossing Position begin at the left.
             .rotate(if (position.rotation in 90..269) 180f else 0f)
             .padding(horizontal = 3.dp, vertical = 10.dp)

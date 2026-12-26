@@ -1,5 +1,6 @@
 package tarottwin
 
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.event.KeyEvent
 import kotlin.io.path.createTempDirectory
@@ -13,7 +14,7 @@ import kotlin.time.Duration.Companion.hours
 
 class CelticCrossTest {
     /**
-     * Where the middle of each Card of a Celtic Cross lies, on a canvas of 1400 by 1300. None is almost in line
+     * Where the middle of each Position of a Celtic Cross lies, on a canvas of 1400 by 1300. None is almost in line
      * with a place where the app puts a new Position, or it would snap to one that is still waiting there.
      */
     private val celticCross = listOf(
@@ -36,13 +37,13 @@ class CelticCrossTest {
                     app.click("Close")
                 }
 
-                // The first Position is still where the app put it: its middle at 128, 196.
-                val first = app.positions(1).single()
-                val unit = first.width / 168.0
-                val (startX, startY) = first.centerX - 128 * unit to first.centerY - 196 * unit
+                val corner = app.cornerOfCanvas()
+                // A Position is 168 wide.
+                val unit = app.positions(1).single().width / 168.0
+                val (startX, startY) = corner.x to corner.y
                 celticCross.forEachIndexed { index, (x, y) ->
                     val place = app.positions(10)[index]
-                    // The crossing Card is let go a little beside the middle of the one it crosses, and snaps to it.
+                    // The crossing Position is let go a little beside the middle of the one it crosses, and snaps to it.
                     val beside = if (index == 1) 3 else 0
                     app.drag(place, (startX + x * unit - place.centerX).roundToInt() + beside, (startY + y * unit - place.centerY).roundToInt() - beside)
                 }
@@ -63,7 +64,7 @@ class CelticCrossTest {
                 app.settle()
                 assertEquals(left, app.positions(10))
 
-                // The crossing Card still lies over the one it crosses, so it is what a click in the middle of both reaches.
+                // The crossing Position still lies over the one it crosses, so it is what a click in the middle of both reaches.
                 app.clickOn(left[0])
                 waitUntil("the crossing Position is open") { app.field("Name of Position 2") != null }
             }
@@ -114,6 +115,51 @@ class CelticCrossTest {
 
         app.holding(KeyEvent.VK_CONTROL) { app.drag(app.positions(2)[1], right = 50, down = 4) }
         assertTrue(abs(app.positions(2)[1].y - first.y - 4) <= 1, "it could not be placed out of line")
+    }
+
+    @Test
+    fun `the slip stays still under the mouse while a Position at the edge is turned`() = withRunningApp { app ->
+        app.openNewSpread("One Card")
+        app.click("Add Position")
+        app.click("Close")
+        app.drag(app.positions(1).single(), right = -2000, down = 0)
+        app.clickOn(app.positions(1).single())
+        waitUntil("the Position is open") { app.field("Meaning") != null }
+        val button = app.button("Turn right")!!
+
+        repeat(3) { app.clickOn(button) }
+        app.click("Quarter turn")
+        app.settle()
+
+        assertEquals(button, app.button("Turn right"))
+        app.click("Turn left")
+        app.settle()
+        assertEquals(button, app.button("Turn right"))
+    }
+
+    @Test
+    fun `the slip leaves the middle of its Position in sight, also where the canvas is at its smallest`() = withRunningApp { app ->
+        app.openNewSpread("One Card")
+        app.click("Add Position")
+        app.click("Close")
+        app.resize(1360, 640)
+        val corner = app.cornerOfCanvas()
+        val place = app.positions(1).single()
+        val unit = place.width / 168.0
+        app.drag(place, (corner.x + 700 * unit - place.centerX).roundToInt(), 0)
+
+        app.click("Position 1")
+        waitUntil("the Position is open") { app.field("Meaning") != null }
+        val middle = app.positions(1).single().centerX
+        val writing = app.field("Meaning")!!
+        // The paper reaches 30 past the writing on both sides.
+        assertTrue(middle < writing.x - 30 || middle > writing.maxX + 30, "the slip around $writing covers the middle, $middle")
+    }
+
+    /** Drags the first Position into the upper left corner of the canvas, to find it, and leaves it there. */
+    private fun RunningApp.cornerOfCanvas(): Point {
+        drag(button("Position 1")!!, right = -2000, down = -2000)
+        return button("Position 1")!!.location
     }
 
     private fun RunningApp.positions(count: Int) = (1..count).map { button("Position $it")!! }

@@ -84,10 +84,10 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
      */
     fun movePosition(id: String, number: Int, x: Int, y: Int, snap: Boolean = false): Spread = changePositions(id, number) { positions ->
         val others = if (snap) positions.filter { it.number != number } else emptyList()
-        positions.map { if (it.number == number) it.movedTo(snapped(x, others.map(Position::x)), snapped(y, others.map(Position::y))) else it }
+        positions.map { if (it.number == number) it.movedTo(snapped(x, others.map(Position::middleX)), snapped(y, others.map(Position::middleY))) else it }
     }
 
-    /** Rotates a Position clockwise by [degrees], or the other way if they are negative, and returns the Spread as it now is. */
+    /** Rotates a Position clockwise by [degrees], or the other way if they are negative, without changing where the person put it, and returns the Spread as it now is. */
     fun rotatePosition(id: String, number: Int, degrees: Int): Spread = changePosition(id, number) { it.rotatedTo(it.rotation + degrees) }
 
     /** Gives a Position the number [to]. Those between its old number and its new one shift by one. Returns the Spread as it now is. */
