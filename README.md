@@ -24,10 +24,12 @@ The first run downloads Gradle and the libraries, and checks each one against `g
 
 What you make in the app is kept in `~/.local/share/tarot-twin` on Linux and `%APPDATA%\Tarot Twin` on Windows.
 
+Each Spread is a text file (JSON) of its own in the folder `spreads` there, with the version of its format in it. The app saves every change within half a second and again on closing, and replaces a file in one step, so a crash cannot damage what was already saved.
+
 ## Test it
 
 ```sh
-./gradlew test    # the Core, the Card files and the data folder; no screen needed
+./gradlew test    # the Core, the Card files and saving; no screen needed
 xvfb-run -a -s "-screen 0 1600x1100x24" ./gradlew e2e
 ```
 

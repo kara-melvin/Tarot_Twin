@@ -10,15 +10,15 @@ import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.unit.dp
 
-private val shape = RoundedCornerShape(3.dp)
+internal val paperShape = RoundedCornerShape(3.dp)
 
 /** A warm sheet with faint fibres and slightly darkened edges, for anything read at length. */
 fun Modifier.paper(): Modifier = this
-    .dropShadow(shape, Shadows.paper)
-    .dropShadow(shape, Shadows.paperEdge)
-    .background(Colors.paper, shape)
-    .innerShadow(shape, Shadows.paperInside)
-    .clip(shape)
+    .dropShadow(paperShape, Shadows.paper)
+    .dropShadow(paperShape, Shadows.paperEdge)
+    .background(Colors.paper, paperShape)
+    .innerShadow(paperShape, Shadows.paperInside)
+    .clip(paperShape)
     .drawWithCache {
         val fibres = grain(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Grains.paper, density)
         onDrawBehind { drawImage(fibres, alpha = Grains.paper.opacity, blendMode = BlendMode.Multiply) }

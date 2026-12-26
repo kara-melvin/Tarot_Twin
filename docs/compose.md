@@ -6,7 +6,7 @@ The trial's code is on the branch `prototype/compose-trial`, in `prototypes/comp
 
 ## Versions
 
-Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.3, Java 25. The app asks for one library, `org.jetbrains.compose.foundation:foundation`; Material is not used.
+Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.3, Java 25. The screens ask for one library, `org.jetbrains.compose.foundation:foundation`; Material is not used. The Core asks for one, `org.jetbrains.kotlinx:kotlinx-serialization-json` 1.11.0, to read and write saved documents. It is used without its Gradle plugin.
 
 Pin exact versions, prefer releases at least 14 days old, and add as few libraries as possible. Gradle plugins run code during the build, so they count too.
 
@@ -42,6 +42,7 @@ A system that gives no answer counts as not reducing motion.
 ## The Notes page
 
 - **Line height**: text sits on the ruled lines only with `LineHeightStyle.Alignment.Proportional`, `Trim.None`, and a line height rounded to a whole number of pixels. Then headings and sizes from 14 to 28px all keep the same baseline, at any display scaling.
+- **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` fixes its height.
 - **No `ParagraphStyle`**: in a text field it adds a blank line at its edges, which breaks the ruling. So a heading or bullet line starts with an invisible, zero-width character that marks its kind, and the bullet's dot is drawn in the page margin. The marker never reaches a saved document or another program.
 - **Undo**: Compose's undo drops formatting. Ours keeps whole-document snapshots, and Compose's history is cleared after each command so that it never acts.
 - **Clipboard**: Compose copies plain text only. Ours adds our own document format beside the plain text, for the shortcuts and the right-click menu alike.
@@ -61,6 +62,8 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
+- **Writing**: a text field has the role `TEXT` and the name its `contentDescription` gives it. Java's `AccessibleText` says what is written in it.
+- **Saving on closing**: the app's background saving outlives its window here, because the test keeps the process running. A test of what closing saves must give the app a `saveDelay` too long to matter.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.
 - **Libraries**: only `kotlin-test` with JUnit 4, four files in all. Compose's own test library was not needed, because it tests a screen without the real window, mouse or system.
 - **Gradle keeps the environment** of the first run in its configuration cache, including the screen's name and password. The `e2e` task therefore reads it again each time.

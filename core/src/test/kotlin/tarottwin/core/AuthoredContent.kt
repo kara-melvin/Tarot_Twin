@@ -11,6 +11,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** For tests that author content files in a temporary folder and open a Core on them. */
 abstract class AuthoredContent {
@@ -41,7 +43,8 @@ abstract class AuthoredContent {
 
     protected fun authorCard(file: String, text: String) = author("cards/$file", text)
 
-    protected fun openCore(release: Boolean = false) = Core(data, readContent(content, release))
+    protected fun openCore(saveDelay: Duration = 500.milliseconds, release: Boolean = false) =
+        Core(data, readContent(content, release), saveDelay)
 
     protected fun assertRefused(message: String, release: Boolean = false) =
         assertEquals(message, assertFailsWith<IllegalArgumentException>(message) { readContent(content, release) }.message)
