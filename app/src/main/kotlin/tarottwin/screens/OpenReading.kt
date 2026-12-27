@@ -56,7 +56,7 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = 
                             reading = core.placeCard(id, position.number, cardId, orientation)
                             openNumber = null
                         },
-                        onTurned = { reading = core.placeCard(id, position.number, reading.cards.getValue(position.number).cardId, it) },
+                        onOrientation = { reading = core.placeCard(id, position.number, reading.cards.getValue(position.number).cardId, it) },
                         onCleared = {
                             reading = core.clearPosition(id, position.number)
                             openNumber = null

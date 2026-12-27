@@ -26,8 +26,7 @@ import androidx.compose.ui.unit.dp
 import tarottwin.core.Canvas
 import tarottwin.core.Position
 
-/** How wide the paper is that lies over half a Position. */
-val slipWidth = 360.dp
+private val slipWidth = 360.dp
 
 /** How far from the middle of its Position the slip begins. */
 private val besideMiddle = 18.dp
@@ -57,14 +56,7 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
 
     val heading = with(LocalDensity.current) { Type.fieldName.lineHeight.toDp() }
 
-    Box(
-        Modifier
-            .overHalfOf(position, scale)
-            .width(slipWidth)
-            // Clicks on the paper stop here and do not reach the Positions underneath.
-            .pointerInput(Unit) { }
-            .semantics { isTraversalGroup = true },
-    ) {
+    OverHalfOf(position, scale, onClosed = onClosed) {
         RuledPaper {
             RuledField(
                 "Name of Position ${position.number}",
@@ -89,6 +81,22 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
                 PaperButton("Remove") { changes.onRemoved() }
             }
         }
+    }
+}
+
+/** Paper that lies over one half of a [position], so that the other half can be seen, with an × that closes it. */
+@Composable
+fun OverHalfOf(position: Position, scale: CanvasScale, modifier: Modifier = Modifier, onClosed: () -> Unit, paper: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .overHalfOf(position, scale)
+            .width(slipWidth)
+            .then(modifier)
+            // Clicks on the paper stop here and do not reach the Positions underneath.
+            .pointerInput(Unit) { }
+            .semantics { isTraversalGroup = true },
+    ) {
+        paper()
         CloseButton(Modifier.align(Alignment.TopEnd).padding(4.dp), onClosed)
     }
 }
@@ -97,7 +105,7 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
  * To the right of the Position's middle, or to the left if the canvas ends too soon. The narrowest canvas has room on neither
  * side of its own middle. There the slip reaches a little over the canvas's edge, into the margin of the page.
  */
-fun Modifier.overHalfOf(position: Position, scale: CanvasScale) = layout { measurable, constraints ->
+private fun Modifier.overHalfOf(position: Position, scale: CanvasScale) = layout { measurable, constraints ->
     val slip = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     // Where the person put it, which is the same however the Position is rotated, so that the slip stays still under the mouse while its buttons turn it.
     val (middle, top) = scale.pixels(position.x, position.y - Canvas.CARD_HEIGHT / 2, this)

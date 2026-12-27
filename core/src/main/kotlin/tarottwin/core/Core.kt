@@ -137,7 +137,7 @@ class Core(
 
     /**
      * Places a Card in a Position of a Reading, instead of any Card that is there, and returns the Reading as it now is.
-     * To turn a Card, place it again. One that is already in another Position of the Reading is refused.
+     * To change a Card's Orientation, place it again. One that is already in another Position of the Reading is refused.
      */
     fun placeCard(id: String, number: Int, cardId: String, orientation: Orientation = Orientation.UPRIGHT): Reading {
         val card = getCard(cardId)

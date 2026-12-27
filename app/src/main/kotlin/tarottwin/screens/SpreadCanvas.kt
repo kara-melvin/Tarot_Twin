@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -127,7 +126,7 @@ private fun PositionOnSky(core: Core, position: Position, placed: PlacedCard?, s
     val interactions = remember { MutableInteractionSource() }
     val label = position.label + if (placed == null) "" else ". ${core.getCard(placed.cardId).name}, ${placed.orientation.title.lowercase()}"
     val click = if (onClick == null) Modifier.semantics { contentDescription = label } else Modifier.button(label, interactions, onClick).semantics { selected = open }
-    val highlighted = open || interactions.isPointedAt()
+    val pointedAt = interactions.isPointedAt()
 
     Box(
         Modifier
@@ -140,7 +139,11 @@ private fun PositionOnSky(core: Core, position: Position, placed: PlacedCard?, s
             .then(click)
             .then(drag),
     ) {
-        if (placed == null) EmptyPosition(position, highlighted) else key(placed.cardId) { CardInPosition(core, placed, scale, highlighted) }
+        if (placed == null) {
+            EmptyPosition(position, highlighted = open || pointedAt)
+        } else {
+            key(placed.cardId) { CardInPosition(core, placed, scale, glowStrength(open, pointedAt)) }
+        }
     }
 }
 
@@ -167,15 +170,15 @@ private fun EmptyPosition(position: Position, highlighted: Boolean) {
 /** A Card's edge around its picture, in units of the canvas. */
 private const val CARD_EDGE = 6
 
-/** A Card lying in its Position, as large as the Position. It fades in when it is placed. */
+/** A Card lying in its Position, as large as the Position, with a gold light of this [strength]. It fades in when it is placed. */
 @Composable
-private fun CardInPosition(core: Core, placed: PlacedCard, scale: CanvasScale, highlighted: Boolean) {
+private fun CardInPosition(core: Core, placed: PlacedCard, scale: CanvasScale, strength: Float) {
     val fade = motion(tween<Float>(250))
     // Without motion it starts whole, so that no faint Card flashes by.
     val still = LocalReduceMotion.current
     val visible = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { visible.animateTo(1f, fade) }
-    val glow by animateFloatAsState(if (highlighted) 1f else 0f, motion(tween(250)))
+    val glow by animateFloatAsState(strength, motion(tween(250)))
 
     Box(
         Modifier
@@ -185,12 +188,10 @@ private fun CardInPosition(core: Core, placed: PlacedCard, scale: CanvasScale, h
                 // Any other way cuts off the shadow while the Card fades in.
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
-            .dropShadow(cardShape, Shadows.card)
-            .goldGlow(cardShape) { glow }
-            .background(Colors.card, cardShape)
+            .cardFace { glow }
             .padding(scale.unit * CARD_EDGE)
             .rotate(if (placed.orientation == Orientation.REVERSED) 180f else 0f)
-            .clip(RoundedCornerShape(5.dp)),
+            .clip(pictureShape),
     ) {
         // As wide as the picture is at the height of the Card. The little that is too much is cut off at its sides.
         Artwork(core, placed.cardId, width = scale.unit * Canvas.CARD_WIDTH, Modifier.fillMaxSize())

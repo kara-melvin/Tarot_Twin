@@ -58,7 +58,7 @@ class PlaceCardsTest {
     }
 
     @Test
-    fun `the Card in a Position can be turned upside down, changed and cleared`() = withRunningApp { app ->
+    fun `the Card in a Position can be reversed, changed and cleared`() = withRunningApp { app ->
         app.startReading("Stay", "Go")
         app.click("Position 1, Stay")
         app.click("The Star")
@@ -106,6 +106,23 @@ class PlaceCardsTest {
 
         app.click("Close")
         waitUntil("the picker is closed") { app.field(FIND) == null }
+    }
+
+    @Test
+    fun `in a low window, the page scrolls until the card picker shows its Cards`() = withRunningApp { app ->
+        app.openNewSpread("One Card")
+        app.click("Add Position")
+        app.click("Close")
+        app.drag(app.button("Position 1")!!, right = 0, down = 220)
+        app.click("Journal")
+        app.click("New Reading")
+        app.click("One Card")
+        waitUntil("the Reading is open") { app.button("Position 1") != null }
+        app.resize(800, 600)
+
+        app.click("Position 1")
+
+        waitUntil("a whole Card is in sight") { app.button("The Star")?.let { it.maxY <= app.place.maxY } == true }
     }
 
     /** Makes a Spread with a Position of each of these names, one beside the other, and starts a Reading from it. */

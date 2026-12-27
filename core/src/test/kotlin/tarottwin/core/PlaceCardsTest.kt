@@ -54,12 +54,20 @@ class PlaceCardsTest : AuthoredContent() {
     }
 
     @Test
-    fun `the Card in a Position can be turned, and changed for another, and can then be placed elsewhere`() {
+    fun `the Orientation of a placed Card can be changed`() {
         val core = openCore()
         val reading = core.threeCards().id
         core.placeCard(reading, 1, "the-star")
 
         assertEquals(mapOf(1 to PlacedCard("the-star", Orientation.REVERSED)), core.placeCard(reading, 1, "the-star", Orientation.REVERSED).cards)
+    }
+
+    @Test
+    fun `a Card can take the place of another, which can then be placed elsewhere`() {
+        val core = openCore()
+        val reading = core.threeCards().id
+        core.placeCard(reading, 1, "the-star")
+
         assertEquals(mapOf(1 to PlacedCard("queen-of-wands", Orientation.UPRIGHT)), core.placeCard(reading, 1, "queen-of-wands").cards)
         assertEquals(PlacedCard("the-star", Orientation.UPRIGHT), core.placeCard(reading, 2, "the-star").cards[2])
     }
@@ -103,8 +111,7 @@ class PlaceCardsTest : AuthoredContent() {
         waitUntil("the Reading is saved") { openCore().listReadings() == listOf(left) }
     }
 
-    /** Starts
- a Reading with three Positions. */
+    /** Starts a Reading with three Positions. */
     private fun Core.threeCards(): Reading {
         val spread = createSpread().id
         repeat(3) { addPosition(spread) }

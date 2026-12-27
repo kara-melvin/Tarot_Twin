@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +34,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,16 +50,16 @@ import tarottwin.core.Position
 
 private val margin = 20.dp
 
-/** Four in a row, with [betweenCards] between them, fill the picker. */
-private val thumbnailWidth = 74.dp
-private val betweenCards = 8.dp
+/** Four in a row, with [betweenCards] between them, almost fill the picker. At some display scalings each is rounded up to a whole pixel. */
+private val thumbnailWidth = 72.dp
+private val betweenCards = 9.dp
 private val thumbnailShape = RoundedCornerShape(4.dp)
 
 /** What the person can do in a [CardPicker]. */
 class CardChoices(
     val onChosen: (cardId: String, Orientation) -> Unit,
-    /** Turns the Card that is already in the Position. */
-    val onTurned: (Orientation) -> Unit,
+    /** Changes the Orientation of the Card that is already in the Position. */
+    val onOrientation: (Orientation) -> Unit,
     val onCleared: () -> Unit,
 )
 
@@ -76,19 +76,15 @@ fun CardPicker(core: Core, position: Position, placed: Map<Int, PlacedCard>, sca
     var nextOrientation by remember { mutableStateOf(Orientation.UPRIGHT) }
     val orientation = here?.orientation ?: nextOrientation
     val nameField = remember { FocusRequester() }
-    LaunchedEffect(Unit) { nameField.requestFocus() }
+    val picker = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        nameField.requestFocus()
+        // In a low window, the page may have to scroll.
+        picker.bringIntoView()
+    }
 
-    Box(
-        Modifier
-            .overHalfOf(position, scale)
-            .width(slipWidth)
-            // Always as high, so that it stays still while the person types.
-            .height(min(tallest, scale.height))
-            .paper()
-            // Clicks on the paper stop here and do not reach the Positions underneath.
-            .pointerInput(Unit) { }
-            .semantics { isTraversalGroup = true },
-    ) {
+    // Always as high, so that it stays still while the person types.
+    OverHalfOf(position, scale, Modifier.height(min(tallest, scale.height)).bringIntoViewRequester(picker).paper(), onClosed) {
         Column(Modifier.padding(top = 18.dp)) {
             Column(Modifier.padding(horizontal = margin)) {
                 BasicText(
@@ -99,7 +95,7 @@ fun CardPicker(core: Core, position: Position, placed: Map<Int, PlacedCard>, sca
                 Row(Modifier.padding(top = 14.dp, bottom = 14.dp), Arrangement.spacedBy(6.dp)) {
                     for (choice in Orientation.entries) {
                         PaperButton(choice.title, chosen = choice == orientation) {
-                            if (here == null) nextOrientation = choice else choices.onTurned(choice)
+                            if (here == null) nextOrientation = choice else choices.onOrientation(choice)
                             // So that the person can go on typing.
                             nameField.requestFocus()
                         }
@@ -111,7 +107,6 @@ fun CardPicker(core: Core, position: Position, placed: Map<Int, PlacedCard>, sca
             }
             FoundCards(core, partOfName, here?.cardId, elsewhere, Modifier.weight(1f)) { choices.onChosen(it, orientation) }
         }
-        CloseButton(Modifier.align(Alignment.TopEnd).padding(4.dp), onClosed)
     }
 }
 
@@ -142,7 +137,7 @@ private fun FoundCards(core: Core, partOfName: String, hereId: String?, elsewher
 @Composable
 private fun Thumbnail(core: Core, card: CardSummary, chosen: Boolean, isPlaced: Boolean, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
-    val glow = if (chosen) 1f else if (!isPlaced && interactions.isPointedAt()) 0.76f else 0f
+    val glow = glowStrength(open = chosen, pointedAt = !isPlaced && interactions.isPointedAt())
 
     Column(
         Modifier
