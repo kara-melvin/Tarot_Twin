@@ -10,6 +10,9 @@ import kotlin.time.Duration.Companion.milliseconds
 /** What a list of Cards needs to show one. */
 data class CardSummary(val id: String, val name: String)
 
+/** The Major Arcana or a suit, with [cards] of it in the order of the deck. */
+data class DeckPart(val name: String, val cards: List<CardSummary>)
+
 private val lineBreak = Regex("\\R")
 
 private fun String.onOneLine() = replace(lineBreak, " ")
@@ -26,7 +29,7 @@ class Core(
 ) {
     private val collapsedLensesFile = CollapsedLensesFile(dataFolder.createDirectories())
     private val spreadFiles = SpreadFiles(dataFolder)
-    private val readingFiles = ReadingFiles(dataFolder)
+    private val readingFiles = ReadingFiles(dataFolder, content.cards.mapTo(mutableSetOf()) { it.id })
     private val spreads = mutableMapOf<String, Spread>()
     private val readings = mutableMapOf<String, Reading>()
     private val autosave = Autosave(saveDelay)
@@ -51,6 +54,12 @@ class Core(
     }
 
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
+
+    /** The Cards whose names contain [partOfName], in capitals or not. A part of the deck that has none of them is left out. */
+    fun findCards(partOfName: String): List<DeckPart> {
+        val found = listCards().filter { it.name.contains(partOfName.trim(), ignoreCase = true) }.associateBy { it.id }
+        return deckParts.map { (name, ids) -> DeckPart(name, ids.mapNotNull(found::get)) }.filter { it.cards.isNotEmpty() }
+    }
 
     fun getCard(id: String): Card =
         requireNotNull(content.cards.find { it.id == id }) { "There is no Card \"$id\"" }
@@ -126,6 +135,22 @@ class Core(
         return Reading(UUID.randomUUID().toString(), now(), spread.name, spread.positions).also(::keep)
     }
 
+    /**
+     * Places a Card in a Position of a Reading, instead of any Card that is there, and returns the Reading as it now is.
+     * To turn a Card, place it again. One that is already in another Position of the Reading is refused.
+     */
+    fun placeCard(id: String, number: Int, cardId: String, orientation: Orientation = Orientation.UPRIGHT): Reading {
+        val card = getCard(cardId)
+        return changeCards(id, number) { cards ->
+            val elsewhere = cards.entries.find { it.value.cardId == cardId && it.key != number }
+            require(elsewhere == null) { "${card.name} is already placed in Position ${elsewhere?.key}" }
+            cards + (number to PlacedCard(cardId, orientation))
+        }
+    }
+
+    /** Takes the Card, if there is one, out of a Position of a Reading, and returns the Reading as it now is. */
+    fun clearPosition(id: String, number: Int): Reading = changeCards(id, number) { it - number }
+
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
 
@@ -137,6 +162,12 @@ class Core(
         val spread = getSpread(id)
         requirePosition(spread.positions, number)
         return spread.copy(positions = change(spread.positions).mapIndexed { index, position -> position.copy(number = index + 1) }).also(::keep)
+    }
+
+    private fun changeCards(id: String, number: Int, change: (Map<Int, PlacedCard>) -> Map<Int, PlacedCard>): Reading {
+        val reading = getReading(id)
+        requirePosition(reading.positions, number)
+        return reading.copy(cards = change(reading.cards)).also(::keep)
     }
 
     private fun requirePosition(positions: List<Position>, number: Int) =
