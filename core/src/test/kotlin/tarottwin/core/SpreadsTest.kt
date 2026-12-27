@@ -120,7 +120,7 @@ class SpreadsTest : AuthoredContent() {
         assertEquals("Year Ahead 2027", core.getSpread(id).name)
     }
 
-    /** Saved Spreads must open for ever, so the texts in the next two tests may only be added to, never changed. */
+    /** Saved Spreads must open for ever, so the texts in the next three tests may only be added to, never changed. */
     @Test
     fun `a Spread in format 1, which had no Positions, opens`() {
         savedDocument("year").writeText("""{"format":1,"name":"Year Ahead","description":"Twelve Cards.\nOne a month."}""")
@@ -129,12 +129,21 @@ class SpreadsTest : AuthoredContent() {
     }
 
     @Test
-    fun `a Spread in format 2 opens, and is what the app writes`() {
+    fun `a Spread in format 2, whose Positions were all upright, opens`() {
         val saved = """{"format":2,"name":"Two Paths","description":"","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650},{"name":"","meaning":"","x":84,"y":1148}]}"""
         savedDocument("paths").writeText(saved)
 
+        val positions = listOf(Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650, rotation = 0), Position(2, "", "", 84, 1148, rotation = 0))
+        assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), openCore().listSpreads())
+    }
+
+    @Test
+    fun `a Spread in format 3 opens, and is what the app writes`() {
+        val saved = """{"format":3,"name":"Two Paths","description":"","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"","meaning":"","x":152,"y":1216,"rotation":270}]}"""
+        savedDocument("paths").writeText(saved)
+
         val core = openCore()
-        val positions = listOf(Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650), Position(2, "", "", 84, 1148))
+        val positions = listOf(Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650, rotation = 0), Position(2, "", "", 152, 1216, rotation = 270))
         assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), core.listSpreads())
 
         core.describeSpread("paths", "Where two roads part.")
@@ -152,7 +161,7 @@ class SpreadsTest : AuthoredContent() {
 
     @Test
     fun `a Spread from a newer version of the app is reported and left as it is, and the others open`() {
-        val newer = """{"format":3,"title":{"text":"Year Ahead"}}"""
+        val newer = """{"format":4,"title":{"text":"Year Ahead"}}"""
         savedDocument("newer").writeText(newer)
         savedDocument("one").writeText("""{"format":1,"name":"One Card","description":""}""")
 
@@ -172,6 +181,7 @@ class SpreadsTest : AuthoredContent() {
             """{"format":2,"name":"","description":"","positions":[7]}""",
             """{"format":2,"name":"","description":"","positions":[{"name":"","meaning":"","x":1}]}""",
             """{"format":2,"name":"","description":"","positions":[{"name":"","meaning":"","x":"1","y":1}]}""",
+            """{"format":3,"name":"","description":"","positions":[{"name":"","meaning":"","x":1,"y":1}]}""",
         )
         savedDocument("one").writeText("""{"format":1,"name":"One Card","description":""}""")
         for (text in damaged) {

@@ -27,6 +27,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 - **Reduce motion**: Compose does not report the computer's setting, so `ReduceMotion.kt` asks the system. See below.
 - **Pictures**: `FilterQuality.High` is only for making a picture larger. Making one smaller, it drops thin lines; `Medium` keeps them.
 - **Clicks**: a sheet lets clicks through to whatever lies under it unless it has a `pointerInput` of its own.
+- **Rotated things**: Compose tells a screen reader the wrong place and size for something under `rotate`. Give it an upright box around the whole, with `semantics(mergeDescendants = true)` before that box's `size`: a modifier that only describes takes its size from the next layout modifier after it. Mouse movements under `rotate` are measured along the rotated sides, so `dragPosition` turns them back.
 
 ## The reduce-motion setting
 
@@ -65,7 +66,7 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **Resizing**: without a window manager, a resized window loses the keyboard, and `window.requestFocus()` gives it to the window's frame, where typing goes nowhere. `RunningApp.resize` gives it back to what had it.
-- **Dragging**: Compose takes a mouse for dragging after an eighth of a pixel, and `Robot` clicks never move at all, so only a drag of a pixel or two tests an ordinary click. `SpreadCanvas` waits for 4dp.
+- **Dragging**: Compose takes a mouse for dragging after an eighth of a pixel, and `Robot` clicks never move at all, so only a drag of a pixel or two tests an ordinary click. `dragPosition` waits for 4dp.
 - **Writing**: a text field has the role `TEXT` and the name its `contentDescription` gives it. Java's `AccessibleText` says what is written in it.
 - **Saving on closing**: the app's background saving outlives its window here, because the test keeps the process running. A test of what closing saves must give the app a `saveDelay` too long to matter.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.

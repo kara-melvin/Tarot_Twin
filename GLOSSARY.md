@@ -67,7 +67,7 @@ A reusable layout of **Positions** that the person designs once and reads with m
 _Avoid_: Layout, template, pattern
 
 **Position**:
-One slot in a **Spread**, with its own name and meaning, such as "What's blocking me".
+One slot in a **Spread**, with its own name and meaning, such as "What's blocking me". Its number says when its **Card** is laid, and a later one lies over an earlier one. It can be rotated on the canvas, as for a crossing card; that is not the **Orientation** of a **Card**.
 _Avoid_: Slot, place, spot
 
 **Starter Spread**:
