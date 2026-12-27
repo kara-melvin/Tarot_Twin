@@ -16,6 +16,7 @@ import java.awt.event.InputEvent.BUTTON1_DOWN_MASK
 import java.awt.event.KeyEvent
 import java.awt.event.WindowEvent
 import java.nio.file.Path
+import java.time.LocalDateTime
 import javax.accessibility.Accessible
 import javax.accessibility.AccessibleRole
 import javax.accessibility.AccessibleState
@@ -35,9 +36,10 @@ class RunningApp(
     private val dataFolder: Path? = null,
     reducesMotion: () -> Boolean = ::computerReducesMotion,
     saveDelay: Duration = 500.milliseconds,
+    now: () -> LocalDateTime = LocalDateTime::now,
 ) : AutoCloseable {
     private val folder = dataFolder ?: createTempDirectory("tarot-twin-e2e-")
-    private val app = thread { runApp(Core(folder, bundledContent(), saveDelay), reducesMotion) }
+    private val app = thread { runApp(Core(folder, bundledContent(), saveDelay, now), reducesMotion) }
     private val robot = Robot().apply { autoDelay = 10 }
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
 
@@ -163,6 +165,9 @@ class RunningApp(
 
     /** The window's place on the screen. */
     val place: Rectangle get() = Rectangle(window.locationOnScreen, window.size)
+
+    /** An empty Position of a Reading. There is nothing to click yet, so Compose does not tell Java what it is. */
+    fun emptyPosition(name: String) = find(AccessibleRole.UNKNOWN, name)
 
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)

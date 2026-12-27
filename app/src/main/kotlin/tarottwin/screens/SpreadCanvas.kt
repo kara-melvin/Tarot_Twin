@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,20 +70,22 @@ class CanvasScale private constructor(val unit: Dp) {
 
 /**
  * The Positions of a Spread, lying on the sky where the person put them. A later one lies over an earlier
- * one, as the Cards do on a table. [slip] is what lies over them all. They can be dragged only if [onMoved] is given.
+ * one, as the Cards do on a table. [slip] is what lies over them all. They can be clicked only
+ * if [onOpen] is given, and dragged only if [onMoved] is.
  */
 @Composable
 fun SpreadCanvas(
     positions: List<Position>,
     scale: CanvasScale,
-    openNumber: Int?,
-    onOpen: (number: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    openNumber: Int? = null,
+    onOpen: ((number: Int) -> Unit)? = null,
     onMoved: ((number: Int, x: Int, y: Int, snap: Boolean) -> Unit)? = null,
-    slip: @Composable () -> Unit,
+    slip: @Composable () -> Unit = {},
 ) {
     var dragging by remember { mutableStateOf(false) }
     Box(
-        Modifier.size(scale.width, scale.height)
+        modifier.size(scale.width, scale.height)
             // Where the canvas ends, only while that matters.
             .drawBehind { if (dragging) dashedOutline(Colors.onSkyRule, 0f) },
     ) {
@@ -91,7 +94,7 @@ fun SpreadCanvas(
                 val drag = if (onMoved == null) Modifier else Modifier.dragPosition(
                     position, scale, onDragging = { dragging = it }, onMoved = { x, y, snap -> onMoved(position.number, x, y, snap) },
                 )
-                PositionOnSky(position, scale, open = position.number == openNumber, onClick = { onOpen(position.number) }, drag)
+                PositionOnSky(position, scale, open = position.number == openNumber, onClick = onOpen?.let { { it(position.number) } }, drag)
             }
         }
         slip()
@@ -101,10 +104,11 @@ fun SpreadCanvas(
 private val positionCorner = 12.dp
 
 @Composable
-private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean, onClick: () -> Unit, drag: Modifier) {
+private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean, onClick: (() -> Unit)?, drag: Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val outline = if (open || interactions.isPointedAt()) Colors.onSky else Colors.onSkySecondary
     val label = "Position ${position.number}" + if (position.name.isBlank()) "" else ", ${position.name}"
+    val click = if (onClick == null) Modifier.semantics { contentDescription = label } else Modifier.button(label, interactions, onClick).semantics { selected = open }
 
     Column(
         Modifier
@@ -116,8 +120,7 @@ private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean,
             .rotate(position.rotation.toFloat())
             .background(Colors.emptyPosition, RoundedCornerShape(positionCorner))
             .drawBehind { dashedOutline(outline, positionCorner.toPx()) }
-            .button(label, interactions, onClick)
-            .semantics { selected = open }
+            .then(click)
             .then(drag)
             // Its number and name are never upside down, and those of a crossing Position begin at the left.
             .rotate(if (position.rotation in 90..269) 180f else 0f)

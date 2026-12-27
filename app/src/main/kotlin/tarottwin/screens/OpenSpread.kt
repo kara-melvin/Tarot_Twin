@@ -67,7 +67,7 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
                 SpreadCanvas(
                     spread.positions,
                     scale,
-                    openNumber,
+                    openNumber = openNumber,
                     onOpen = ::open,
                     onMoved = { number, x, y, snap -> spread = core.movePosition(id, number, x, y, snap) },
                 ) {
