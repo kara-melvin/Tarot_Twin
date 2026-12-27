@@ -65,6 +65,7 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
             // A little less than there is, or rounding to whole pixels could move it below too soon.
             Box(Modifier.width(canvasWidth - 1.dp), Alignment.TopCenter) {
                 SpreadCanvas(
+                    core,
                     spread.positions,
                     scale,
                     openNumber = openNumber,

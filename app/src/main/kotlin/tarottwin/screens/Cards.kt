@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -70,7 +71,7 @@ fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-private val cardShape = RoundedCornerShape(12.dp)
+val cardShape = RoundedCornerShape(12.dp)
 private val pictureShape = RoundedCornerShape(5.dp)
 private val cardEdge = 9.dp
 
@@ -89,7 +90,7 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
             // High enough that the artwork, whose height differs a little from Card to Card, loses next to nothing.
             .size(pictureWidth + cardEdge * 2, 304.dp)
             .dropShadow(cardShape, Shadows.card)
-            .goldGlow { glow }
+            .goldGlow(cardShape) { glow }
             .background(Colors.card, cardShape)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
@@ -111,10 +112,10 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
     }
 }
 
-/** The gold light on a Card, from none at 0 to full at 1. */
-private fun Modifier.goldGlow(strength: () -> Float) = glow(Shadows.glow, strength).glow(Shadows.glowEdge, strength)
+/** The gold light around a Card of this [shape], from none at 0 to full at 1. */
+fun Modifier.goldGlow(shape: Shape, strength: () -> Float) = glow(shape, Shadows.glow, strength).glow(shape, Shadows.glowEdge, strength)
 
-private fun Modifier.glow(shadow: Shadow, strength: () -> Float) = dropShadow(cardShape) {
+private fun Modifier.glow(shape: Shape, shadow: Shadow, strength: () -> Float) = dropShadow(shape) {
     color = shadow.color
     radius = shadow.radius.toPx()
     spread = shadow.spread.toPx()

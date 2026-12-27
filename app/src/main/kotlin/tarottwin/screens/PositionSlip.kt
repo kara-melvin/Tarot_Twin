@@ -26,7 +26,8 @@ import androidx.compose.ui.unit.dp
 import tarottwin.core.Canvas
 import tarottwin.core.Position
 
-private val slipWidth = 360.dp
+/** How wide the paper is that lies over half a Position. */
+val slipWidth = 360.dp
 
 /** How far from the middle of its Position the slip begins. */
 private val besideMiddle = 18.dp
@@ -96,7 +97,7 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
  * To the right of the Position's middle, or to the left if the canvas ends too soon. The narrowest canvas has room on neither
  * side of its own middle. There the slip reaches a little over the canvas's edge, into the margin of the page.
  */
-private fun Modifier.overHalfOf(position: Position, scale: CanvasScale) = layout { measurable, constraints ->
+fun Modifier.overHalfOf(position: Position, scale: CanvasScale) = layout { measurable, constraints ->
     val slip = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     // Where the person put it, which is the same however the Position is rotated, so that the slip stays still under the mouse while its buttons turn it.
     val (middle, top) = scale.pixels(position.x, position.y - Canvas.CARD_HEIGHT / 2, this)
