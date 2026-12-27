@@ -9,7 +9,6 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
 class SpreadsTest : AuthoredContent() {
@@ -219,12 +218,4 @@ class SpreadsTest : AuthoredContent() {
 
     /** What the app would show if it were opened now. */
     private fun savedSpreads() = openCore().listSpreads().map { it.title }
-
-    private fun waitUntil(what: String, isSo: () -> Boolean) {
-        val end = System.nanoTime() + 10_000_000_000
-        while (!isSo()) {
-            assertTrue(System.nanoTime() < end, "Waited 10 seconds, but not so: $what")
-            Thread.sleep(20)
-        }
-    }
 }

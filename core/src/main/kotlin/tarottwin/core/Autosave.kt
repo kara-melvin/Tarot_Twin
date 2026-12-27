@@ -10,13 +10,16 @@ import kotlin.time.Duration
  * [delay] is saved together. The delay runs from the first change and not from the last, so that a person
  * who never pauses is saved too.
  */
-internal class Autosave(delay: Duration, private val write: (Spread) -> Unit) {
+internal class Autosave(delay: Duration) {
     private val soon = CompletableFuture.delayedExecutor(delay.inWholeMilliseconds, MILLISECONDS)
-    private val waiting = mutableMapOf<String, Spread>()
+
+    /** How to save each thing that changed, by its id. */
+    private val waiting = mutableMapOf<String, () -> Unit>()
     private var planned = false
 
-    fun add(spread: Spread) = synchronized(waiting) {
-        waiting[spread.id] = spread
+    /** Plans to save the thing with this [id] by calling [write], instead of whatever was still planned for it. */
+    fun add(id: String, write: () -> Unit) = synchronized(waiting) {
+        waiting[id] = write
         plan()
     }
 
@@ -24,15 +27,15 @@ internal class Autosave(delay: Duration, private val write: (Spread) -> Unit) {
     @Synchronized
     fun save() {
         var failure: IOException? = null
-        for (spread in synchronized(waiting) { waiting.values.toList() }) {
+        for ((id, write) in synchronized(waiting) { waiting.toMap() }) {
             try {
-                write(spread)
+                write()
             } catch (problem: IOException) {
                 failure = failure ?: problem
                 continue
             }
             // Unless it changed again in the meantime.
-            synchronized(waiting) { waiting.remove(spread.id, spread) }
+            synchronized(waiting) { waiting.remove(id, write) }
         }
         failure?.let { throw it }
     }

@@ -1,6 +1,7 @@
 package tarottwin.core
 
 import java.nio.file.Path
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.io.path.createDirectories
 import kotlin.time.Duration
@@ -15,13 +16,20 @@ private fun String.onOneLine() = replace(lineBreak, " ")
 
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
- * Every change to a Spread is saved by itself within [saveDelay]; call [save] before the app closes.
+ * Every change to a Spread or a Reading is saved by itself within [saveDelay]; call [save] before the app closes.
  */
-class Core(dataFolder: Path, private val content: Content, saveDelay: Duration = 500.milliseconds) {
+class Core(
+    dataFolder: Path,
+    private val content: Content,
+    saveDelay: Duration = 500.milliseconds,
+    private val now: () -> LocalDateTime = LocalDateTime::now,
+) {
     private val collapsedLensesFile = CollapsedLensesFile(dataFolder.createDirectories())
     private val spreadFiles = SpreadFiles(dataFolder)
+    private val readingFiles = ReadingFiles(dataFolder)
     private val spreads = mutableMapOf<String, Spread>()
-    private val autosave = Autosave(saveDelay, spreadFiles::write)
+    private val readings = mutableMapOf<String, Reading>()
+    private val autosave = Autosave(saveDelay)
 
     /** The Lenses that are collapsed, on every Card alike. Until the person changes that, only Core Meaning is expanded. */
     var collapsedLenses: Set<LensType> = collapsedLensesFile.read() ?: (LensType.entries.toSet() - LensType.CORE_MEANING)
@@ -30,10 +38,16 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     /** What to tell the person about each saved Spread that cannot be opened. Its document is left as it is. */
     val unopenedSpreads: List<String>
 
+    /** The same about each saved Reading that cannot be opened. */
+    val unopenedReadings: List<String>
+
     init {
-        val saved = spreadFiles.read()
-        saved.opened.associateByTo(spreads) { it.id }
-        unopenedSpreads = saved.problems
+        val savedSpreads = spreadFiles.read()
+        savedSpreads.opened.associateByTo(spreads) { it.id }
+        unopenedSpreads = savedSpreads.problems
+        val savedReadings = readingFiles.read()
+        savedReadings.opened.associateByTo(readings) { it.id }
+        unopenedReadings = savedReadings.problems
     }
 
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
@@ -100,6 +114,18 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
     /** Removes a Position, with its name and meaning, and returns the Spread as it now is. */
     fun removePosition(id: String, number: Int): Spread = changePositions(id, number) { it - it[number - 1] }
 
+    /** Every Reading, the newest first. */
+    fun listReadings(): List<Reading> = readings.values.sortedByDescending { it.started }
+
+    fun getReading(id: String): Reading = requireNotNull(readings[id]) { "There is no Reading \"$id\"" }
+
+    /** Starts a Reading from a Spread as it is now, which must have a Position. Every Position of the Reading is empty. */
+    fun startReading(spreadId: String): Reading {
+        val spread = getSpread(spreadId)
+        require(spread.positions.isNotEmpty()) { "The Spread has no Positions yet" }
+        return Reading(UUID.randomUUID().toString(), now(), spread.name, spread.positions).also(::keep)
+    }
+
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
 
@@ -118,6 +144,11 @@ class Core(dataFolder: Path, private val content: Content, saveDelay: Duration =
 
     private fun keep(spread: Spread) {
         spreads[spread.id] = spread
-        autosave.add(spread)
+        autosave.add(spread.id) { spreadFiles.write(spread) }
+    }
+
+    private fun keep(reading: Reading) {
+        readings[reading.id] = reading
+        autosave.add(reading.id) { readingFiles.write(reading) }
     }
 }
