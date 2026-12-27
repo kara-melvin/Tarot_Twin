@@ -98,6 +98,9 @@ object Type {
     val lensPart = body.copy(color = Colors.inkSecondary).smallCapitals()
     val sheetTitle = literata(32, lineHeight = 1.2)
     val bodySecondary = body.copy(color = Colors.inkSecondary)
+    /** Above what lies on the sky: a Reading by its day, and what it is called. */
+    val dayOnSky = literata(18).copy(color = Colors.onSkySecondary).smallCapitals()
+    val titleOnSky = literata(38, lineHeight = 1.15).copy(color = Colors.onSky)
     val button = literata(17)
     val paperButton = literata(15)
     val paperButtonDisabled = paperButton.copy(color = Colors.inkSecondary)

@@ -2,6 +2,7 @@ package tarottwin.core
 
 import java.awt.image.BufferedImage
 import java.nio.file.Path
+import java.time.LocalDateTime
 import javax.imageio.ImageIO
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.createTempDirectory
@@ -11,6 +12,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -43,9 +45,18 @@ abstract class AuthoredContent {
 
     protected fun authorCard(file: String, text: String) = author("cards/$file", text)
 
-    protected fun openCore(saveDelay: Duration = 500.milliseconds, release: Boolean = false) =
-        Core(data, readContent(content, release), saveDelay)
+    protected fun openCore(
+        saveDelay: Duration = 500.milliseconds, release: Boolean = false, now: () -> LocalDateTime = LocalDateTime::now,
+    ) = Core(data, readContent(content, release), saveDelay, now)
 
     protected fun assertRefused(message: String, release: Boolean = false) =
         assertEquals(message, assertFailsWith<IllegalArgumentException>(message) { readContent(content, release) }.message)
+
+    protected fun waitUntil(what: String, isSo: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (!isSo()) {
+            assertTrue(System.nanoTime() < end, "Waited 10 seconds, but not so: $what")
+            Thread.sleep(20)
+        }
+    }
 }

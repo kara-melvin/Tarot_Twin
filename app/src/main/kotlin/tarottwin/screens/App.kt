@@ -37,12 +37,28 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
 
-private enum class Section(val title: String) { SPREADS("Spreads"), CARD_LIBRARY("Card Library") }
+private enum class Section(val title: String) { JOURNAL("Journal"), SPREADS("Spreads"), CARD_LIBRARY("Card Library") }
+
+/** What the window can show, and the [section] of the menu it belongs to. */
+private sealed class Page(val section: Section) {
+    data object Journal : Page(Section.JOURNAL)
+    data object NewReading : Page(Section.JOURNAL)
+    data class OpenReading(val id: String) : Page(Section.JOURNAL)
+    data object Spreads : Page(Section.SPREADS)
+    data class OpenSpread(val id: String) : Page(Section.SPREADS)
+    data object CardLibrary : Page(Section.CARD_LIBRARY)
+}
+
+private fun firstPage(section: Section) = when (section) {
+    Section.JOURNAL -> Page.Journal
+    Section.SPREADS -> Page.Spreads
+    Section.CARD_LIBRARY -> Page.CardLibrary
+}
 
 private val pageWidth = 1400.dp
 
-/** Wider, because a Spread's canvas is drawn larger where there is room. */
-private val openSpreadWidth = 1800.dp
+/** Wider, because a canvas is drawn larger where there is room. */
+private val canvasPageWidth = 1800.dp
 private val marginAbove = 36.dp
 private val marginBelow = 56.dp
 
@@ -56,29 +72,30 @@ fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
     ),
 ) {
     // Until the opening screen exists (#31).
-    var section by remember { mutableStateOf(Section.CARD_LIBRARY) }
-    var openSpread by remember { mutableStateOf<String?>(null) }
+    var page by remember { mutableStateOf<Page>(Page.CardLibrary) }
 
     Sky()
     Column {
-        Menu(section) {
-            section = it
-            openSpread = null
-        }
-        key(section, openSpread) {
+        Menu(page.section) { page = firstPage(it) }
+        key(page) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val visible = maxHeight - marginAbove - marginBelow
                 // What the first row of Cards leaves above and below their sheets when nothing is scrolled.
                 val tallestSheet = (maxHeight - 88.dp).coerceAtLeast(240.dp)
                 // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
-                    val margins = Modifier.widthIn(max = if (openSpread == null) pageWidth else openSpreadWidth).fillMaxWidth()
+                    val hasCanvas = page is Page.OpenSpread || page is Page.OpenReading
+                    val margins = Modifier.widthIn(max = if (hasCanvas) canvasPageWidth else pageWidth).fillMaxWidth()
                         .padding(start = 40.dp, top = marginAbove, end = 40.dp, bottom = marginBelow)
-                    val spread = openSpread
-                    when {
-                        section == Section.CARD_LIBRARY -> Cards(core, tallestSheet, margins)
-                        spread != null -> OpenSpread(core, spread, visible, margins)
-                        else -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { openSpread = it }) }
+                    when (val shown = page) {
+                        Page.Journal -> Box(margins, Alignment.TopCenter) {
+                            Journal(core, onOpen = { page = Page.OpenReading(it) }, onNew = { page = Page.NewReading })
+                        }
+                        Page.NewReading -> Box(margins, Alignment.TopCenter) { NewReading(core, onStarted = { page = Page.OpenReading(it) }) }
+                        is Page.OpenReading -> OpenReading(core, shown.id, visible, margins)
+                        Page.Spreads -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
+                        is Page.OpenSpread -> OpenSpread(core, shown.id, visible, margins)
+                        Page.CardLibrary -> Cards(core, tallestSheet, margins)
                     }
                 }
             }

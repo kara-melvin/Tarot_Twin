@@ -1,0 +1,189 @@
+package tarottwin.core
+
+import java.io.IOException
+import java.time.LocalDateTime
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.hours
+
+class ReadingsTest : AuthoredContent() {
+    @Test
+    fun `a Reading started from a Spread has its name and its layout`() {
+        val core = openCore()
+        val spread = core.twoPaths()
+
+        val reading = core.startReading(spread)
+
+        assertEquals("Two Paths", reading.spreadTitle)
+        assertEquals(twoPaths, reading.positions)
+        assertEquals(reading, core.getReading(reading.id))
+    }
+
+    @Test
+    fun `changing a Spread does not change a Reading started from it, before or after the app is opened again`() {
+        val core = openCore()
+        val spread = core.twoPaths()
+        val reading = core.startReading(spread).id
+
+        core.renameSpread(spread, "Three Paths")
+        core.renamePosition(spread, 1, "Wait")
+        core.setPositionMeaning(spread, 1, "How long?")
+        core.movePosition(spread, 2, 300, 300)
+        core.rotatePosition(spread, 2, 45)
+        core.renumberPosition(spread, 1, to = 2)
+        core.removePosition(spread, 1)
+        core.addPosition(spread)
+
+        for (opened in listOf(core, core.run { save(); openCore() })) {
+            assertEquals("Two Paths", opened.getReading(reading).spreadTitle)
+            assertEquals(twoPaths, opened.getReading(reading).positions)
+        }
+    }
+
+    @Test
+    fun `a Reading opens as it was when its Spread is gone`() {
+        val core = openCore()
+        val spread = core.twoPaths()
+        val reading = core.startReading(spread)
+        core.save()
+        data.resolve("spreads/$spread.json").deleteExisting()
+
+        val reopened = openCore()
+
+        assertEquals(emptyList(), reopened.listSpreads())
+        assertEquals(reading, reopened.getReading(reading.id))
+    }
+
+    @Test
+    fun `Readings are listed with the newest first, before and after the app is opened again`() {
+        var now = LocalDateTime.of(2026, 12, 27, 9, 30)
+        val core = openCore(now = { now })
+        val spread = core.twoPaths()
+        val started = listOf("2026-12-27T09:30", "2027-01-02T08:00", "2026-12-27T21:15:04.250").map(LocalDateTime::parse)
+        for (time in started) {
+            now = time
+            assertEquals(time, core.startReading(spread).started)
+        }
+
+        val newestFirst = listOf("2027-01-02T08:00", "2026-12-27T21:15:04.250", "2026-12-27T09:30").map(LocalDateTime::parse)
+        assertEquals(newestFirst, core.listReadings().map { it.started })
+        core.save()
+        assertEquals(newestFirst, openCore().listReadings().map { it.started })
+    }
+
+    @Test
+    fun `there are no Readings at first`() {
+        assertEquals(emptyList(), openCore().listReadings())
+    }
+
+    @Test
+    fun `asking for a Reading that does not exist says which one`() {
+        val failure = assertFailsWith<IllegalArgumentException> { openCore().getReading("lost") }
+
+        assertEquals("There is no Reading \"lost\"", failure.message)
+    }
+
+    @Test
+    fun `a Reading cannot be started from a Spread without Positions`() {
+        val core = openCore()
+        val spread = core.createSpread().id
+
+        val failure = assertFailsWith<IllegalArgumentException> { core.startReading(spread) }
+
+        assertEquals("The Spread has no Positions yet", failure.message)
+        assertEquals(emptyList(), core.listReadings())
+    }
+
+    @Test
+    fun `a new Reading is saved by itself shortly after it is started`() {
+        val core = openCore()
+        val reading = core.startReading(core.twoPaths())
+
+        waitUntil("the Reading is saved") { openCore().listReadings() == listOf(reading) }
+    }
+
+    @Test
+    fun `a Reading that cannot be saved is reported on closing, and does not keep the Spreads from being saved`() {
+        val core = openCore(saveDelay = 1.hours)
+        val spread = core.twoPaths()
+        val reading = core.startReading(spread)
+        // A folder in its place, which cannot be replaced by a file.
+        savedDocument(reading.id).resolve("in the way").createDirectories()
+        core.renameSpread(spread, "Three Paths")
+
+        assertFailsWith<IOException> { core.save() }
+
+        assertEquals(listOf("Three Paths"), openCore().listSpreads().map { it.title })
+        savedDocument(reading.id).toFile().deleteRecursively()
+        core.save()
+        assertEquals(listOf(reading), openCore().listReadings())
+    }
+
+    /** Saved Readings must open for ever, so the text in this test may only be added to, never changed. */
+    @Test
+    fun `a Reading in format 1 opens, and is what the app writes`() {
+        val saved = """{"format":1,"started":"2026-12-27T21:15:04.250","spread":"Two Paths","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"Go","meaning":"","x":700,"y":650,"rotation":90}]}"""
+        savedDocument("paths").writeText(saved)
+        val started = LocalDateTime.of(2026, 12, 27, 21, 15, 4, 250_000_000)
+        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths)), openCore().listReadings())
+
+        val core = openCore(now = { started })
+        val reading = core.startReading(core.twoPaths())
+        core.save()
+        assertEquals(saved, savedDocument(reading.id).readText())
+    }
+
+    @Test
+    fun `a Reading from a newer version of the app and damaged ones are reported and left as they are, and the others open`() {
+        val core = openCore()
+        val reading = core.startReading(core.twoPaths())
+        core.save()
+        val newer = "A Reading was saved by a newer version of Tarot Twin, so this version cannot open it. (unopened.json)"
+        val damaged = "A saved Reading is damaged or cannot be read. (unopened.json)"
+        val unopened = listOf(
+            """{"format":2,"cards":[]}""" to newer,
+            "" to damaged,
+            """{"format":1}""" to damaged,
+            """{"format":1,"started":"yesterday","spread":"","positions":[]}""" to damaged,
+            """{"format":1,"started":"2026-12-27T21:15","positions":[]}""" to damaged,
+            """{"format":1,"started":"2026-12-27T21:15","spread":""}""" to damaged,
+            """{"format":1,"started":"2026-12-27T21:15","spread":"","positions":[{"name":"","meaning":"","x":1,"y":1}]}""" to damaged,
+        )
+        for ((text, problem) in unopened) {
+            savedDocument("unopened").writeText(text)
+
+            val reopened = openCore()
+
+            assertEquals(listOf(reading), reopened.listReadings(), text)
+            assertEquals(listOf(problem), reopened.unopenedReadings, text)
+            assertEquals(emptyList(), reopened.unopenedSpreads, text)
+            reopened.save()
+            assertEquals(text, savedDocument("unopened").readText())
+        }
+    }
+
+    private fun savedDocument(id: String) = data.resolve("readings").createDirectories().resolve("$id.json")
+
+    private val twoPaths = listOf(
+        Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650, rotation = 0),
+        Position(2, "Go", "", 700, 650, rotation = 90),
+    )
+
+    /** Makes the Spread whose Positions are [twoPaths], and returns its id. */
+    private fun Core.twoPaths(): String {
+        val id = createSpread().id
+        renameSpread(id, "Two Paths")
+        repeat(2) { addPosition(id) }
+        renamePosition(id, 1, "Stay")
+        setPositionMeaning(id, 1, "What \"no\" asks.\nOf me.")
+        renamePosition(id, 2, "Go")
+        for (number in 1..2) movePosition(id, number, 700, 650)
+        rotatePosition(id, 2, 90)
+        return id
+    }
+}

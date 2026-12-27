@@ -24,7 +24,7 @@ The first run downloads Gradle and the libraries, and checks each one against `g
 
 What you make in the app is kept in `~/.local/share/tarot-twin` on Linux and `%APPDATA%\Tarot Twin` on Windows.
 
-Each Spread is a text file (JSON) of its own in the folder `spreads` there, with the version of its format in it. The app saves every change within half a second and again on closing, and replaces a file in one step, so a crash cannot damage what was already saved.
+Each Spread and each Reading is a text file (JSON) of its own, in the folders `spreads` and `readings` there, with the version of its format in it. The app saves every change within half a second and again on closing, and replaces a file in one step, so a crash cannot damage what was already saved.
 
 ## Test it
 

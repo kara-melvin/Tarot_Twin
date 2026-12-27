@@ -10,5 +10,10 @@ data class Spread(val id: String, val name: String, val description: String, val
     }
 
     /** What to call it in a list. The person may not have named it yet. */
-    val title: String get() = name.ifBlank { "Unnamed Spread" }
+    val title: String get() = spreadTitle(name)
+
+    /** Whether it has any Position to lay a Card in. */
+    val canStartReading: Boolean get() = positions.isNotEmpty()
 }
+
+internal fun spreadTitle(name: String) = name.ifBlank { "Unnamed Spread" }
