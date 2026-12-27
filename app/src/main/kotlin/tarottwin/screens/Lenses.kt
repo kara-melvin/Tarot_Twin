@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
 import tarottwin.core.Lens
 import tarottwin.core.Link
+import tarottwin.core.Orientation
 import tarottwin.core.OrientationMeaning
 
 /**
@@ -98,8 +99,8 @@ private fun LensName(name: String, expanded: Boolean, onToggle: () -> Unit) {
 private fun LensContent(lens: Lens) = Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(14.dp)) {
     when (lens) {
         is Lens.CoreMeaning -> {
-            OrientationSection("Upright", lens.upright)
-            OrientationSection("Reversed", lens.reversed)
+            OrientationSection(Orientation.UPRIGHT, lens.upright)
+            OrientationSection(Orientation.REVERSED, lens.reversed)
         }
         is Lens.OfCorrespondences -> for (link in lens.links) LinkSection(link)
         is Lens.FoolsJourney -> BasicText(lens.text, style = Type.body)
@@ -108,8 +109,8 @@ private fun LensContent(lens: Lens) = Column(Modifier.padding(bottom = 14.dp), A
 }
 
 @Composable
-private fun OrientationSection(orientation: String, meaning: OrientationMeaning) = Column {
-    BasicText(orientation, Modifier.semantics { heading() }, Type.lensPart)
+private fun OrientationSection(orientation: Orientation, meaning: OrientationMeaning) = Column {
+    BasicText(orientation.title, Modifier.semantics { heading() }, Type.lensPart)
     BasicText(meaning.keywords.joinToString(" · "), Modifier.padding(bottom = 6.dp), Type.keywords)
     BasicText(meaning.text, style = Type.body)
 }

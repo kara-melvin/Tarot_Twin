@@ -111,6 +111,10 @@ object Type {
     val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
     val positionNumber = literata(20).copy(color = Colors.onSkySecondary)
     val positionName = literata(13, lineHeight = 1.35).copy(color = Colors.onSky, textAlign = TextAlign.Center)
+    val pickerTitle = literata(24, lineHeight = 1.2)
+    /** Under a Card's small picture in the card picker. */
+    val thumbnailName = positionName.copy(color = Colors.ink)
+    val thumbnailNamePlaced = positionName.copy(color = Colors.inkSecondary)
     val close = literata(28, lineHeight = 1.0)
 }
 

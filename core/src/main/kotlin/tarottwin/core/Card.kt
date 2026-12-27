@@ -40,6 +40,9 @@ sealed interface Lens {
     }
 }
 
+/** Which way up a Card was pulled. The constants' names are permanent, because Readings are saved with them. */
+enum class Orientation(val title: String) { UPRIGHT("Upright"), REVERSED("Reversed") }
+
 /** A Card's traditional meaning in one Orientation. */
 data class OrientationMeaning(val keywords: List<String>, val text: String)
 

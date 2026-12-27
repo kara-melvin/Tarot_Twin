@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -71,7 +72,7 @@ fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
 }
 
 private val cardShape = RoundedCornerShape(12.dp)
-private val pictureShape = RoundedCornerShape(5.dp)
+val pictureShape = RoundedCornerShape(5.dp)
 private val cardEdge = 9.dp
 
 /** As wide as the Core's thumbnails. Any wider, and every Card would load its large picture. */
@@ -82,15 +83,13 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    val glow by animateFloatAsState(if (open) 1f else if (hovered || focused) 0.76f else 0f, motion(tween(250)))
+    val glow by animateFloatAsState(glowStrength(open, hovered || focused), motion(tween(250)))
 
     Column(
         modifier
             // High enough that the artwork, whose height differs a little from Card to Card, loses next to nothing.
             .size(pictureWidth + cardEdge * 2, 304.dp)
-            .dropShadow(cardShape, Shadows.card)
-            .goldGlow { glow }
-            .background(Colors.card, cardShape)
+            .cardFace { glow }
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .semantics {
@@ -111,10 +110,16 @@ private fun CardOnSky(core: Core, card: CardSummary, open: Boolean, modifier: Mo
     }
 }
 
-/** The gold light on a Card, from none at 0 to full at 1. */
-private fun Modifier.goldGlow(strength: () -> Float) = glow(Shadows.glow, strength).glow(Shadows.glowEdge, strength)
+/** A Card lying on the sky, without its picture: its shadow, its gold light and its pale edge. */
+fun Modifier.cardFace(glow: () -> Float) = dropShadow(cardShape, Shadows.card).goldGlow(cardShape, glow).background(Colors.card, cardShape)
 
-private fun Modifier.glow(shadow: Shadow, strength: () -> Float) = dropShadow(cardShape) {
+/** How strong the gold light on a Card is. */
+fun glowStrength(open: Boolean, pointedAt: Boolean) = if (open) 1f else if (pointedAt) 0.76f else 0f
+
+/** The gold light around a Card of this [shape], from none at 0 to full at 1. */
+fun Modifier.goldGlow(shape: Shape, strength: () -> Float) = glow(shape, Shadows.glow, strength).glow(shape, Shadows.glowEdge, strength)
+
+private fun Modifier.glow(shape: Shape, shadow: Shadow, strength: () -> Float) = dropShadow(shape) {
     color = shadow.color
     radius = shadow.radius.toPx()
     spread = shadow.spread.toPx()

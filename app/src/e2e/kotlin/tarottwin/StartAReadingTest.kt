@@ -58,14 +58,14 @@ class StartAReadingTest {
         app.click("Journal")
         app.click("New Reading")
         app.click("One Card")
-        val place = eventually("the Reading is open") { app.emptyPosition("Position 1") }
+        val place = eventually("the Reading is open") { app.button("Position 1") }
         app.settle()
 
         app.drag(place, right = 200, down = 100)
         app.clickOn(place)
         app.settle()
 
-        assertEquals(place, app.emptyPosition("Position 1"))
+        assertEquals(place, app.button("Position 1"))
         assertEquals(null, app.field("Name of Position 1"))
         assertEquals(null, app.button("Add Position"))
     }
@@ -104,8 +104,8 @@ class StartAReadingTest {
     }
 
     private fun RunningApp.bothPositions(): List<Rectangle> {
-        waitUntil("the Reading is open") { emptyPosition("Position 2, Go") != null }
+        waitUntil("the Reading is open") { button("Position 2, Go") != null }
         settle()
-        return listOf("Position 1, Stay", "Position 2, Go").map { emptyPosition(it)!! }
+        return listOf("Position 1, Stay", "Position 2, Go").map { button(it)!! }
     }
 }

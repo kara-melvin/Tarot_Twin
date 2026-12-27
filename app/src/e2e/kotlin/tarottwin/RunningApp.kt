@@ -60,6 +60,12 @@ class RunningApp(
 
     fun button(name: String) = find(AccessibleRole.PUSH_BUTTON, name)
 
+    /** The names of all the buttons. */
+    fun buttons(): List<String> = things().filter { it.role == AccessibleRole.PUSH_BUTTON }.map { it.name }
+
+    /** Whether a button is the chosen one of several. */
+    fun isSelected(button: String) = thing(AccessibleRole.PUSH_BUTTON, button)?.selected == true
+
     fun text(words: String) = find(AccessibleRole.LABEL, words)
 
     /** Whether some text on the screen contains [words]. */
@@ -166,9 +172,6 @@ class RunningApp(
     /** The window's place on the screen. */
     val place: Rectangle get() = Rectangle(window.locationOnScreen, window.size)
 
-    /** An empty Position of a Reading. There is nothing to click yet, so Compose does not tell Java what it is. */
-    fun emptyPosition(name: String) = find(AccessibleRole.UNKNOWN, name)
-
     /** The open sheet of a Card. */
     fun sheet(card: String) = find(AccessibleRole.GROUP_BOX, card)
 
@@ -188,8 +191,8 @@ class RunningApp(
         robot.mouseWheel(3)
     }
 
-    /** Every pixel of the window. */
-    fun picture(): IntArray = place.let { robot.createScreenCapture(it).getRGB(0, 0, it.width, it.height, null, 0, it.width) }
+    /** Every pixel of the window, or of a [part] of the screen. */
+    fun picture(part: Rectangle = place): IntArray = part.let { robot.createScreenCapture(it).getRGB(0, 0, it.width, it.height, null, 0, it.width) }
 
     fun isMoving(): Boolean {
         val before = picture()
@@ -243,6 +246,7 @@ class RunningApp(
 
     private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, private val states: AccessibleStateSet, val written: String?) {
         val focused get() = states.contains(AccessibleState.FOCUSED)
+        val selected get() = states.contains(AccessibleState.SELECTED)
         val canCollapse get() = states.contains(AccessibleState.EXPANDABLE)
         val collapsed get() = states.contains(AccessibleState.COLLAPSED)
     }

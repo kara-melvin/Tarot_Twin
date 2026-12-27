@@ -41,6 +41,28 @@ class CardsTest : AuthoredContent() {
     }
 
     @Test
+    fun `Cards are found by any part of their names, grouped by Major Arcana and suit in the order of the deck`() {
+        authorCard("the-star.md", theStar)
+        authorCard("the-fool.md", theStar.replace("The Star", "The Fool").replace("number: 17", "number: 0"))
+        authorCard("eight-of-cups.md", eightOfCups)
+        authorCard("queen-of-wands.md", queenOfWands)
+        authorCard("ace-of-wands.md", eightOfCups.replace("Eight of Cups", "Ace of Wands").replace("number: 8", "number: 1"))
+        val core = openCore()
+        fun found(partOfName: String) = core.findCards(partOfName).map { part -> part.name to part.cards.map { it.name } }
+
+        val all = listOf(
+            "Major Arcana" to listOf("The Fool", "The Star"),
+            "Wands" to listOf("Ace of Wands", "Queen of Wands"),
+            "Cups" to listOf("Eight of Cups"),
+        )
+        assertEquals(all, found(""))
+        assertEquals(all, found("  "))
+        assertEquals(listOf("Major Arcana" to listOf("The Star")), found("sta"))
+        assertEquals(listOf("Wands" to listOf("Ace of Wands", "Queen of Wands")), found(" OF wands"))
+        assertEquals(emptyList(), found("comet"))
+    }
+
+    @Test
     fun `asking for a Card that does not exist says which one`() {
         authorCard("the-star.md", theStar)
 

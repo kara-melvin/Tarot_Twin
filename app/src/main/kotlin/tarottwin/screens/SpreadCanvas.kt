@@ -1,17 +1,21 @@
 package tarottwin.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -19,15 +23,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -40,6 +47,9 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import tarottwin.core.Canvas
+import tarottwin.core.Core
+import tarottwin.core.Orientation
+import tarottwin.core.PlacedCard
 import tarottwin.core.Position
 
 /** Any narrower, and the names of the Positions could not be read. */
@@ -70,14 +80,16 @@ class CanvasScale private constructor(val unit: Dp) {
 
 /**
  * The Positions of a Spread or a Reading, lying on the sky where the person put them. A later one lies over an earlier
- * one, as the Cards do on a table. [slip] is what lies over them all. They can be clicked only
- * if [onOpen] is given, and dragged only if [onMoved] is.
+ * one, as the Cards do on a table. [cards] are the Cards in them, by the numbers of their Positions. [slip] is what lies
+ * over them all. They can be clicked only if [onOpen] is given, and dragged only if [onMoved] is.
  */
 @Composable
 fun SpreadCanvas(
+    core: Core,
     positions: List<Position>,
     scale: CanvasScale,
     modifier: Modifier = Modifier,
+    cards: Map<Int, PlacedCard> = emptyMap(),
     openNumber: Int? = null,
     onOpen: ((number: Int) -> Unit)? = null,
     onMoved: ((number: Int, x: Int, y: Int, snap: Boolean) -> Unit)? = null,
@@ -94,23 +106,29 @@ fun SpreadCanvas(
                 val drag = if (onMoved == null) Modifier else Modifier.dragPosition(
                     position, scale, onDragging = { dragging = it }, onMoved = { x, y, snap -> onMoved(position.number, x, y, snap) },
                 )
-                PositionOnSky(position, scale, open = position.number == openNumber, onClick = onOpen?.let { { it(position.number) } }, drag)
+                PositionOnSky(
+                    core, position, cards[position.number], scale, open = position.number == openNumber,
+                    onClick = onOpen?.let { { it(position.number) } }, drag,
+                )
             }
         }
         slip()
     }
 }
 
+/** What a Position is called on the screen. */
+val Position.label get() = "Position $number" + if (name.isBlank()) "" else ", $name"
+
 private val positionCorner = 12.dp
 
 @Composable
-private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean, onClick: (() -> Unit)?, drag: Modifier) {
+private fun PositionOnSky(core: Core, position: Position, placed: PlacedCard?, scale: CanvasScale, open: Boolean, onClick: (() -> Unit)?, drag: Modifier) {
     val interactions = remember { MutableInteractionSource() }
-    val outline = if (open || interactions.isPointedAt()) Colors.onSky else Colors.onSkySecondary
-    val label = "Position ${position.number}" + if (position.name.isBlank()) "" else ", ${position.name}"
+    val label = position.label + if (placed == null) "" else ". ${core.getCard(placed.cardId).name}, ${placed.orientation.title.lowercase()}"
     val click = if (onClick == null) Modifier.semantics { contentDescription = label } else Modifier.button(label, interactions, onClick).semantics { selected = open }
+    val pointedAt = interactions.isPointedAt()
 
-    Column(
+    Box(
         Modifier
             .offset { scale.corner(position, this) }
             // A screen reader is told of the upright box around the Position. Of a rotated one, Compose would tell it the wrong place.
@@ -118,10 +136,25 @@ private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean,
             .size(scale.unit * position.reachAcross * 2, scale.unit * position.reachDown * 2)
             .requiredSize(scale.unit * Canvas.CARD_WIDTH, scale.unit * Canvas.CARD_HEIGHT)
             .rotate(position.rotation.toFloat())
+            .then(click)
+            .then(drag),
+    ) {
+        if (placed == null) {
+            EmptyPosition(position, highlighted = open || pointedAt)
+        } else {
+            key(placed.cardId) { CardInPosition(core, placed, scale, glowStrength(open, pointedAt)) }
+        }
+    }
+}
+
+@Composable
+private fun EmptyPosition(position: Position, highlighted: Boolean) {
+    val outline = if (highlighted) Colors.onSky else Colors.onSkySecondary
+    Column(
+        Modifier
+            .fillMaxSize()
             .background(Colors.emptyPosition, RoundedCornerShape(positionCorner))
             .drawBehind { dashedOutline(outline, positionCorner.toPx()) }
-            .then(click)
-            .then(drag)
             // Its number and name are never upside down, and those of a crossing Position begin at the left.
             .rotate(if (position.rotation in 90..269) 180f else 0f)
             .padding(horizontal = 3.dp, vertical = 10.dp)
@@ -131,6 +164,37 @@ private fun PositionOnSky(position: Position, scale: CanvasScale, open: Boolean,
     ) {
         BasicText("${position.number}", style = Type.positionNumber)
         BasicText(position.name, style = Type.positionName, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A Card's edge around its picture, in units of the canvas. */
+private const val CARD_EDGE = 6
+
+/** A Card lying in its Position, as large as the Position, with a gold light of this [strength]. It fades in when it is placed. */
+@Composable
+private fun CardInPosition(core: Core, placed: PlacedCard, scale: CanvasScale, strength: Float) {
+    val fade = motion(tween<Float>(250))
+    // Without motion it starts whole, so that no faint Card flashes by.
+    val still = LocalReduceMotion.current
+    val visible = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { visible.animateTo(1f, fade) }
+    val glow by animateFloatAsState(strength, motion(tween(250)))
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = visible.value
+                // Any other way cuts off the shadow while the Card fades in.
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .cardFace { glow }
+            .padding(scale.unit * CARD_EDGE)
+            .rotate(if (placed.orientation == Orientation.REVERSED) 180f else 0f)
+            .clip(pictureShape),
+    ) {
+        // As wide as the picture is at the height of the Card. The little that is too much is cut off at its sides.
+        Artwork(core, placed.cardId, width = scale.unit * Canvas.CARD_WIDTH, Modifier.fillMaxSize())
     }
 }
 

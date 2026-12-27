@@ -3,9 +3,6 @@ package tarottwin.core
 private const val CARDS = "cards/"
 private const val CORRESPONDENCES = "correspondences/"
 
-private const val UPRIGHT = "Upright"
-private const val REVERSED = "Reversed"
-
 /** The Lenses made of Correspondences, with the kinds that belong in each. */
 private val kindsInLens = mapOf(
     LensType.SUIT_AND_ELEMENT to setOf(CorrespondenceKind.SUIT, CorrespondenceKind.ELEMENT),
@@ -17,7 +14,7 @@ private val kindsInLens = mapOf(
 )
 
 /** The headings a Card may have. Its Core Meaning is under one for each Orientation. */
-private val cardHeadings = setOf(UPRIGHT, REVERSED) + (LensType.entries - LensType.CORE_MEANING).map { it.title }
+private val cardHeadings = (Orientation.entries.map { it.title } + (LensType.entries - LensType.CORE_MEANING).map { it.title }).toSet()
 
 // How much can be read at a glance, at the table.
 private val keywordsAllowed = 3..5
@@ -55,13 +52,14 @@ private fun parseCorrespondence(file: AuthoredFile) = Correspondence(
 private fun parseCard(file: AuthoredFile, correspondences: Map<String, Correspondence>): Card {
     file.sections.keys.find { it !in cardHeadings }?.let { file.refuse("${heading(it)} is not a part of a Card") }
 
-    fun orientationMeaning(orientation: String, title: String): OrientationMeaning {
-        val keywords = file.keywords(orientation)
+    fun orientationMeaning(orientation: Orientation): OrientationMeaning {
+        val header = orientation.name.lowercase()
+        val keywords = file.keywords(header)
         if (keywords.size !in keywordsAllowed) file.refuse(
-            "\"keywords.$orientation\" has ${keywords.size} keywords; " +
+            "\"keywords.$header\" has ${keywords.size} keywords; " +
                 "it should have ${keywordsAllowed.first} to ${keywordsAllowed.last}",
         )
-        return OrientationMeaning(keywords, file.paragraph(title, MOST_SENTENCES_IN_CORE_MEANING))
+        return OrientationMeaning(keywords, file.paragraph(orientation.title, MOST_SENTENCES_IN_CORE_MEANING))
     }
 
     fun links(lens: LensType): List<Link> = file.items(lens.title).map { item ->
@@ -107,7 +105,7 @@ private fun parseCard(file: AuthoredFile, correspondences: Map<String, Correspon
 
     fun lens(type: LensType): Lens? = when (type) {
         LensType.CORE_MEANING ->
-            Lens.CoreMeaning(orientationMeaning("upright", UPRIGHT), orientationMeaning("reversed", REVERSED))
+            Lens.CoreMeaning(orientationMeaning(Orientation.UPRIGHT), orientationMeaning(Orientation.REVERSED))
         LensType.FOOLS_JOURNEY ->
             if (arcana == Arcana.MAJOR) Lens.FoolsJourney(file.paragraph(foolsJourney, MOST_SENTENCES)) else null
         LensType.REFLECTION_QUESTIONS -> {

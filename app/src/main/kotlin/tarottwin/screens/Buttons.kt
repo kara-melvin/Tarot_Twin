@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
@@ -54,15 +55,19 @@ fun GoldButton(name: String, onClick: () -> Unit) {
     }
 }
 
-/** A small button on a sheet of paper, for something done to what the sheet is about. It is faint while it is not [enabled]. */
+/**
+ * A small button on a sheet of paper, for something done to what the sheet is about. It is faint while it is not [enabled].
+ * One of several to choose from says whether it is the [chosen] one, which has a dark edge.
+ */
 @Composable
-fun PaperButton(name: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun PaperButton(name: String, enabled: Boolean = true, chosen: Boolean? = null, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
             .background(if (enabled && interactions.isPointedAt()) Colors.paperHover else Color.Transparent, paperShape)
-            .border(1.dp, if (enabled) Colors.paperEdge else Colors.paperRule, paperShape)
+            .border(1.dp, if (chosen == true) Colors.ink else if (enabled) Colors.paperEdge else Colors.paperRule, paperShape)
             .button(name, interactions, onClick, enabled)
+            .semantics { if (chosen != null) selected = chosen }
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         BasicText(name, style = if (enabled) Type.paperButton else Type.paperButtonDisabled)

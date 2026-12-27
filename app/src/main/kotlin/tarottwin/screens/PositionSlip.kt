@@ -56,14 +56,7 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
 
     val heading = with(LocalDensity.current) { Type.fieldName.lineHeight.toDp() }
 
-    Box(
-        Modifier
-            .overHalfOf(position, scale)
-            .width(slipWidth)
-            // Clicks on the paper stop here and do not reach the Positions underneath.
-            .pointerInput(Unit) { }
-            .semantics { isTraversalGroup = true },
-    ) {
+    OverHalfOf(position, scale, onClosed = onClosed) {
         RuledPaper {
             RuledField(
                 "Name of Position ${position.number}",
@@ -88,6 +81,22 @@ fun PositionSlip(position: Position, isLast: Boolean, scale: CanvasScale, change
                 PaperButton("Remove") { changes.onRemoved() }
             }
         }
+    }
+}
+
+/** Paper that lies over one half of a [position], so that the other half can be seen, with an × that closes it. */
+@Composable
+fun OverHalfOf(position: Position, scale: CanvasScale, modifier: Modifier = Modifier, onClosed: () -> Unit, paper: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .overHalfOf(position, scale)
+            .width(slipWidth)
+            .then(modifier)
+            // Clicks on the paper stop here and do not reach the Positions underneath.
+            .pointerInput(Unit) { }
+            .semantics { isTraversalGroup = true },
+    ) {
+        paper()
         CloseButton(Modifier.align(Alignment.TopEnd).padding(4.dp), onClosed)
     }
 }

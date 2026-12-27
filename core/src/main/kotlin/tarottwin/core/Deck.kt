@@ -8,7 +8,11 @@ private val majorArcana = listOf(
 private val ranks = listOf(
     "ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "page", "knight", "queen", "king",
 )
-private val minorArcana = listOf("wands", "cups", "swords", "pentacles").flatMap { suit -> ranks.map { "$it-of-$suit" } }
+private val suits = listOf("Wands", "Cups", "Swords", "Pentacles")
+
+/** The ids of the Cards in the Major Arcana and in each suit, by its name. */
+internal val deckParts: Map<String, List<String>> =
+    mapOf("Major Arcana" to majorArcana) + suits.associateWith { suit -> ranks.map { "$it-of-${suit.lowercase()}" } }
 
 /** The ids of all 78 Cards, whether or not they are written about yet. */
-internal val deck = majorArcana + minorArcana
+internal val deck = deckParts.values.flatten()

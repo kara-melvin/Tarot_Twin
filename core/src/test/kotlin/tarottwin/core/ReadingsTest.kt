@@ -126,33 +126,55 @@ class ReadingsTest : AuthoredContent() {
 
     /** Saved Readings must open for ever, so the text in this test may only be added to, never changed. */
     @Test
-    fun `a Reading in format 1 opens, and is what the app writes`() {
+    fun `a Reading in format 1, which had no Cards, opens`() {
         val saved = """{"format":1,"started":"2026-12-27T21:15:04.250","spread":"Two Paths","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"Go","meaning":"","x":700,"y":650,"rotation":90}]}"""
         savedDocument("paths").writeText(saved)
         val started = LocalDateTime.of(2026, 12, 27, 21, 15, 4, 250_000_000)
-        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths)), openCore().listReadings())
+        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards = emptyMap())), openCore().listReadings())
+    }
+
+    /** Neither may the text in this one. */
+    @Test
+    fun `a Reading in format 2 opens, and is what the app writes`() {
+        authorCard("the-star.md", theStar)
+        authorCard("eight-of-cups.md", eightOfCups)
+        val saved = """{"format":2,"started":"2026-12-27T21:15:04.250","spread":"Two Paths","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"Go","meaning":"","x":700,"y":650,"rotation":90}],"cards":[{"position":1,"card":"the-star","orientation":"upright"},{"position":2,"card":"eight-of-cups","orientation":"reversed"}]}"""
+        savedDocument("paths").writeText(saved)
+        val started = LocalDateTime.of(2026, 12, 27, 21, 15, 4, 250_000_000)
+        val cards = mapOf(1 to PlacedCard("the-star", Orientation.UPRIGHT), 2 to PlacedCard("eight-of-cups", Orientation.REVERSED))
+        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards)), openCore().listReadings())
 
         val core = openCore(now = { started })
-        val reading = core.startReading(core.twoPaths())
+        val reading = core.startReading(core.twoPaths()).id
+        // Not in the order of their Positions, in which they are saved.
+        core.placeCard(reading, 2, "eight-of-cups", Orientation.REVERSED)
+        core.placeCard(reading, 1, "the-star")
         core.save()
-        assertEquals(saved, savedDocument(reading.id).readText())
+        assertEquals(saved, savedDocument(reading).readText())
     }
 
     @Test
     fun `a Reading from a newer version of the app and damaged ones are reported and left as they are, and the others open`() {
+        authorCard("the-star.md", theStar)
         val core = openCore()
         val reading = core.startReading(core.twoPaths())
         core.save()
+        fun withCards(cards: String) = """{"format":2,"started":"2026-12-27T21:15","spread":"","positions":[{"name":"","meaning":"","x":700,"y":650,"rotation":0},{"name":"","meaning":"","x":200,"y":650,"rotation":0}]$cards}"""
         val newer = "A Reading was saved by a newer version of Tarot Twin, so this version cannot open it. (unopened.json)"
         val damaged = "A saved Reading is damaged or cannot be read. (unopened.json)"
         val unopened = listOf(
-            """{"format":2,"cards":[]}""" to newer,
+            """{"format":3,"notes":[]}""" to newer,
             "" to damaged,
             """{"format":1}""" to damaged,
             """{"format":1,"started":"yesterday","spread":"","positions":[]}""" to damaged,
             """{"format":1,"started":"2026-12-27T21:15","positions":[]}""" to damaged,
             """{"format":1,"started":"2026-12-27T21:15","spread":""}""" to damaged,
             """{"format":1,"started":"2026-12-27T21:15","spread":"","positions":[{"name":"","meaning":"","x":1,"y":1}]}""" to damaged,
+            withCards("") to damaged,
+            withCards(""","cards":[{"position":3,"card":"the-star","orientation":"upright"}]""") to damaged,
+            withCards(""","cards":[{"position":1,"card":"the-comet","orientation":"upright"}]""") to damaged,
+            withCards(""","cards":[{"position":1,"card":"the-star","orientation":"sideways"}]""") to damaged,
+            withCards(""","cards":[{"position":1,"card":"the-star","orientation":"upright"},{"position":2,"card":"the-star","orientation":"upright"}]""") to damaged,
         )
         for ((text, problem) in unopened) {
             savedDocument("unopened").writeText(text)
