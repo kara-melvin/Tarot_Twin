@@ -30,14 +30,15 @@ fun Journal(core: Core, onOpen: (id: String) -> Unit, onNew: () -> Unit) {
 fun NewReading(core: Core, onStarted: (id: String) -> Unit) {
     val spreads = remember { core.listSpreads() }
     Ledger("Choose a Spread") {
-        if (spreads.isEmpty()) LedgerNote("You have no Spreads yet. Make one under Spreads, and then come back.")
+        if (spreads.isEmpty() && core.unopenedSpreads.isEmpty()) LedgerNote("You have no Spreads yet. Make one under Spreads, and then come back.")
         for (spread in spreads) {
-            if (spread.positions.isEmpty()) {
+            if (spread.canStartReading) {
+                LedgerLine(spread.title, spread.description) { onStarted(core.startReading(spread.id).id) }
+            } else {
                 val reason = "It has no Positions yet."
                 LedgerLine(spread.title, reason, name = "${spread.title}. $reason", enabled = false) { }
-            } else {
-                LedgerLine(spread.title, spread.description) { onStarted(core.startReading(spread.id).id) }
             }
         }
+        for (problem in core.unopenedSpreads) LedgerNote(problem)
     }
 }

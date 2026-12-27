@@ -2,9 +2,12 @@ package tarottwin
 
 import java.awt.Rectangle
 import java.time.LocalDateTime
+import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
@@ -81,6 +84,23 @@ class StartAReadingTest {
         app.settle()
 
         assertTrue(app.shows("Choose a Spread"), "a Reading was started")
+    }
+
+    @Test
+    fun `a Spread that cannot be opened is named where a Spread is chosen`() {
+        val data = createTempDirectory("tarot-twin-e2e-")
+        try {
+            data.resolve("spreads").createDirectories().resolve("damaged.json").writeText("")
+            withRunningApp(data) { app ->
+                app.click("Journal")
+                app.click("New Reading")
+
+                waitUntil("the damaged Spread is named") { app.shows("A saved Spread is damaged or cannot be read. (damaged.json)") }
+                assertFalse(app.shows("You have no Spreads yet"))
+            }
+        } finally {
+            data.toFile().deleteRecursively()
+        }
     }
 
     private fun RunningApp.bothPositions(): List<Rectangle> {

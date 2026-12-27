@@ -61,7 +61,7 @@ The document model and its edits need no screen, so they belong in the Core and 
 
 - **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
 - **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
-- **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name.
+- **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name. So it does for anything else that has a description and cannot be clicked, such as an empty Position of a Reading.
 - **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.

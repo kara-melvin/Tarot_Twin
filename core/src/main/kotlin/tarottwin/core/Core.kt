@@ -122,7 +122,7 @@ class Core(
     /** Starts a Reading from a Spread as it is now, which must have a Position. Every Position of the Reading is empty. */
     fun startReading(spreadId: String): Reading {
         val spread = getSpread(spreadId)
-        require(spread.positions.isNotEmpty()) { "The Spread has no Positions yet" }
+        require(spread.canStartReading) { "The Spread has no Positions yet" }
         return Reading(UUID.randomUUID().toString(), now(), spread.name, spread.positions).also(::keep)
     }
 
