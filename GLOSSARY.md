@@ -21,7 +21,7 @@ _Avoid_: Encyclopedia, deck browser, reference
 ### Lenses
 
 **Lens**:
-One kind of meaning through which a **Card** is read. There are eight, listed below.
+One kind of meaning through which a **Card** is read. There are seven, listed below.
 _Avoid_: Aspect, layer, category, interpretation type
 
 **Core Meaning**:
@@ -45,10 +45,6 @@ The **Lens** giving the planet, sign or element associated with a **Card**.
 
 **Fool's Journey**:
 The **Lens** placing a **Card** as a stage in the story of the Fool travelling through the Major Arcana.
-
-**Reflection Questions**:
-The **Lens** offering questions a **Card** asks the person to consider about their own life.
-_Avoid_: Prompts, journaling questions
 
 ### Shared meanings
 
@@ -79,7 +75,7 @@ One sitting with the cards: a **Spread**, the **Card** and **Orientation** place
 _Avoid_: Session, draw, pull
 
 **Reading Question**:
-What the person is asking the cards in a **Reading**. Optional. Distinct from the **Reflection Questions** a **Card** asks back.
+What the person is asking the cards in a **Reading**. Optional.
 _Avoid_: Intention, query, topic
 
 **Notes**:
