@@ -49,8 +49,3 @@ out of habit, and what a clean goodbye would need.
   the effort it asks.
 - sign/pisces: Pisces brings the longing for something that the cups, however
   many, do not hold.
-
-## Reflection Questions
-
-- What have you outgrown that still looks whole from the outside?
-- What do you hope to find that you cannot find where you are?

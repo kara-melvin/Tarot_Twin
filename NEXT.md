@@ -36,7 +36,7 @@ Steps 4 and 5 can run in either order. Writing card text waits for the research 
 
 ## Content rules for the Interpretations
 
-- Seven Lenses: Core Meaning, Suit & Element, Numerology, Colors, Symbols, Astrology, Fool's Journey. An eighth, Reflection Questions, was dropped on 2026-12-28; #43 removes it from the app.
+- Seven Lenses: Core Meaning, Suit & Element, Numerology, Colors, Symbols, Astrology, Fool's Journey. An eighth, Reflection Questions, was dropped on 2026-12-28 and removed from the app (#43).
 - A Lens that does not apply to a Card is not shown for it (the Fool's Journey covers only the Major Arcana). Research decides edge cases such as whether court cards get a Numerology entry.
 - Correspondences (a number, color, symbol, suit, element, planet or sign) are written once and linked from each Card, which adds a line on how the Correspondence shows up on that card.
 - Core Meaning has three to five keywords and one short paragraph for each Orientation. Every other Lens has one to three sentences per item. The text must be scannable at the table.

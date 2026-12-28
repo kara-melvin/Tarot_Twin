@@ -45,8 +45,3 @@ to ask what small thing would let you trust a little again.
 
 The Tower has just fallen, and the Fool has little left to protect. Under an open
 sky, hope returns without needing proof.
-
-## Reflection Questions
-
-- Where has calm returned without your noticing?
-- What would you pour yourself into if you trusted there was enough?

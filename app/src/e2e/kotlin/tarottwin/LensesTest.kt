@@ -12,15 +12,11 @@ class LensesTest {
     fun `a Card shows every Lens that applies to it, in order, and no other`() = withRunningApp { app ->
         app.openLenses("The Star")
         assertEquals(
-            listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey", "Reflection Questions"),
+            listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey"),
             app.lenses(),
         )
-        // The lower one first, so that the text of the other does not push it out of sight.
-        app.click("Reflection Questions")
         app.click("Fool's Journey")
-        waitUntil("both are expanded") { app.collapsedLenses().size == 4 }
         waitUntil("its place in the Fool's Journey is shown") { app.shows("hope returns without needing proof") }
-        waitUntil("a Reflection Question is shown") { app.shows("What would you pour yourself into if you trusted there was enough?") }
 
         app.openCard("Eight of Cups")
         assertEquals("Suit & Element", app.lenses()[1])
@@ -103,6 +99,6 @@ class LensesTest {
     /** Expands enough Lenses of The Star that its sheet has to scroll. */
     private fun RunningApp.expandLenses() {
         for (lens in listOf("Symbols", "Colors", "Numerology")) click(lens)
-        waitUntil("the Lenses are expanded") { collapsedLenses().size == 3 }
+        waitUntil("the Lenses are expanded") { collapsedLenses().size == 2 }
     }
 }

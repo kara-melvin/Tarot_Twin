@@ -38,8 +38,3 @@ the peace, and what would help you tend your own fire first.
 
 - sign/aries: The older tradition gives this Queen most of Aries. Her confidence
   is the kind that goes first.
-
-## Reflection Questions
-
-- Where do you feel most yourself, and who sees you there?
-- What does your own fire need from you this week?

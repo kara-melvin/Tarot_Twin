@@ -51,7 +51,7 @@ class ContentChecksTest : AuthoredContent() {
         assertCardRefused("\"arcana\" is missing", theStar.replace("arcana: major\n", ""))
         assertCardRefused("\"keywords.upright\" is missing", theStar.replace("[hope, renewal, quiet trust]", "[]"))
         assertCardRefused("\"keywords.reversed\" is missing", theStar.replace(Regex("  reversed: .*\n"), ""))
-        for (section in listOf("Upright", "Reversed", "Fool's Journey", "Reflection Questions")) {
+        for (section in listOf("Upright", "Reversed", "Fool's Journey")) {
             assertCardRefused("\"## $section\" is missing", theStar.without(section))
         }
     }
@@ -108,9 +108,11 @@ class ContentChecksTest : AuthoredContent() {
         assertCardRefused("\"## Colors\" is there twice", theStar.replace("## Symbols", "## Colors"))
         assertCardRefused("\"## Colors\" is empty", theStar.replace(Regex("- color/blue(.|\n)*golden\\."), ""))
         assertCardRefused(
-            "\"## Reflection Questions\" should be a list, each item starting with \"- \"",
-            theStar.replace("- What are you", "What are you"),
+            "\"## Symbols\" should be a list, each item starting with \"- \"",
+            theStar.replace("- symbol/water", "symbol/water"),
         )
+        // Once a Lens, and no longer.
+        assertCardRefused("\"## Reflection Questions\" is not a part of a Card", "$theStar\n\n## Reflection Questions\n\n- Where has calm returned?")
     }
 
     @Test
@@ -160,7 +162,6 @@ class ContentChecksTest : AuthoredContent() {
         val limited = mapOf(
             "color/yellow" to "The great star is golden.",
             "\"## Fool's Journey\"" to "After the Tower falls, the Fool\nrests under an open sky.",
-            "a question under \"## Reflection Questions\"" to "Where has calm returned?",
         )
         for ((part, text) in limited) {
             authorCard("the-card.md", theStar.replace(text, sentences(3)))
@@ -196,7 +197,7 @@ class ContentChecksTest : AuthoredContent() {
             "\"${bullet.trim()}${if (bullet == "-") "" else " "}color/yellow: The great star is golden.\" under \"## Colors\" should start with \"- \"",
             theStar.replace("- color/yellow", "${bullet}color/yellow"),
         )
-        assertCardRefused("\"## Reflection Questions\" has an empty item", theStar.replace("- Where has calm returned?", "- \n- Where now?"))
+        assertCardRefused("\"## Colors\" has an empty item", theStar.replace("- color/yellow", "- \n- color/yellow"))
     }
 
     @Test

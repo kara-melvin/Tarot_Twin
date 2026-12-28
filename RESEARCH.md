@@ -2,7 +2,7 @@
 
 This is step 5 of `NEXT.md`: settle the conventions of each **Lens**, then write the **Interpretations**. Vocabulary follows `GLOSSARY.md`; the file format is in `README.md` under "Edit a Card" and "Edit a Correspondence".
 
-**Status (2026-12-28):** Suit & Element, Numerology, Astrology, Card pictures, Symbols, Colors, Core Meaning and the Fool's Journey are settled. Reflection Questions was dropped, so every note is done. The trial is next, once the Lens is removed from the app (#43).
+**Status (2026-12-28):** Suit & Element, Numerology, Astrology, Card pictures, Symbols, Colors, Core Meaning and the Fool's Journey are settled. Reflection Questions was dropped, so every note is done. The Lens is removed from the app (#43), so the trial is next.
 
 ## Progress
 

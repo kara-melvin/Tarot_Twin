@@ -108,12 +108,6 @@ private fun parseCard(file: AuthoredFile, correspondences: Map<String, Correspon
             Lens.CoreMeaning(orientationMeaning(Orientation.UPRIGHT), orientationMeaning(Orientation.REVERSED))
         LensType.FOOLS_JOURNEY ->
             if (arcana == Arcana.MAJOR) Lens.FoolsJourney(file.paragraph(foolsJourney, MOST_SENTENCES)) else null
-        LensType.REFLECTION_QUESTIONS -> {
-            file.section(type.title)
-            val questions = file.items(type.title)
-            for (question in questions) file.refuseLong(question, "a question under ${heading(type.title)}", MOST_SENTENCES)
-            Lens.ReflectionQuestions(questions)
-        }
         else -> shared.getValue(type).ifEmpty { null }?.let { Lens.OfCorrespondences(type, it) }
     }
 
