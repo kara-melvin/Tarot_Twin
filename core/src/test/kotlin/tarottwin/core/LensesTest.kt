@@ -21,7 +21,7 @@ class LensesTest : AuthoredContent() {
     @Test
     fun `a Major Arcana Card's Lenses are read in order, without a suit it does not have`() {
         assertEquals(
-            listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey", "Reflection Questions"),
+            listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey"),
             lensesOf("the-star").map { it.type.title },
         )
     }
@@ -29,11 +29,11 @@ class LensesTest : AuthoredContent() {
     @Test
     fun `a Minor Arcana Card has no Fool's Journey, nor any Lens it has nothing for`() {
         assertEquals(
-            listOf("Core Meaning", "Suit & Element", "Numerology", "Astrology", "Reflection Questions"),
+            listOf("Core Meaning", "Suit & Element", "Numerology", "Astrology"),
             lensesOf("eight-of-cups").map { it.type.title },
         )
         assertEquals(
-            listOf("Core Meaning", "Suit & Element", "Reflection Questions"),
+            listOf("Core Meaning", "Suit & Element"),
             lensesOf("queen-of-wands").map { it.type.title },
         )
     }
@@ -73,13 +73,10 @@ class LensesTest : AuthoredContent() {
     }
 
     @Test
-    fun `the Fool's Journey and the Reflection Questions are the Card's own`() {
+    fun `the Fool's Journey is the Card's own`() {
         assertEquals(
-            listOf(
-                Lens.FoolsJourney("After the Tower falls, the Fool rests under an open sky."),
-                Lens.ReflectionQuestions(listOf("What are you ready to pour yourself into again?", "Where has calm returned?")),
-            ),
-            lensesOf("the-star").takeLast(2),
+            Lens.FoolsJourney("After the Tower falls, the Fool rests under an open sky."),
+            lensesOf("the-star").last(),
         )
     }
 

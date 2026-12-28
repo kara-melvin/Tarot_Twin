@@ -43,12 +43,6 @@ val theStar = """
 
     After the Tower falls, the Fool
     rests under an open sky.
-
-    ## Reflection Questions
-
-    - What are you ready to pour yourself
-      into again?
-    - Where has calm returned?
 """.trimIndent()
 
 val eightOfCups = """
@@ -81,10 +75,6 @@ val eightOfCups = """
     ## Astrology
 
     - planet/saturn: Saturn asks what is worth the effort.
-
-    ## Reflection Questions
-
-    - What are you walking away from?
 """.trimIndent()
 
 val queenOfWands = """
@@ -108,10 +98,6 @@ val queenOfWands = """
 
     - suit/wands: Her wand is in leaf.
     - element/fire: Hers is the fire of a hearth.
-
-    ## Reflection Questions
-
-    - Who feels your warmth?
 """.trimIndent()
 
 /** Every Correspondence that the Cards above link to, by its id. */

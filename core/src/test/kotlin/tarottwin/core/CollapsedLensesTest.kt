@@ -14,7 +14,6 @@ class CollapsedLensesTest : AuthoredContent() {
         LensType.SYMBOLS,
         LensType.ASTROLOGY,
         LensType.FOOLS_JOURNEY,
-        LensType.REFLECTION_QUESTIONS,
     )
 
     @Test
@@ -39,6 +38,13 @@ class CollapsedLensesTest : AuthoredContent() {
         for (lens in allButCoreMeaning) core.setCollapsed(lens, false)
 
         assertEquals(emptySet(), openCore().collapsedLenses)
+    }
+
+    @Test
+    fun `a file that names a Lens the app no longer has leaves the others as they were`() {
+        data.createDirectories().resolve("collapsed-lenses.txt").writeText("format 1\nCOLORS\nREFLECTION_QUESTIONS\nCORE_MEANING\n")
+
+        assertEquals(setOf(LensType.COLORS, LensType.CORE_MEANING), openCore().collapsedLenses)
     }
 
     @Test

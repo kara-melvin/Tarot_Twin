@@ -104,7 +104,6 @@ private fun LensContent(lens: Lens) = Column(Modifier.padding(bottom = 14.dp), A
         }
         is Lens.OfCorrespondences -> for (link in lens.links) LinkSection(link)
         is Lens.FoolsJourney -> BasicText(lens.text, style = Type.body)
-        is Lens.ReflectionQuestions -> for (question in lens.questions) BasicText(question, style = Type.body)
     }
 }
 

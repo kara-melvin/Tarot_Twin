@@ -103,10 +103,6 @@ One short paragraph.
 ## Fool's Journey
 
 Where the Fool is by now.
-
-## Reflection Questions
-
-- What does this Card ask?
 ```
 
 | Part | Which Cards | Length |
@@ -119,7 +115,6 @@ Where the Fool is by now.
 | `## Numerology` | All with a `number` | 1 to 3 sentences a link |
 | `## Colors`, `## Symbols`, `## Astrology` | Where they apply; leave out the rest | 1 to 3 sentences a link |
 | `## Fool's Journey` | Major Arcana | 1 to 3 sentences |
-| `## Reflection Questions` | All | 1 to 3 sentences a question |
 
 A link is a Correspondence's folder and file name, a colon, and this Card's own line about it. A Major Arcana Card's element, if it has one, goes under `## Astrology`. A Lens that is left out is not shown for that Card.
 
