@@ -75,7 +75,7 @@ The screens reach files only through the Core. The vocabulary is in `GLOSSARY.md
 
 ## Edit a Card
 
-Each Card is a text file in `content/cards/`. The file name is the Card's permanent identifier, so do not rename one after release. The Cards there now are samples.
+Each Card is a text file in `content/cards/`. The file name is the Card's permanent identifier, so do not rename one after release. Only three Cards are written so far; `RESEARCH.md` has the plan for the rest.
 
 ```markdown
 ---
@@ -83,8 +83,8 @@ name: The Star
 arcana: major
 number: 17
 keywords:
-  upright: [hope, renewal, quiet trust]
-  reversed: [doubt, weariness, guarded hope]
+  upright: [openness, generosity, hope]
+  reversed: [guardedness, weariness, faint hope]
 ---
 
 ## Upright

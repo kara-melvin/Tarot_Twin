@@ -2,5 +2,5 @@
 name: Star
 ---
 
-A star is a fixed point to steer by at night. It asks what you look toward when
-the way is unclear.
+A star is a steady point, far off, that you can take your direction from. It
+asks what you look toward when the way is unclear.

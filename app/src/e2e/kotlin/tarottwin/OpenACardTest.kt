@@ -16,10 +16,10 @@ class OpenACardTest {
 
         waitUntil("its name is shown") { app.text("The Star") != null }
         waitUntil("both Orientations are shown") { app.text("Upright") != null && app.text("Reversed") != null }
-        waitUntil("its upright keywords are shown") { app.shows("hope · renewal · quiet trust") }
-        waitUntil("its upright paragraph is shown") { app.shows("This card invites you to notice where calm has returned") }
-        waitUntil("its reversed keywords are shown") { app.shows("doubt · weariness · guarded hope") }
-        waitUntil("its reversed paragraph is shown") { app.shows("look gently at where hope has worn thin") }
+        waitUntil("its upright keywords are shown") { app.shows("openness · generosity · hope") }
+        waitUntil("its upright paragraph is shown") { app.shows("notice where you feel safe enough to be seen as you are") }
+        waitUntil("its reversed keywords are shown") { app.shows("guardedness · weariness · faint hope") }
+        waitUntil("its reversed paragraph is shown") { app.shows("notice what you have been keeping covered") }
     }
 
     @Test

@@ -58,7 +58,7 @@ Kara approved the rest the same day: The World as Saturn alone (part 6), how to 
 | Sagittarius | Archer; changes | Aims far and looks for meaning | What are you aiming at? | Overshooting; preaching |
 | Capricorn | Goat; begins | Climbs, step by step, and takes responsibility | What are you willing to work toward slowly? | All duty; worth measured by height |
 | Aquarius | Water bearer; holds | Steps back and thinks of everyone | What do you have to offer beyond your own circle? | Being right but remote |
-| Pisces | Two fish; changes | Lets edges dissolve; imagines and sympathizes | What do you sense that you cannot prove? | Drifting; escape |
+| Pisces | Two fish; changes | Lets edges dissolve; imagines and sympathizes | What can you imagine beyond what is in front of you? | Drifting; escape |
 
 Fire, water, air and earth are already settled in `suit-and-element.md`. Their Correspondences must also read well on The Fool, The Hanged Man and Judgement, so they must not mention a suit.
 
@@ -294,7 +294,7 @@ This comes from reading the code, not from a trial run.
 To mend in the trial:
 
 - **Queen of Wands:** links to `sign/aries` and must lose its whole Astrology section. `sign/aries` stays, for The Emperor and the Two, Three and Four of Wands.
-- **`sign/pisces`** asks "what you are ready to release", and `element/water` asks "what is ready to be let go". The Eight of Cups shows both. The question in the table above is meant to replace the first.
+- **`sign/pisces`** asks "what you are ready to release", and `element/water` asks "what is ready to be let go". The Eight of Cups shows both. The question in the table above is meant to replace the first. **Changed in the trial, approved by Kara on 2026-12-28:** the table first asked "What do you sense that you cannot prove?", which nearly repeats `symbol/moon` on the Eight of Cups and The Moon.
 - **The Moon and the Sun** will exist as planets and, probably, as symbols (`symbol/moon` is there already). Keep the two texts apart: the symbol starts from what is drawn, the planet from what is at work.
 
 The Star (Aquarius) and the Eight of Cups (Saturn, Pisces) agree with the tables. `planet/saturn`, `sign/aries` and `sign/aquarius` fit part 10 as they are.
