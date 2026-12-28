@@ -2,5 +2,5 @@
 name: Pisces
 ---
 
-Pisces closes the zodiac's year, where edges dissolve. It asks what you are
-ready to release.
+Pisces is the two fish, who let edges dissolve and feel their way by imagination
+and sympathy. It asks what you can imagine beyond what is in front of you.

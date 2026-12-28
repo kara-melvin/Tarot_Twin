@@ -406,7 +406,7 @@ To mend in the trial:
 - **The Star** gains `bird`. **The Eight of Cups** gains `mountain`. **The Queen of Wands** gains `lion` and `desert`.
 - **`symbol/star`** says "at night". The Empress and The Chariot wear their stars under a yellow sky, so drop those words.
 - **`symbol/water`** ("what moves beneath thought", "free to flow") is close to `element/water`. Rewrite it as a place in the scene.
-- `symbol/moon`, `symbol/sunflower` and `symbol/black-cat` fit as they are.
+- `symbol/moon` and `symbol/sunflower` fit as they are. `symbol/black-cat` was rewritten in the trial to follow the table above, because its question about instincts nearly repeats the one planned for `dog`.
 
 ### Decided by Kara
 

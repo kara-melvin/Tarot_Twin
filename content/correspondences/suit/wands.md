@@ -2,5 +2,5 @@
 name: Wands
 ---
 
-Wands are living wood, the suit of drive and making. They ask what you want to
-begin, and what keeps it alive.
+Wands are cut branches, still in leaf. They stand for will and making: what you
+start, work at and care enough to fight for. They ask what you want to begin.

@@ -16,7 +16,7 @@ class LensesTest {
             app.lenses(),
         )
         app.click("Fool's Journey")
-        waitUntil("its place in the Fool's Journey is shown") { app.shows("hope returns without needing proof") }
+        waitUntil("its place in the Fool's Journey is shown") { app.shows("the whole night can come in") }
 
         app.openCard("Eight of Cups")
         assertEquals("Suit & Element", app.lenses()[1])
@@ -29,8 +29,8 @@ class LensesTest {
 
         app.click("Colors")
         waitUntil("its name is shown") { app.text("Blue") != null }
-        assertTrue(app.shows("It asks what lies beneath the surface."), "the Interpretation")
-        assertTrue(app.shows("what is above and what is within mirror each other"), "the Card's own line")
+        assertTrue(app.shows("It asks what you are being true to."), "the Interpretation")
+        assertTrue(app.shows("Whichever way you look in this scene, it stays the same"), "the Card's own line")
     }
 
     @Test
@@ -69,16 +69,18 @@ class LensesTest {
         val folder = createTempDirectory("tarot-twin-e2e-")
         try {
             withRunningApp(folder) { app ->
-                app.openLenses("The Star")
+                // Not scrolled to the last Lens: that can move Core Meaning under the Card's name, out of a click's reach.
+                app.openCard("The Star")
+                app.settle()
                 waitUntil("only Core Meaning is expanded at first") { app.lenses() - app.collapsedLenses() == listOf("Core Meaning") }
-                assertTrue(app.shows("hope · renewal · quiet trust"))
+                assertTrue(app.shows("openness · generosity · hope"))
 
                 app.click("Core Meaning")
-                waitUntil("it is collapsed") { !app.shows("hope · renewal · quiet trust") }
+                waitUntil("it is collapsed") { !app.shows("openness · generosity · hope") }
                 assertTrue("Core Meaning" in app.lenses(), "its name is still there")
 
                 app.click("Core Meaning")
-                waitUntil("it is expanded again") { app.shows("hope · renewal · quiet trust") }
+                waitUntil("it is expanded again") { app.shows("openness · generosity · hope") }
 
                 app.click("Core Meaning")
                 app.click("Numerology")

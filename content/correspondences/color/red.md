@@ -2,4 +2,5 @@
 name: Red
 ---
 
-Red is the color of blood, will and wanting. It asks what moves you to act.
+Red is the color of caring enough to act: love, zeal, courage, and sometimes
+anger. It asks what matters to you enough to move you.

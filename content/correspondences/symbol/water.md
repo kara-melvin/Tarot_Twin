@@ -2,5 +2,5 @@
 name: Water
 ---
 
-Water in a scene stands for what moves beneath thought. It asks what you are
-feeling, and whether it is free to flow.
+Water is where firm ground ends: a depth to look into, draw from or cross. It
+asks what lies under the surface.
