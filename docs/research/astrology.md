@@ -49,7 +49,7 @@ Kara approved the rest the same day: The World as Saturn alone (part 6), how to 
 |---|---|---|---|---|
 | Aries | Ram; begins | Goes first, without waiting to be asked | What would you start if you did not wait for permission? | Impatience; charging at everything |
 | Taurus | Bull; holds | Stays, savors and keeps | What do you want to keep just as it is? | Digging in |
-| Gemini | Twins; changes | Looks at both sides and stays curious | What is the other side of this? | Never settling on either |
+| Gemini | Twins; changes | Looks at both sides and stays curious | What would the other side of this say? | Never settling on either |
 | Cancer | Crab; begins | Shelters what is tender | What are you protecting, and from what? | A shell that will not open |
 | Leo | Lion; holds | Gives itself warmly and wholeheartedly | What would you do with your whole heart? | Pride; needing applause |
 | Virgo | Maiden; changes | Attends to the detail and makes itself useful | What small thing, done well, would help? | Finding fault; never good enough |

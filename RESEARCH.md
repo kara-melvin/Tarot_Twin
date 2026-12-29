@@ -2,7 +2,7 @@
 
 This is step 5 of `NEXT.md`: settle the conventions of each **Lens**, then write the **Interpretations**. Vocabulary follows `GLOSSARY.md`; the file format is in `README.md` under "Edit a Card" and "Edit a Correspondence".
 
-**Status (2026-12-28):** All the notes are settled, and Kara approved the trial: The Star, Eight of Cups and Queen of Wands, with the 21 Correspondences they link to. They set the voice and the length for the rest. Next: draft the remaining Correspondences.
+**Status (2026-12-29):** All 101 Correspondences and the 22 Major Arcana Cards are written and approved. Next: one suit at a time, starting with Wands.
 
 ## Progress
 
@@ -17,8 +17,9 @@ This is step 5 of `NEXT.md`: settle the conventions of each **Lens**, then write
 - [x] `docs/research/fools-journey.md` (approved 2026-12-28)
 - [x] Reflection Questions: dropped by Kara on 2026-12-28, so it has no note. The Core Meaning already turns the Card toward the person
 - [x] Trial: The Star, Eight of Cups and Queen of Wands rewritten and approved (2026-12-28)
-- [ ] Correspondences drafted and approved
-- [ ] Cards drafted and approved: Major Arcana, Wands, Cups, Swords, Pentacles
+- [x] Correspondences drafted and approved (2026-12-29)
+- [x] Major Arcana drafted and approved (2026-12-29)
+- [ ] The suits drafted and approved: Wands, Cups, Swords, Pentacles
 
 ## Open questions for Kara
 

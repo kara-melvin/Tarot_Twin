@@ -91,10 +91,10 @@ class CardsTest : AuthoredContent() {
     }
 
     @Test
-    fun `the sample Cards are compiled into the app`() {
+    fun `the written Cards are compiled into the app`() {
         val core = Core(data, bundledContent())
 
-        assertEquals(listOf("Eight of Cups", "Queen of Wands", "The Star"), core.listCards().map { it.name })
+        assertTrue(core.listCards().map { it.name }.containsAll(listOf("Eight of Cups", "Queen of Wands", "The Star")))
         assertEquals(listOf("openness", "generosity", "hope"), core.getCard("the-star").lenses.filterIsInstance<Lens.CoreMeaning>().single().upright.keywords)
     }
 

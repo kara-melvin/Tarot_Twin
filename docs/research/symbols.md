@@ -62,12 +62,12 @@ Write from these; they are not the finished text. Every question is ours. In the
 
 | Symbol | File name | Stands for | Asks | Where the meaning comes from |
 |---|---|---|---|---|
-| Sun | `sun` | The light the whole scene is seen by; nothing here is hidden | What can you see plainly from here? | Partly Waite: the direct light, against the moon's reflected light (pp. 140, 144) |
+| Sun | `sun` | The light the whole scene is seen by; nothing here is hidden | What is already in plain sight? | Partly Waite: the direct light, against the moon's reflected light (pp. 140, 144) |
 | Moon | `moon` | Borrowed light: enough to go by, not enough to be sure | What do you sense but cannot yet name? | Waite: "only reflected light to guide it" (p. 140) |
 | Star | `star` | A steady point, far off, that you can take your direction from | What do you look toward when the way is unclear? | Ours, and [common today](https://www.autostraddle.com/fools-journey-tarot-is-a-language-of-symbols-here-are-some-starting-points-332369/). Waite calls "hope" a "tawdry" explanation of The Star (p. 136) |
 | Cloud | `cloud` | Something passing between you and a clear view | What would you see if this moved off? | Ours, and [common today](https://www.tarotteachings.com/symbol-meanings-of-tarot-a-c.html) |
 | Hand from a cloud | `hand-from-cloud` | Something held out to you that you have not taken yet | What is being offered, and what would taking it ask of you? | Partly Waite: on the Four of Cups the hand "offers him another cup" (p. 218). On the Aces he only describes it |
-| Lightning | `lightning` | One flash that shows what was already there; it cannot be unseen | What do you know now that you cannot go back to not knowing? | Ours. Waite reads the whole Card, not the lightning (pp. 132–135) |
+| Lightning | `lightning` | One flash that shows what was already there; it cannot be unseen | What have you seen that you cannot unsee? | Ours. Waite reads the whole Card, not the lightning (pp. 132–135) |
 | Rainbow | `rainbow` | Sun and rain at once: a brightness nobody made and nobody can keep | What is good here that you did not have to earn? | Partly Waite: "a sign of the covenant" (p. 15, on another Card) |
 | Snow | `snow` | Cold and stillness: the world gives no warmth of its own here | What keeps you warm when nothing around you does? | Ours |
 
@@ -77,7 +77,7 @@ Write from these; they are not the finished text. Every question is ours. In the
 |---|---|---|---|---|
 | Water | `water` | Where firm ground ends: a depth to look into, draw from or cross | What lies under the surface here? | Partly Waite: "the waters of the soul" (p. 139), "the abyss of water" (p. 143) |
 | Mountain | `mountain` | High ground that takes effort, and changes what you can see | What is worth the climb? | Partly Waite: "God is at the great height of all" (p. 17). See "Mountains" below |
-| Cliff edge | `cliff` | The last of the firm ground: a wide view and a real drop | What can you see from this edge, and what would the next step ask? | Partly Waite: an edge that "has no terror" (p. 152), a "vantage position" (p. 184) |
+| Cliff edge | `cliff` | The last of the firm ground: a wide view and a real drop | What would the next step need from you? | Partly Waite: an edge that "has no terror" (p. 152), a "vantage position" (p. 184) |
 | Desert | `desert` | Open, dry ground, where you have what you bring with you | What do you carry that this place cannot give you? | Ours |
 | Path | `path` | A way that is open, though its end is out of sight | Where does this lead, as far as you can tell? | Waite: "the issue into the unknown" (p. 140); a path to "certain heights" (p. 124) |
 | Field | `field` | Ground that gives back what is put into it, in its own time | What have you put in the ground, and what season is it? | Partly Waite: a ripening field on The Empress, who is "fecundity" (pp. 80, 83) |
@@ -89,7 +89,7 @@ Write from these; they are not the finished text. Every question is ours. In the
 |---|---|---|---|---|
 | Tree | `tree` | Something rooted and living that goes on growing, whatever happens beneath it | What here has roots? | Partly Waite: "living wood, with leaves thereon" (p. 116) |
 | Grapevine | `grapevine` | What has been tended until it ripens, and is there to be enjoyed | What is ready, and will you let yourself enjoy it? | Partly Waite: "plenty in all things" (p. 264) |
-| Rose | `rose` | Life and love opening, thorns included | What is opening, and what does it cost to hold it? | Waite: the rose "signifies life" (p. 120); elsewhere, "a flower of love" ([*Encyclopaedia*](https://archive.org/details/dli.ministry.04761), p. 369) |
+| Rose | `rose` | Life and love opening, thorns included | What is opening, and can you hold it as it is? | Waite: the rose "signifies life" (p. 120); elsewhere, "a flower of love" ([*Encyclopaedia*](https://archive.org/details/dli.ministry.04761), p. 369) |
 | Sunflower | `sunflower` | A flower that turns its face to the light | What do you turn toward without being told? | Traditional: devotion and constancy ([Hanson and Mertehikian](https://daily.jstor.org/plant-of-the-month-sunflower)) |
 | Wreath or garland | `wreath` | Living things woven into a ring: a bond that honors and does not force | What is being honored here, or held together gently? | Partly Waite: the chain of flowers is "the sweet yoke" (p. 103); laurel for a victor (p. 186). Victory in Hulme (p. 150) |
 
@@ -98,7 +98,7 @@ Write from these; they are not the finished text. Every question is ours. In the
 | Symbol | File name | Stands for | Asks | Where the meaning comes from |
 |---|---|---|---|---|
 | Horse | `horse` | The strength that carries you, and how you and it move together | What is carrying you, and who sets the pace? | Waite: its motion "is a key to the character of its rider" (p. 174) |
-| Dog | `dog` | The instinct that stays close to you: loyal, and quick to notice | What has your instinct already noticed? | Partly Waite: "the fears of the natural mind", on The Moon only (p. 140). The loyalty is ours |
+| Dog | `dog` | The instinct that stays close to you: loyal, and quick to notice | What has made it prick up its ears? | Partly Waite: "the fears of the natural mind", on The Moon only (p. 140). The loyalty is ours |
 | Lion | `lion` | Strong feeling: courage, heat and appetite, which answers better to care than to force | What strong feeling is here, and how do you treat it? | Waite: it "signifies the passions" in one aspect (p. 103). Strength and courage in Hulme (p. 172) |
 | Black cat | `black-cat` | A creature that keeps its own counsel and sees in the dark | What is watching quietly in you? | Ours. Waite does not mention it |
 | Snake | `snake` | Knowledge that changes you: a skin once shed does not go back on | What do you know now that has changed you? | Traditional: wisdom and renewal in Hulme (p. 117), but sin in Goldsmith (p. 70). Waite names the snakes without a shared meaning (pp. 92, 108, 222) |
@@ -106,17 +106,17 @@ Write from these; they are not the finished text. Every question is ours. In the
 | Bird | `bird` | Something from higher up that has come near | What has come close, and how lightly can you hold it? | Ours. The dove as the soul or the Holy Ghost is traditional (Goldsmith, p. 74) |
 | Butterfly | `butterfly` | A creature that once had another shape | What have you already grown out of? | Traditional: the soul, by way of the chrysalis (Hulme, p. 104). Waite does not mention it |
 | Sphinx | `sphinx` | A riddle that sits still while everything else moves | What question here is worth more than a quick answer? | Waite: "the equilibrium therein" (p. 108), and the question the charioteer has answered (p. 96) |
-| Four winged creatures | `four-creatures` | Four watchers at the corners, steady while the middle turns | What stays the same around you while this changes? | Partly Waite: "the Divine Watchers" (p. 30); the fixed intention behind the turning wheel (pp. 108–111) |
+| Four creatures | `four-creatures` | Four watchers at the corners, steady while the middle turns | What stays the same around you while this changes? | Partly Waite: "the Divine Watchers" (p. 30); the fixed intention behind the turning wheel (pp. 108–111) |
 | Angel | `angel` | A help or a call from beyond your everyday self | What is larger than you here, and what does it ask? | Partly Waite: an influence poured down (p. 92), a summons "answered from within" (p. 148) |
-| Child | `child` | What is still open in you, and does not pretend | Where can you be simple about this? | Waite: "simplicity and innocence" (p. 144); memory and childhood on the Six of Cups (p. 214) |
+| Child | `child` | What is still open in you, and does not pretend | How would you meet this if you had nothing to prove? | Waite: "simplicity and innocence" (p. 144); memory and childhood on the Six of Cups (p. 214) |
 
 #### Signs and objects
 
 | Symbol | File name | Stands for | Asks | Where the meaning comes from |
 |---|---|---|---|---|
 | Infinity sign | `infinity` | A loop with no end: what goes out comes round again | What keeps coming back to you, and do you want it to? | Waite: "the sign of life, like an endless cord" (p. 72), and the same cord on the Two of Pentacles (p. 278) |
-| Heart | `heart` | What you love, and so where you can be hurt | What matters enough here to hurt? | Traditional: love (Goldsmith, p. 75). The hurt is ours. Waite finds the Three of Swords "too simple and obvious" to explain (p. 248) |
-| Crown | `crown` | Something won or granted, which can also be lost | What have you won, and what would be left without it? | Traditional: victory, reward and sovereignty (Goldsmith, pp. 71–72). The loss is ours |
+| Heart | `heart` | What you love, and so where you can be hurt | What have you let yourself love? | Traditional: love (Goldsmith, p. 75). The hurt is ours. Waite finds the Three of Swords "too simple and obvious" to explain (p. 248) |
+| Crown | `crown` | Something won or granted, which can also be lost | What have you won, and who would you be without it? | Traditional: victory, reward and sovereignty (Goldsmith, pp. 71–72). The loss is ours |
 | Globe | `globe` | The world made small enough to hold | How much of this is really in your hands? | Partly Waite: "the globe of this world" (p. 80); a lord looking over what he rules, and sad (p. 194) |
 | Pillar | `pillar` | The posts of a doorway: they mark where one space ends and another begins | What are you standing at the entrance of? | Waite: the pillars of two Cards "open into" different worlds (p. 115) |
 | Scroll | `scroll` | What is written down, but only partly shown | What are you being told, and what is being held back? | Waite: "some things are implied and some spoken" (p. 76) |
@@ -420,6 +420,8 @@ All on 2026-12-28.
 | Do suit objects on other Cards get entries, such as a sword for Justice? | No. The same object would have two meanings, one as a suit and one as a symbol |
 | Does the black cat stay? | Yes |
 | Does `water` belong on the Three of Wands and the Two of Swords? | Yes. The man on the Three looks out over the sea. On the Two the sea is behind the woman, but it fills much of the picture and is close by |
+
+**Changed on 2026-12-29, with Kara's approval,** when the Correspondences were drafted. The questions of `sun`, `cliff`, `dog`, `child`, `heart`, `crown` and `rose` nearly repeated another question on the same Card, and `lightning` was close to `snake`. The table above has the new ones. "Four winged creatures" became "Four creatures", because on The World only their heads show.
 
 ## Differs from Kara's book
 

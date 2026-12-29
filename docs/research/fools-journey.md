@@ -74,6 +74,8 @@ The lines are ours. "Joint" rates the step *into* this Card.
 
 ### The hard joints
 
+All 22 texts were written from these lines and approved by Kara on 2026-12-29, the three weak joints included.
+
 - **Lovers, Chariot, Strength.** The Lovers gives a direction, The Chariot follows it, and Strength shows what following it did not settle. Waite helps with the second step: the Chariot's conquests are "manifest or external and not within himself" (p. 96).
 - **Wheel, Justice, Hanged Man.** The best run in this order. The Wheel shows what is not the Fool's doing, Justice what is, and the Hanged Man what cannot be mended by doing more.
 - **Hanged Man, Death, Temperance.** Seeing that it is over, its being over, and making something of the rest. Waite's Hanged Man looks ahead to "the sacred Mystery of Death" (p. 119), though he says that the next Card means death in a plainer sense (p. 120).
@@ -217,5 +219,4 @@ Where it differs, the book wins.
 - **Not read either:** Pollack, Nichols, Banzhaf, Campbell's essay, Christian, Lévi, Etteilla, and Decker and Dummett. What is said of them comes from the pages linked. Mathers's booklet (1888) is known here only through Waite. Banzhaf's date comes from one [unsigned page](https://seba.health/library/myth-and-religion/banzhaf-tarot-journey-hero).
 - **Modern pages** were mostly read through a fetch tool that summarizes them. Greer's page was read directly.
 - **The date of Papus's book** (1889) is from Wikipedia. Only the 1910 English edition was read, as machine-read text.
-- **The three weak joints.** Try The Devil, The Moon and Judgement first when drafting. If they do not hold, change the stage lines before writing the rest.
 - **The joint ratings are one reader's judgment.** Nobody else has read the 22 lines in a row.
