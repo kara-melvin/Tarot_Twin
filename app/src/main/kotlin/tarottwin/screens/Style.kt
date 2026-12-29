@@ -16,10 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.ResourceFont
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import tarottwin.core.Format
+import tarottwin.core.Ink
+import tarottwin.core.LetterSize
 
 // The visual style's values (issue #18). The screens name colors, shadows, grains and type by their role
 // and never hold such a value of their own, so a theme only has to replace what is in this file.
@@ -47,6 +51,17 @@ object Colors {
     val ink = Color(0xFF2A2019)
     val inkSecondary = Color(0xFF6B5A42)
     val inkKeywords = Color(0xFF6B3F12)
+    /** What the person can write in. The contrast of each is at least 6 to 1 on paper, and 4.5 to 1 where it is chosen. */
+    fun of(ink: Ink) = when (ink) {
+        Ink.BLACK_BROWN -> this.ink
+        Ink.OXBLOOD -> Color(0xFF7E1A22)
+        Ink.FOREST_GREEN -> Color(0xFF22562D)
+        Ink.NAVY -> Color(0xFF1D3B7A)
+        Ink.PLUM -> Color(0xFF6A2566)
+        Ink.RUST -> Color(0xFF82360B)
+        Ink.TEAL -> Color(0xFF0A565D)
+        Ink.PENCIL_GREY -> Color(0xFF4F4E4D)
+    }
 
     val card = Color(0xFFEFE6D2)
     val cardPicture = Color(0xFFD6C9A9)
@@ -113,15 +128,29 @@ object Type {
     val questionHint = questionOnSky.copy(color = Colors.onSkySecondary)
     val button = literata(17)
     val boldButton = button.copy(fontWeight = FontWeight.Bold)
+    val italicButton = button.copy(fontStyle = FontStyle.Italic)
+    val underlineButton = button.copy(textDecoration = TextDecoration.Underline)
+    /** The letters on the buttons for sizes, which are smaller than what they stand for. */
+    val sizeButtons = mapOf(LetterSize.SMALL to 11, LetterSize.NORMAL to 14, LetterSize.LARGE to 18, LetterSize.VERY_LARGE to 23)
+        .mapValues { (_, size) -> literata(size, lineHeight = 1.0) }
     val paperButton = literata(15)
     val paperButtonDisabled = paperButton.copy(color = Colors.inkSecondary)
     val hintOnSky = literata(15).copy(color = Colors.onSkySecondary)
     val fieldName = bodySecondary.smallCapitals()
     val writing = literata(18).onRules()
     val writingLarge = literata(24).onRules()
-    /** What is different about a heading, and about bold, in the person's writing. */
+    /** What is different about a heading in the person's writing. */
     val writingHeading = literata(24).copy(fontWeight = FontWeight.SemiBold).toSpanStyle()
-    val writingBold = SpanStyle(fontWeight = FontWeight.Bold)
+    private val writingSizes = mapOf(LetterSize.SMALL to 14, LetterSize.LARGE to 22, LetterSize.VERY_LARGE to 28)
+        .mapValues { (_, size) -> literata(size).run { SpanStyle(fontSize = fontSize, fontFamily = fontFamily) } }
+
+    /** What is different about letters in this [format] from the rest of their line. */
+    fun writing(format: Format) = (writingSizes[format.size] ?: SpanStyle()).copy(
+        color = if (format.ink == Format().ink) Color.Unspecified else Colors.of(format.ink),
+        fontWeight = if (format.bold) FontWeight.Bold else null,
+        fontStyle = if (format.italic) FontStyle.Italic else null,
+        textDecoration = if (format.underline) TextDecoration.Underline else null,
+    )
     val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
     val positionNumber = literata(20).copy(color = Colors.onSkySecondary)
     val positionName = literata(13, lineHeight = 1.35).copy(color = Colors.onSky, textAlign = TextAlign.Center)
@@ -147,6 +176,8 @@ private fun literata(size: Int, lineHeight: Double = 1.6): TextStyle {
             font("Literata", FontWeight.SemiBold, FontStyle.Normal),
             font("Literata", FontWeight.Bold, FontStyle.Normal),
             font("Literata-Italic", FontWeight.Normal, FontStyle.Italic),
+            font("Literata-Italic", FontWeight.SemiBold, FontStyle.Italic),
+            font("Literata-Italic", FontWeight.Bold, FontStyle.Italic),
         ),
     ).withLineHeight(size * lineHeight)
 }

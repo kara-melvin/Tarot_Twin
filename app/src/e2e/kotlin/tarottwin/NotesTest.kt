@@ -1,5 +1,6 @@
 package tarottwin
 
+import java.awt.Color
 import java.awt.Rectangle
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
@@ -12,8 +13,10 @@ import java.awt.event.KeyEvent.VK_C
 import java.awt.event.KeyEvent.VK_DOWN
 import java.awt.event.KeyEvent.VK_END
 import java.awt.event.KeyEvent.VK_HOME
+import java.awt.event.KeyEvent.VK_I
 import java.awt.event.KeyEvent.VK_LEFT
 import java.awt.event.KeyEvent.VK_RIGHT
+import java.awt.event.KeyEvent.VK_U
 import java.awt.event.KeyEvent.VK_V
 import java.awt.event.KeyEvent.VK_X
 import java.awt.event.KeyEvent.VK_Y
@@ -117,6 +120,71 @@ class NotesTest {
     }
 
     @Test
+    fun `italic, underline, inks and sizes are there when the app is opened again`() {
+        val data = createTempDirectory("tarot-twin-e2e-")
+        try {
+            RunningApp(data, saveDelay = 1.hours).use { app ->
+                app.startReading("Stay")
+                app.openNotes()
+                app.control(VK_I)
+                app.waitForFormat("Italic")
+                app.type("hope")
+                app.control(VK_I)
+                app.control(VK_U)
+                app.waitForFormat("Underline")
+                app.type("less")
+                app.click("Underline")
+                app.waitForFormat()
+                assertFalse(app.showsBlueInNotes())
+                app.click("Navy ink")
+                app.click("Very large letters")
+                app.waitForFormat("Navy ink", "Very large letters")
+                app.type("sea")
+                waitUntil("it is written") { app.writtenNotes() == "hopelesssea" }
+                waitUntil("it is written in navy") { app.showsBlueInNotes() }
+            }
+
+            RunningApp(data).use { app ->
+                app.click("Journal")
+                app.click(eventually("the Reading is listed") { app.buttons().find { it.startsWith("Two Paths, ") } })
+                waitUntil("the Notes are there") { app.writtenNotes() == "hopelesssea" }
+                app.openNotes()
+                app.control(VK_HOME)
+                app.waitForFormat("Italic")
+                repeat("hopel".length) { app.press(VK_RIGHT) }
+                app.waitForFormat("Underline")
+                app.control(VK_END)
+                app.waitForFormat("Navy ink", "Very large letters")
+                assertTrue(app.showsBlueInNotes())
+            }
+        } finally {
+            data.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `undo, copy and paste keep inks and sizes, italic and underline`() = withRunningApp { app ->
+        val format = arrayOf("Italic", "Underline", "Rust ink", "Small letters")
+        app.startReading("Stay")
+        app.openNotes()
+        app.type("hope")
+        app.control(VK_A)
+        format.forEach(app::click)
+        app.waitForFormat(*format)
+
+        app.control(VK_X)
+        waitUntil("it is cut") { app.writtenNotes() == "" }
+        app.control(VK_Z)
+        waitUntil("it is back") { app.writtenNotes() == "hope" }
+        app.waitForFormat(*format)
+        app.control(VK_X)
+        waitUntil("it is cut again") { app.writtenNotes() == "" }
+        app.control(VK_V)
+        waitUntil("it is pasted") { app.writtenNotes() == "hope" }
+        app.waitForFormat(*format)
+    }
+
+    @Test
     fun `undo, copy and paste keep the formatting, and other programs receive plain text`() = withRunningApp { app ->
         app.startReading("Stay")
         app.openNotes()
@@ -196,9 +264,18 @@ class NotesTest {
 
     private fun RunningApp.writtenNotes() = written("Notes")
 
-    /** Waits until these buttons, and no others, show what is chosen or typed next. */
-    private fun RunningApp.waitForFormat(vararg on: String) =
-        waitUntil("the format is ${on.toList()}") { listOf("Bold", "Heading", "Bullets").filter(::isSelected).toSet() == on.toSet() }
+    /** Waits until these buttons, and no others, show what is chosen or typed next. The ordinary ink and size count only for being off. */
+    private fun RunningApp.waitForFormat(vararg on: String) {
+        val inks = listOf("Oxblood", "Forest green", "Navy", "Plum", "Rust", "Teal", "Pencil grey").map { "$it ink" }
+        val sizes = listOf("Small", "Large", "Very large").map { "$it letters" }
+        waitUntil("the format is ${on.toList()}") {
+            (listOf("Bold", "Italic", "Underline", "Heading", "Bullets") + inks + sizes).filter(::isSelected).toSet() == on.toSet() &&
+                isSelected("Black-brown ink") == on.none { it in inks } && isSelected("Normal letters") == on.none { it in sizes }
+        }
+    }
+
+    /** The paper and everything else on it are brown. */
+    private fun RunningApp.showsBlueInNotes() = picture(field("Notes")!!).any { pixel -> Color(pixel).run { blue > red + 40 } }
 
     private fun RunningApp.chooseInMenu(item: String) {
         rightClickOn(field("Notes")!!)
