@@ -90,6 +90,7 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValue
 
 /**
  * The day of a Reading, its Spread's name and the Reading Question, and under them its layout, which is made to fit in [visibleHeight] if it can.
+ * A Reading Question of more than one line moves the layout down and does not make it smaller, so that the Cards keep their size while it is written.
  * Clicking an empty Position opens the card picker over it, and clicking a Card opens its sheet, which has a way to the picker.
  * The sheet stays within the [width] of all this; the picker may reach a little beside it. Every change goes straight to the Core, which saves it.
  */

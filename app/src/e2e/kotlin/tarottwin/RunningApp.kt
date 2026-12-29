@@ -81,9 +81,13 @@ class RunningApp(
 
     /** Clicks a field, and types in it. */
     fun write(field: String, words: String) {
+        startWritingIn(field)
+        type(words)
+    }
+
+    fun startWritingIn(field: String) {
         clickOnceStill("field \"$field\"") { field(field) }
         waitUntil("the person can type in the field \"$field\"") { isTypingIn(field) }
-        type(words)
     }
 
     private fun clickOnceStill(what: String, find: () -> Rectangle?) {
@@ -115,9 +119,7 @@ class RunningApp(
             waitUntil("the Position's name can be typed at once") { isTypingIn("Name of Position ${index + 1}") }
             type(name)
             if (meaning.isNotEmpty()) {
-                clickOn(field("Meaning")!!)
-                waitUntil("its meaning can be typed") { isTypingIn("Meaning") }
-                type(meaning)
+                write("Meaning", meaning)
             }
         }
         click("Journal")
@@ -220,11 +222,9 @@ class RunningApp(
 
     fun isTypingIn(field: String) = thing(AccessibleRole.TEXT, field)?.focused == true
 
-    /** What is written in a field. */
-    fun written(field: String): String? = thing(AccessibleRole.TEXT, field)?.written
-
-    /** The same, without the invisible characters that begin headings and bullets. */
-    fun writing(field: String): String? = written(field)?.filter { it == '\n' || Character.getType(it) != Character.FORMAT.toInt() }
+    /** What is written in a field, without the invisible characters that begin headings and bullets. */
+    fun written(field: String): String? =
+        thing(AccessibleRole.TEXT, field)?.written?.filter { it == '\n' || Character.getType(it) != Character.FORMAT.toInt() }
 
     /** Makes the window another size. Without a window manager, it then loses the keyboard, so what had it is given it back. */
     fun resize(width: Int, height: Int) {

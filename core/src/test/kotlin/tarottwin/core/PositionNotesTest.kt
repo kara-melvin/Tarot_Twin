@@ -16,7 +16,7 @@ class PositionNotesTest : AuthoredContent() {
     @Test
     fun `each Position has a note of its own, and none at first`() {
         val core = openCore()
-        val reading = core.reading()
+        val reading = core.reading(positions = 2)
         assertEquals(emptyMap(), core.getReading(reading).positionNotes)
 
         core.writePositionNote(reading, 2, note)
@@ -30,10 +30,14 @@ class PositionNotesTest : AuthoredContent() {
     @Test
     fun `a note of which nothing is left is gone`() {
         val core = openCore()
-        val reading = core.reading()
-        core.writePositionNote(reading, 1, note)
+        val reading = core.reading(positions = 2)
+        // An empty bullet and an empty line are nothing either.
+        val nothing = listOf(FormattedText(), FormattedText(listOf(Paragraph(ParagraphKind.BULLET), Paragraph(ParagraphKind.BODY))))
 
-        assertEquals(emptyMap(), core.writePositionNote(reading, 1, FormattedText()).positionNotes)
+        for (left in nothing) {
+            core.writePositionNote(reading, 1, note)
+            assertEquals(emptyMap(), core.writePositionNote(reading, 1, left).positionNotes)
+        }
     }
 
     @Test
@@ -41,7 +45,7 @@ class PositionNotesTest : AuthoredContent() {
         authorCard("the-star.md", theStar)
         authorCard("eight-of-cups.md", eightOfCups)
         val core = openCore()
-        val reading = core.reading()
+        val reading = core.reading(positions = 2)
         core.writePositionNote(reading, 1, note)
 
         assertEquals(mapOf(1 to note), core.placeCard(reading, 1, "the-star").positionNotes)
@@ -52,7 +56,7 @@ class PositionNotesTest : AuthoredContent() {
     @Test
     fun `a note on a Position that does not exist is refused`() {
         val core = openCore()
-        val reading = core.reading()
+        val reading = core.reading(positions = 2)
 
         for (number in listOf(0, 3)) {
             val failure = assertFailsWith<IllegalArgumentException> { core.writePositionNote(reading, number, note) }
@@ -64,17 +68,10 @@ class PositionNotesTest : AuthoredContent() {
     @Test
     fun `notes are saved by themselves shortly after they are written, with their formatting`() {
         val core = openCore()
-        val reading = core.reading()
+        val reading = core.reading(positions = 2)
 
         core.writePositionNote(reading, 2, note)
 
         waitUntil("the note is saved") { openCore().listReadings().any { it.positionNotes == mapOf(2 to note) } }
-    }
-
-    /** Starts a Reading with two Positions, and returns its id. */
-    private fun Core.reading(): String {
-        val spread = createSpread().id
-        repeat(2) { addPosition(spread) }
-        return startReading(spread).id
     }
 }

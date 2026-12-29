@@ -192,12 +192,9 @@ class NotesTest {
         waitUntil("the lines are one") { app.writtenNotes() == "onestwo" }
     }
 
-    private fun RunningApp.openNotes() {
-        clickOn(field("Notes")!!)
-        waitUntil("the Notes can be written in") { isTypingIn("Notes") }
-    }
+    private fun RunningApp.openNotes() = startWritingIn("Notes")
 
-    private fun RunningApp.writtenNotes() = writing("Notes")
+    private fun RunningApp.writtenNotes() = written("Notes")
 
     /** Waits until these buttons, and no others, show what is chosen or typed next. */
     private fun RunningApp.waitForFormat(vararg on: String) =

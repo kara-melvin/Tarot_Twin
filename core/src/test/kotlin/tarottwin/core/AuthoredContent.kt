@@ -49,6 +49,13 @@ abstract class AuthoredContent {
         saveDelay: Duration = 500.milliseconds, release: Boolean = false, now: () -> LocalDateTime = LocalDateTime::now,
     ) = Core(data, readContent(content, release), saveDelay, now)
 
+    /** Starts a Reading with this many Positions, and returns its id. */
+    protected fun Core.reading(positions: Int = 1): String {
+        val spread = createSpread().id
+        repeat(positions) { addPosition(spread) }
+        return startReading(spread).id
+    }
+
     protected fun assertRefused(message: String, release: Boolean = false) =
         assertEquals(message, assertFailsWith<IllegalArgumentException>(message) { readContent(content, release) }.message)
 

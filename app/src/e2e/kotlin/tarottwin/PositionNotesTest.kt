@@ -33,27 +33,27 @@ class PositionNotesTest {
                 app.type("light\n")
                 app.click("Bullets, $NOTE")
                 app.type("calm")
-                waitUntil("the note is written") { app.writing(NOTE) == "First light\ncalm" }
+                waitUntil("the note is written") { app.written(NOTE) == "First light\ncalm" }
 
                 app.click("Close")
                 waitUntil("the sheet is gone") { app.sheet("The Star") == null }
                 app.click("Position 2, Go. Eight of Cups, upright")
-                waitUntil("the other Position has no note yet") { app.writing(NOTE) == "" }
+                waitUntil("the other Position has no note yet") { app.written(NOTE) == "" }
                 app.write(NOTE, "Later")
-                assertEquals("", app.writing("Notes"))
+                assertEquals("", app.written("Notes"))
             }
 
             RunningApp(data).use { app ->
                 app.click("Journal")
                 app.click(eventually("the Reading is listed") { app.buttons().find { it.startsWith("Two Paths, ") } })
-                waitUntil("the Reading Question is there") { app.writing(QUESTION) == "What now" }
+                waitUntil("the Reading Question is there") { app.written(QUESTION) == "What now" }
                 app.click("Position 2, Go. Eight of Cups, upright")
-                waitUntil("the second note is there") { app.writing(NOTE) == "Later" }
+                waitUntil("the second note is there") { app.written(NOTE) == "Later" }
                 app.click("Close")
                 waitUntil("the sheet is gone") { app.sheet("Eight of Cups") == null }
                 app.click("Position 1, Stay. The Star, upright")
-                waitUntil("the first note is there") { app.writing(NOTE) == "First light\ncalm" }
-                app.write(NOTE, "")
+                waitUntil("the first note is there") { app.written(NOTE) == "First light\ncalm" }
+                app.startWritingIn(NOTE)
                 app.control(VK_END)
                 waitUntil("the bullet is still one") { app.isSelected("Bullets, $NOTE") }
             }
@@ -76,16 +76,20 @@ class PositionNotesTest {
         waitUntil("the picker is closed") { app.field(FIND) == null }
 
         app.click("Position 1, Stay")
-        waitUntil("the note is shown, and a Card's name can be typed at once") { app.writing(NOTE) == "Empty for now" && app.isTypingIn(FIND) }
+        waitUntil("a Card's name can be typed at once") { app.isTypingIn(FIND) }
+        assertNull(app.field(NOTE), "the note is in the way of the Cards")
+        app.click("Open the note")
+        waitUntil("the note is shown") { app.written(NOTE) == "Empty for now" }
         app.click("The Star")
         app.click("Position 1, Stay. The Star, upright")
-        waitUntil("the note is on the Card's sheet") { app.sheet("The Star") != null && app.writing(NOTE) == "Empty for now" }
+        waitUntil("the note is on the Card's sheet") { app.sheet("The Star") != null && app.written(NOTE) == "Empty for now" }
 
         app.click("Change Card")
         waitUntil("the picker opens") { app.isTypingIn(FIND) }
         app.click("Clear Position")
         app.click("Position 1, Stay")
-        waitUntil("the note outlives the Card") { app.writing(NOTE) == "Empty for now" }
+        app.click("Open the note")
+        waitUntil("the note outlives the Card") { app.written(NOTE) == "Empty for now" }
     }
 
     @Test
@@ -97,9 +101,8 @@ class PositionNotesTest {
         app.write(NOTE, (1..14).joinToString("\n") { "line $it" })
 
         val sheet = assertNotNull(app.sheet("The Star"))
-        app.settle()
-        val note = app.field(NOTE)!!
-        assertTrue(note.height >= 14 * 30, "the note does not grow")
-        assertTrue(note.maxY <= sheet.maxY, "the last line is out of sight")
+        waitUntil("the note has grown, and its last line is in sight") {
+            app.field(NOTE)?.let { it.height >= 14 * 30 && it.maxY <= sheet.maxY } == true
+        }
     }
 }

@@ -66,7 +66,8 @@ class CardChoices(
  * The paper sheet on which the person finds the Card they pulled for a [position], and says which way up it was.
  * [placed] are the Cards in the Reading so far, by the numbers of their Positions. Like a [PositionSlip], it lies over
  * one half of its Position, and stays open until the × is clicked, a choice is made or another Position is opened.
- * The person can write a note on an empty Position here. With a Card in it, the note is on the Card's sheet.
+ * The person can write a note on an empty Position here, which a button opens, so that it takes no room from the Cards until then.
+ * With a Card in the Position, the note is on the Card's sheet.
  */
 @Composable
 fun CardPicker(
@@ -80,8 +81,7 @@ fun CardPicker(
     val nameField = remember { FocusRequester() }
     LaunchedEffect(Unit) { nameField.requestFocus() }
     val hadNote = remember { position.number in core.getReading(readingId).positionNotes }
-    // Whether the person asked for a place to write one.
-    var writesNote by remember { mutableStateOf(false) }
+    var noteOpen by remember { mutableStateOf(false) }
     val noteField = remember { FocusRequester() }
 
     // Always as high, so that it stays still while the person types.
@@ -104,13 +104,13 @@ fun CardPicker(
                     Spacer(Modifier.weight(1f))
                     if (here != null) {
                         PaperButton("Clear Position") { choices.onCleared() }
-                    } else if (!hadNote && !writesNote) {
-                        PaperButton("Write a note") { writesNote = true }
+                    } else if (!noteOpen) {
+                        PaperButton(if (hadNote) "Open the note" else "Write a note") { noteOpen = true }
                     }
                 }
-                if (here == null && (hadNote || writesNote)) {
+                if (here == null && noteOpen) {
                     PositionNote(core, readingId, position.number, Modifier.padding(bottom = 14.dp), Modifier.focusRequester(noteField), mostLines = 4)
-                    LaunchedEffect(Unit) { if (writesNote) noteField.requestFocus() }
+                    LaunchedEffect(Unit) { noteField.requestFocus() }
                 }
                 PaperRule()
             }

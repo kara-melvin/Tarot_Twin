@@ -95,10 +95,4 @@ class NotesTest : AuthoredContent() {
             assertEquals(text, file.readText())
         }
     }
-
-    private fun Core.reading(): String {
-        val spread = createSpread().id
-        addPosition(spread)
-        return startReading(spread).id
-    }
 }

@@ -27,10 +27,4 @@ class ReadingQuestionTest : AuthoredContent() {
 
         waitUntil("the Reading Question is saved") { openCore().listReadings().any { it.question == question } }
     }
-
-    private fun Core.reading(): String {
-        val spread = createSpread().id
-        addPosition(spread)
-        return startReading(spread).id
-    }
 }
