@@ -11,8 +11,8 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
-/** Format 1 had no Cards. */
-private const val FORMAT = 2
+/** Format 1 had no Cards, and format 2 no Notes. */
+private const val FORMAT = 3
 
 /** The saved Readings: one document each. The Cards in them are among [cardIds]. */
 internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) {
@@ -20,8 +20,9 @@ internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) 
 
     fun read(): SavedDocuments<Reading> = documents.read { id, document ->
         val cards = if (document.format() < 2) emptyMap() else document.cards()
+        val notes = if (document.format() < 3) FormattedText() else document.notes()
         cards.values.find { it.cardId !in cardIds }?.let { throw IllegalArgumentException("There is no Card \"${it.cardId}\"") }
-        Reading(id, document.time("started"), document.text("spread"), document.positions(), cards)
+        Reading(id, document.time("started"), document.text("spread"), document.positions(), cards, notes)
     }
 
     fun write(reading: Reading) = documents.write(reading.id) {
@@ -29,6 +30,7 @@ internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) 
         put("spread", reading.spreadName)
         putPositions(reading.positions)
         putCards(reading.cards)
+        put("notes", reading.notes.toJson())
     }
 }
 
@@ -38,6 +40,8 @@ private fun JsonObject.cards(): Map<Int, PlacedCard> {
     require(placed.size == cards.size) { "Two of its Cards are in one Position" }
     return placed
 }
+
+private fun JsonObject.notes() = requireNotNull(this["notes"]) { "It has no notes" }.formattedText()
 
 private fun JsonObject.orientation(): Orientation {
     val saved = text("orientation")

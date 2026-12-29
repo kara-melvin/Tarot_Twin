@@ -1,0 +1,80 @@
+package tarottwin.core
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+/** What the person wrote, with the formatting the app supports and no other. It has no [paragraphs] if nothing is written. */
+data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
+    /** What is left of it where formatting is unknown: a line for each paragraph, and a dot before each bullet. */
+    val plain: String
+        get() = paragraphs.joinToString("\n") { paragraph ->
+            paragraph.runs.joinToString("", if (paragraph.kind == ParagraphKind.BULLET) PLAIN_BULLET else "") { it.text }
+        }
+
+    /** All of it as one text, for [decode]. */
+    fun encode(): String = toJson().toString()
+
+    companion object {
+        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. */
+        fun decode(text: String): FormattedText = Json.parseToJsonElement(text).formattedText()
+    }
+}
+
+data class Paragraph(val kind: ParagraphKind, val runs: List<Run> = emptyList())
+
+enum class ParagraphKind { BODY, HEADING, BULLET }
+
+/** A part of a paragraph that has the same [format] throughout. */
+data class Run(val text: String, val format: Format = Format()) {
+    init {
+        require(text.none { it == '\n' || it.isMarker() }) { "Its text has a line break or a marker in it" }
+    }
+}
+
+/** How letters are written. */
+data class Format(val bold: Boolean = false)
+
+internal const val PLAIN_BULLET = "• "
+
+/** A change to what is saved here is a new format of Readings. */
+internal fun FormattedText.toJson(): JsonArray = buildJsonArray {
+    for (paragraph in paragraphs) add(
+        buildJsonObject {
+            put("kind", paragraph.kind.saved)
+            putJsonArray("runs") {
+                for (run in paragraph.runs) add(
+                    buildJsonObject {
+                        put("text", run.text)
+                        if (run.format.bold) put("bold", true)
+                    },
+                )
+            }
+        },
+    )
+}
+
+internal fun JsonElement.formattedText() = FormattedText(jsonArray.map { it.jsonObject.paragraph() })
+
+private fun JsonObject.paragraph(): Paragraph {
+    val saved = text("kind")
+    val kind = requireNotNull(ParagraphKind.entries.find { it.saved == saved }) { "There is no kind of paragraph \"$saved\"" }
+    val runs = requireNotNull(this["runs"]) { "It has no runs" }.jsonArray.map { it.jsonObject }
+    return Paragraph(kind, runs.map { Run(it.text("text"), Format(bold = it.isTrue("bold"))) })
+}
+
+private fun JsonObject.isTrue(part: String): Boolean {
+    val saved = this[part] ?: return false
+    return requireNotNull((saved as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull) { "Its $part is neither true nor false" }
+}
+
+private val ParagraphKind.saved get() = name.lowercase()

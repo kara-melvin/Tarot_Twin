@@ -151,6 +151,9 @@ class Core(
     /** Takes the Card, if there is one, out of a Position of a Reading, and returns the Reading as it now is. */
     fun clearPosition(id: String, number: Int): Reading = changeCards(id, number) { it - number }
 
+    /** Replaces the Notes of a Reading, and returns the Reading as it now is. */
+    fun writeNotes(id: String, notes: FormattedText): Reading = getReading(id).copy(notes = notes).also(::keep)
+
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
 

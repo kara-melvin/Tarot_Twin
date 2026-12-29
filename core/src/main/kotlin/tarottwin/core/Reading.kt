@@ -6,7 +6,7 @@ import java.time.LocalDateTime
  * One sitting with the cards. Its [id] is permanent. [spreadName] and [positions] are its own copy of what the
  * Spread was when the Reading was started, so nothing that happens to the Spread afterwards changes them.
  * [started] is by the clock on the person's wall. [cards] are the Cards placed so far, by the numbers of their Positions.
- * A Card is in it at most once.
+ * A Card is in it at most once. [notes] are the person's own writing about the whole of it.
  */
 data class Reading(
     val id: String,
@@ -14,6 +14,7 @@ data class Reading(
     val spreadName: String,
     val positions: List<Position>,
     val cards: Map<Int, PlacedCard> = emptyMap(),
+    val notes: FormattedText = FormattedText(),
 ) {
     init {
         require(positions.map { it.number }.containsAll(cards.keys)) { "A Card is in a Position that does not exist" }

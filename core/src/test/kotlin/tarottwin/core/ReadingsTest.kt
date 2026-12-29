@@ -135,20 +135,40 @@ class ReadingsTest : AuthoredContent() {
 
     /** Neither may the text in this one. */
     @Test
-    fun `a Reading in format 2 opens, and is what the app writes`() {
+    fun `a Reading in format 2, which had no Notes, opens`() {
         authorCard("the-star.md", theStar)
         authorCard("eight-of-cups.md", eightOfCups)
         val saved = """{"format":2,"started":"2026-12-27T21:15:04.250","spread":"Two Paths","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"Go","meaning":"","x":700,"y":650,"rotation":90}],"cards":[{"position":1,"card":"the-star","orientation":"upright"},{"position":2,"card":"eight-of-cups","orientation":"reversed"}]}"""
         savedDocument("paths").writeText(saved)
         val started = LocalDateTime.of(2026, 12, 27, 21, 15, 4, 250_000_000)
         val cards = mapOf(1 to PlacedCard("the-star", Orientation.UPRIGHT), 2 to PlacedCard("eight-of-cups", Orientation.REVERSED))
-        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards)), openCore().listReadings())
+        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards, notes = FormattedText())), openCore().listReadings())
+    }
+
+    /** Nor in this one. */
+    @Test
+    fun `a Reading in format 3 opens, and is what the app writes`() {
+        authorCard("the-star.md", theStar)
+        authorCard("eight-of-cups.md", eightOfCups)
+        val saved = """{"format":3,"started":"2026-12-27T21:15:04.250","spread":"Two Paths","positions":[{"name":"Stay","meaning":"What \"no\" asks.\nOf me.","x":700,"y":650,"rotation":0},{"name":"Go","meaning":"","x":700,"y":650,"rotation":90}],"cards":[{"position":1,"card":"the-star","orientation":"upright"},{"position":2,"card":"eight-of-cups","orientation":"reversed"}],"notes":[{"kind":"heading","runs":[{"text":"Leaving"}]},{"kind":"bullet","runs":[{"text":"the "},{"text":"moon","bold":true}]},{"kind":"body","runs":[]}]}"""
+        savedDocument("paths").writeText(saved)
+        val started = LocalDateTime.of(2026, 12, 27, 21, 15, 4, 250_000_000)
+        val cards = mapOf(1 to PlacedCard("the-star", Orientation.UPRIGHT), 2 to PlacedCard("eight-of-cups", Orientation.REVERSED))
+        val notes = FormattedText(
+            listOf(
+                Paragraph(ParagraphKind.HEADING, listOf(Run("Leaving"))),
+                Paragraph(ParagraphKind.BULLET, listOf(Run("the "), Run("moon", Format(bold = true)))),
+                Paragraph(ParagraphKind.BODY),
+            ),
+        )
+        assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards, notes)), openCore().listReadings())
 
         val core = openCore(now = { started })
         val reading = core.startReading(core.twoPaths()).id
         // Not in the order of their Positions, in which they are saved.
         core.placeCard(reading, 2, "eight-of-cups", Orientation.REVERSED)
         core.placeCard(reading, 1, "the-star")
+        core.writeNotes(reading, notes)
         core.save()
         assertEquals(saved, savedDocument(reading).readText())
     }
@@ -163,7 +183,7 @@ class ReadingsTest : AuthoredContent() {
         val newer = "A Reading was saved by a newer version of Tarot Twin, so this version cannot open it. (unopened.json)"
         val damaged = "A saved Reading is damaged or cannot be read. (unopened.json)"
         val unopened = listOf(
-            """{"format":3,"notes":[]}""" to newer,
+            """{"format":4,"journal":[]}""" to newer,
             "" to damaged,
             """{"format":1}""" to damaged,
             """{"format":1,"started":"yesterday","spread":"","positions":[]}""" to damaged,
