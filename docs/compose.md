@@ -54,7 +54,7 @@ A system that gives no answer counts as not reducing motion.
 - **Shortcuts**: Java follows a key press with a separate "typed" event, so a shortcut like Ctrl+Shift+8 also types `*` unless that event is swallowed. With Ctrl and a letter it types a control character, which Compose ignores. Windows reports AltGr as Ctrl+Alt, so no shortcut may use Ctrl+Alt.
 - **Still to add for v1**: italic, underline, eight inks and font sizes (#29). Each is one more field of `Format`, one part of a run in `FormattedText.kt` (a new format of Readings), one style in `Style.kt` that `FormattedField.kt` applies, and one button in `Notes.kt`.
 
-The document (`FormattedText`) and the editing of it (`Draft`) need no screen, so they are in the Core and are tested there. `FormattedField` is the only thing that knows both `Draft` and Compose's text field; the Position notes (#30) can use it too.
+The document (`FormattedText`) and the editing of it (`Draft`) need no screen, so they are in the Core and are tested there. `FormattedField` is the only thing that knows both `Draft` and Compose's text field. The Notes and the Position notes both use it, with the same buttons, so what #29 adds to them appears in both. Two such fields can be on the screen at once, so the names of a Position note's buttons end with ", Position note". The Reading Question is plain text.
 
 **Rejected: [Compose Rich Editor](https://github.com/MohamedRejeb/compose-rich-editor)** (Apache 2.0, active, mostly one author). Version 1.2.1 stayed on the ruled lines, indented bullets and undid bold correctly. It adds nine library files, and its document format is marked experimental. Reconsider it if our editor becomes a burden.
 

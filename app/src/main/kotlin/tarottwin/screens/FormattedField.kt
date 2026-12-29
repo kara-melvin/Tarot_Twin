@@ -7,7 +7,6 @@ import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ContextMenuState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.LocalTextContextMenu
 import androidx.compose.foundation.text.TextContextMenu
@@ -176,9 +175,15 @@ private fun Draft.styles(): List<Pair<TextRange, SpanStyle>> =
     lines.filter { it.kind == ParagraphKind.HEADING && it.start < it.end }.map { TextRange(it.start, it.end) to Type.writingHeading } +
         runs.filter { it.format.bold }.map { TextRange(it.start, it.end) to Type.writingBold }
 
-/** Ruled lines on which the person writes with formatting. It fills the space it is given, and longer writing scrolls in it. */
+/** Ruled lines on which the person writes with formatting. It is as high as [lines] let it be, unless [modifier] says how high, and longer writing scrolls in it. */
 @Composable
-fun FormattedField(name: String, state: FormattedFieldState, scroll: ScrollState, modifier: Modifier = Modifier) {
+fun FormattedField(
+    name: String,
+    state: FormattedFieldState,
+    scroll: ScrollState,
+    modifier: Modifier = Modifier,
+    lines: TextFieldLineLimits.MultiLine = TextFieldLineLimits.MultiLine(),
+) {
     val density = LocalDensity.current
     val line = density.ruledLinePixels()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -187,7 +192,6 @@ fun FormattedField(name: String, state: FormattedFieldState, scroll: ScrollState
         BasicTextField(
             state.field,
             modifier
-                .fillMaxSize()
                 .semantics { contentDescription = name }
                 .drawBehind {
                     val shown = layout ?: return@drawBehind
@@ -197,7 +201,7 @@ fun FormattedField(name: String, state: FormattedFieldState, scroll: ScrollState
                 .onPreviewKeyEvent(state::onKey),
             inputTransformation = state.onInput,
             textStyle = Type.writing.copy(lineHeight = with(density) { line.toSp() }),
-            lineLimits = TextFieldLineLimits.MultiLine(),
+            lineLimits = lines,
             onTextLayout = { layout = it() },
             cursorBrush = SolidColor(Colors.ink),
             scrollState = scroll,

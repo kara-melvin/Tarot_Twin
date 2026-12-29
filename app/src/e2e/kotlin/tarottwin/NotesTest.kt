@@ -9,7 +9,6 @@ import java.awt.event.KeyEvent.VK_ALT
 import java.awt.event.KeyEvent.VK_B
 import java.awt.event.KeyEvent.VK_BACK_SPACE
 import java.awt.event.KeyEvent.VK_C
-import java.awt.event.KeyEvent.VK_CONTROL
 import java.awt.event.KeyEvent.VK_DOWN
 import java.awt.event.KeyEvent.VK_END
 import java.awt.event.KeyEvent.VK_HOME
@@ -198,14 +197,11 @@ class NotesTest {
         waitUntil("the Notes can be written in") { isTypingIn("Notes") }
     }
 
-    /** What is written, without the invisible characters that begin headings and bullets. */
-    private fun RunningApp.writtenNotes() = written("Notes")?.filter { it == '\n' || Character.getType(it) != Character.FORMAT.toInt() }
+    private fun RunningApp.writtenNotes() = writing("Notes")
 
     /** Waits until these buttons, and no others, show what is chosen or typed next. */
     private fun RunningApp.waitForFormat(vararg on: String) =
         waitUntil("the format is ${on.toList()}") { listOf("Bold", "Heading", "Bullets").filter(::isSelected).toSet() == on.toSet() }
-
-    private fun RunningApp.control(key: Int) = holding(VK_CONTROL) { press(key) }
 
     private fun RunningApp.chooseInMenu(item: String) {
         rightClickOn(field("Notes")!!)

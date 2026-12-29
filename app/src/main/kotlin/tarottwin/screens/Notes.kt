@@ -7,8 +7,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,6 +32,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
+import tarottwin.core.FormattedText
 import tarottwin.core.ParagraphKind
 
 /** The Notes of a Reading on ruled paper, with the formatting buttons on it. What the person writes goes straight to the Core, which saves it. */
@@ -38,13 +42,9 @@ fun Notes(core: Core, readingId: String, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
 
     RuledPaper(modifier) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The field says its name itself.
-            BasicText("Notes", Modifier.weight(1f).clearAndSetSemantics { }, Type.fieldName)
-            FormattingButtons(state)
-        }
+        WritingHeading("Notes") { FormattingButtons(state) }
         Box(Modifier.weight(1f)) {
-            FormattedField("Notes", state, scroll)
+            FormattedField("Notes", state, scroll, Modifier.fillMaxSize())
             VerticalScrollbar(
                 rememberScrollbarAdapter(scroll),
                 Modifier.align(Alignment.CenterEnd).offset(x = 20.dp).fillMaxHeight(),
@@ -54,12 +54,41 @@ fun Notes(core: Core, readingId: String, modifier: Modifier = Modifier) {
     }
 }
 
+private const val POSITION_NOTE = "Position note"
+
+/**
+ * The person's short note on the Position with this [number], on ruled lines, with formatting buttons of its own. It grows with
+ * what is written, up to [mostLines]. What the person writes goes straight to the Core, which saves it.
+ */
 @Composable
-private fun FormattingButtons(state: FormattedFieldState) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+fun PositionNote(
+    core: Core, readingId: String, number: Int, modifier: Modifier = Modifier, fieldModifier: Modifier = Modifier, mostLines: Int = Int.MAX_VALUE,
+) {
+    val state = remember {
+        FormattedFieldState(core.getReading(readingId).positionNotes[number] ?: FormattedText()) { core.writePositionNote(readingId, number, it) }
+    }
+
+    Column(modifier) {
+        WritingHeading(POSITION_NOTE) { FormattingButtons(state, ", $POSITION_NOTE") }
+        FormattedField(POSITION_NOTE, state, rememberScrollState(), fieldModifier.fillMaxWidth(), TextFieldLineLimits.MultiLine(2, mostLines))
+    }
+}
+
+@Composable
+private fun WritingHeading(name: String, buttons: @Composable () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The field says its name itself.
+        BasicText(name, Modifier.weight(1f).clearAndSetSemantics { }, Type.fieldName)
+        buttons()
+    }
+
+/** The names of the buttons end with [suffix], which tells them from those of other writing on the screen. */
+@Composable
+private fun FormattingButtons(state: FormattedFieldState, suffix: String = "") = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     val draft = state.draft
-    FormattingButton("Bold", draft.isBold, state::toggleBold) { BasicText("B", style = Type.boldButton) }
-    FormattingButton("Heading", draft.kind == ParagraphKind.HEADING, { state.toggleKind(ParagraphKind.HEADING) }) { BasicText("H", style = Type.button) }
-    FormattingButton("Bullets", draft.kind == ParagraphKind.BULLET, { state.toggleKind(ParagraphKind.BULLET) }) {
+    FormattingButton("Bold$suffix", draft.isBold, state::toggleBold) { BasicText("B", style = Type.boldButton) }
+    FormattingButton("Heading$suffix", draft.kind == ParagraphKind.HEADING, { state.toggleKind(ParagraphKind.HEADING) }) { BasicText("H", style = Type.button) }
+    FormattingButton("Bullets$suffix", draft.kind == ParagraphKind.BULLET, { state.toggleKind(ParagraphKind.BULLET) }) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(5.dp).background(Colors.ink, CircleShape))
             Box(Modifier.size(9.dp, 1.5.dp).background(Colors.ink))

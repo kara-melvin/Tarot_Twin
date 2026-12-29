@@ -108,6 +108,9 @@ object Type {
     /** Above what lies on the sky: a Reading by its day, and what it is called. */
     val dayOnSky = literata(18).copy(color = Colors.onSkySecondary).smallCapitals()
     val titleOnSky = literata(38, lineHeight = 1.15).copy(color = Colors.onSky)
+    /** The Reading Question, and what stands there until it is written. */
+    val questionOnSky = literata(20).copy(color = Colors.onSky, fontStyle = FontStyle.Italic)
+    val questionHint = questionOnSky.copy(color = Colors.onSkySecondary)
     val button = literata(17)
     val boldButton = button.copy(fontWeight = FontWeight.Bold)
     val paperButton = literata(15)

@@ -77,11 +77,20 @@ class RunningApp(
     /** Whether some text on the screen contains [words]. */
     fun shows(words: String) = texts().any { words in it }
 
-    fun click(button: String) {
+    fun click(button: String) = clickOnceStill("button \"$button\"") { button(button) }
+
+    /** Clicks a field, and types in it. */
+    fun write(field: String, words: String) {
+        clickOnceStill("field \"$field\"") { field(field) }
+        waitUntil("the person can type in the field \"$field\"") { isTypingIn(field) }
+        type(words)
+    }
+
+    private fun clickOnceStill(what: String, find: () -> Rectangle?) {
         // A sheet that has only just begun to grow can seem to stand still for a moment.
         val places = mutableListOf<Rectangle?>()
-        val place = eventually("the button \"$button\" appears and stands still") {
-            places += button(button)
+        val place = eventually("the $what appears and stands still") {
+            places += find()
             places.takeLast(6).distinct().singleOrNull().takeIf { places.size >= 6 }
         }
         clickOn(place)
@@ -191,6 +200,9 @@ class RunningApp(
         robot.keyRelease(key)
     }
 
+    /** Presses a key together with Ctrl. */
+    fun control(key: Int) = holding(KeyEvent.VK_CONTROL) { press(key) }
+
     /** Types letters, digits, spaces, full stops and new lines on the real keyboard. */
     fun type(words: String) {
         for (letter in words) {
@@ -210,6 +222,9 @@ class RunningApp(
 
     /** What is written in a field. */
     fun written(field: String): String? = thing(AccessibleRole.TEXT, field)?.written
+
+    /** The same, without the invisible characters that begin headings and bullets. */
+    fun writing(field: String): String? = written(field)?.filter { it == '\n' || Character.getType(it) != Character.FORMAT.toInt() }
 
     /** Makes the window another size. Without a window manager, it then loses the keyboard, so what had it is given it back. */
     fun resize(width: Int, height: Int) {
