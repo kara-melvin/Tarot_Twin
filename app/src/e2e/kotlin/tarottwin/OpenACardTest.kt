@@ -1,9 +1,11 @@
 package tarottwin
 
+import tarottwin.core.bundledContent
 import java.awt.event.KeyEvent
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OpenACardTest {
     @Test
@@ -20,6 +22,22 @@ class OpenACardTest {
         waitUntil("its upright paragraph is shown") { app.shows("notice where you feel safe enough to be seen as you are") }
         waitUntil("its reversed keywords are shown") { app.shows("guardedness · weariness · faint hope") }
         waitUntil("its reversed paragraph is shown") { app.shows("notice what you have been keeping covered") }
+    }
+
+    @Test
+    fun `with every written Card there, one further down can be scrolled to and opened`() = RunningApp(content = bundledContent()).use { app ->
+        assertTrue(app.button("The Moon")!!.y > app.place.maxY, "The Moon is in sight without scrolling")
+
+        waitUntil("the whole Card is in sight") {
+            app.scrollDown(over = app.place)
+            app.button("The Moon")!!.maxY < app.place.maxY
+        }
+        app.settle()
+        app.openCard("The Moon")
+        app.settle()
+
+        val sheet = app.sheet("The Moon")!!
+        assertTrue(sheet.y >= app.place.y && sheet.y < app.place.maxY - 200, "the top of the sheet is in sight")
     }
 
     @Test

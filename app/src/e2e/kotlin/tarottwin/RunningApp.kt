@@ -1,7 +1,7 @@
 package tarottwin
 
+import tarottwin.core.Content
 import tarottwin.core.Core
-import tarottwin.core.bundledContent
 import tarottwin.shell.computerReducesMotion
 import tarottwin.shell.runApp
 import java.awt.Color
@@ -30,16 +30,18 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own,
  * which it deletes on closing. A test finds things in it the way a screen reader does, by what they are
- * and what they say, and uses them with the real mouse and keyboard.
+ * and what they say, and uses them with the real mouse and keyboard. It has only [threeCards], unless it is
+ * given other [content].
  */
 class RunningApp(
     private val dataFolder: Path? = null,
     reducesMotion: () -> Boolean = ::computerReducesMotion,
     saveDelay: Duration = 500.milliseconds,
     now: () -> LocalDateTime = LocalDateTime::now,
+    content: Content = threeCards,
 ) : AutoCloseable {
     private val folder = dataFolder ?: createTempDirectory("tarot-twin-e2e-")
-    private val app = thread { runApp(Core(folder, bundledContent(), saveDelay, now), reducesMotion) }
+    private val app = thread { runApp(Core(folder, content, saveDelay, now), reducesMotion) }
     private val robot = Robot().apply { autoDelay = 10 }
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
 

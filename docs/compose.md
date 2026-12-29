@@ -61,6 +61,7 @@ The document model and its edits need no screen, so they belong in the Core and 
 `./gradlew e2e` runs them, from `app/src/e2e/`. They need a screen; in this container that is `xvfb-run` (see below).
 
 - **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
+- **The Cards**: a test's app has only three of them (`ThreeCards.kt`), which all fit in the window, so that writing more Cards breaks no test. `RunningApp(content = bundledContent())` has every written Card.
 - **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found, and so is a button, but a click on it misses: in the card picker, type part of the Card's name first. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
 - **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name. So it does for anything else that has a description and cannot be clicked.
 - **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
