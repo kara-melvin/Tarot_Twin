@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -37,6 +38,8 @@ object Colors {
     val paperEdge = Color(0xFFB9AB8C)
     val paperRule = Color(0xFFCDBF9F)
     val paperHover = Color(0xFFE0D4B8)
+    /** A button on paper that is switched on. */
+    val paperPressed = Color(0xFFD3C39E)
     /** The sheet that shows underneath ruled paper. */
     val paperUnder = Color(0xFFD6C9A9)
     val writingRule = Color(0x4D5F4828)
@@ -104,12 +107,16 @@ object Type {
     val dayOnSky = literata(18).copy(color = Colors.onSkySecondary).smallCapitals()
     val titleOnSky = literata(38, lineHeight = 1.15).copy(color = Colors.onSky)
     val button = literata(17)
+    val boldButton = button.copy(fontWeight = FontWeight.Bold)
     val paperButton = literata(15)
     val paperButtonDisabled = paperButton.copy(color = Colors.inkSecondary)
     val hintOnSky = literata(15).copy(color = Colors.onSkySecondary)
     val fieldName = bodySecondary.smallCapitals()
     val writing = literata(18).onRules()
     val writingLarge = literata(24).onRules()
+    /** What is different about a heading, and about bold, in the person's writing. */
+    val writingHeading = literata(24).copy(fontWeight = FontWeight.SemiBold).toSpanStyle()
+    val writingBold = SpanStyle(fontWeight = FontWeight.Bold)
     val cardName = literata(13).copy(letterSpacing = 0.06.em, textAlign = TextAlign.Center)
     val positionNumber = literata(20).copy(color = Colors.onSkySecondary)
     val positionName = literata(13, lineHeight = 1.35).copy(color = Colors.onSky, textAlign = TextAlign.Center)
@@ -133,6 +140,7 @@ private fun literata(size: Int, lineHeight: Double = 1.6): TextStyle {
         fontFamily = FontFamily(
             font("Literata", FontWeight.Normal, FontStyle.Normal),
             font("Literata", FontWeight.SemiBold, FontStyle.Normal),
+            font("Literata", FontWeight.Bold, FontStyle.Normal),
             font("Literata-Italic", FontWeight.Normal, FontStyle.Italic),
         ),
     ).withLineHeight(size * lineHeight)

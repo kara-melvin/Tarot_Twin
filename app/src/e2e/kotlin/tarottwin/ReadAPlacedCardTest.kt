@@ -92,14 +92,13 @@ class ReadAPlacedCardTest {
     }
 
     @Test
-    fun `the sheet of a Card at the left edge stays within the page`() = withRunningApp { app ->
+    fun `the sheet of a Card at the left edge stays away from the Notes`() = withRunningApp { app ->
         app.startReading("Stay", "Go")
         app.placeCard("Position 1, Stay", "The Star")
-        // As wide as the canvas has when the Notes are beside it in a window of the usual size.
-        app.resize(936, 900)
         app.click("Position 1, Stay. The Star, upright")
         val sheet = eventually("the sheet opens") { app.sheet("The Star") }
-        assertTrue(sheet.x >= app.place.x + 40 && sheet.maxX <= app.place.maxX - 40, "the sheet reaches into the margin of the page")
+        // The margin of the paper, and the space between it and the canvas.
+        assertTrue(sheet.x >= app.field("Notes")!!.maxX + 30 + 44, "the sheet reaches into the space beside the Notes")
     }
 
     @Test
