@@ -45,7 +45,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Draft
+import tarottwin.core.Format
 import tarottwin.core.FormattedText
+import tarottwin.core.Ink
+import tarottwin.core.LetterSize
 import tarottwin.core.ParagraphKind
 import tarottwin.core.Selection
 
@@ -67,6 +70,14 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
     }
 
     fun toggleBold() = change(draft.toggleBold())
+
+    fun toggleItalic() = change(draft.toggleItalic())
+
+    fun toggleUnderline() = change(draft.toggleUnderline())
+
+    fun setInk(ink: Ink) = change(draft.withInk(ink))
+
+    fun setLetterSize(size: LetterSize) = change(draft.withLetterSize(size))
 
     fun toggleKind(kind: ParagraphKind) = change(draft.toggleKind(kind))
 
@@ -137,6 +148,8 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
             control && event.isShiftPressed -> if (event.key == Key.Z) ::redo else null
             control -> when (event.key) {
                 Key.B -> ::toggleBold
+                Key.I -> ::toggleItalic
+                Key.U -> ::toggleUnderline
                 Key.Z -> ::undo
                 Key.Y -> ::redo
                 Key.C, Key.Insert, Key.NumPadInsert -> ({ copy() })
@@ -173,7 +186,7 @@ private fun TextFieldBuffer.show(draft: Draft) {
 /** How the parts of a Draft look that do not look like the rest. A heading comes first, so that what is bold in it is bolder. */
 private fun Draft.styles(): List<Pair<TextRange, SpanStyle>> =
     lines.filter { it.kind == ParagraphKind.HEADING && it.start < it.end }.map { TextRange(it.start, it.end) to Type.writingHeading } +
-        runs.filter { it.format.bold }.map { TextRange(it.start, it.end) to Type.writingBold }
+        runs.filter { it.format != Format() }.map { TextRange(it.start, it.end) to Type.lettersIn(it.format, it.kind) }
 
 /** Ruled lines on which the person writes with formatting. It is as high as [lines] let it be, unless [modifier] says how high, and longer writing scrolls in it. */
 @Composable

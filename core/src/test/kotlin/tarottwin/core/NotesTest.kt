@@ -36,6 +36,26 @@ class NotesTest : AuthoredContent() {
     }
 
     @Test
+    fun `every kind of formatting is there when the app is opened again`() {
+        val kinds = listOf(Format(bold = true), Format(italic = true), Format(underline = true)) +
+            Ink.entries.map { Format(ink = it) } + LetterSize.entries.map { Format(size = it) } +
+            Format(bold = true, italic = true, underline = true, ink = Ink.OXBLOOD, size = LetterSize.LARGE)
+
+        for (format in kinds) {
+            val core = openCore()
+            val reading = core.reading()
+            val written = FormattedText(listOf(Paragraph(ParagraphKind.BODY, listOf(Run("She "), Run("kneels", format)))))
+            core.writeNotes(reading, written)
+            core.writePositionNote(reading, 1, written)
+            core.save()
+
+            val reopened = openCore().getReading(reading)
+            assertEquals(written, reopened.notes)
+            assertEquals(written, reopened.positionNotes[1])
+        }
+    }
+
+    @Test
     fun `Notes are saved by themselves shortly after they are written`() {
         val core = openCore()
         val reading = core.reading()
@@ -84,6 +104,8 @@ class NotesTest : AuthoredContent() {
             ""","notes":[{"kind":"body","runs":[{"bold":true}]}]""",
             ""","notes":[{"kind":"body","runs":[{"text":"a","bold":"yes"}]}]""",
             ""","notes":[{"kind":"body","runs":[{"text":"two\nlines"}]}]""",
+            ""","notes":[{"kind":"body","runs":[{"text":"a","ink":"gold"}]}]""",
+            ""","notes":[{"kind":"body","runs":[{"text":"a","size":28}]}]""",
         )
         for (notes in damaged) {
             val text = whole.replace(""","notes":[]""", notes)

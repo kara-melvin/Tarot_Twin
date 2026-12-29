@@ -10,8 +10,8 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
-/** Format 1 had no Cards, format 2 no Notes, and format 3 no Reading Question and no Position notes. */
-private const val FORMAT = 4
+/** Format 1 had no Cards, format 2 no Notes, and format 3 no Reading Question and no Position notes. In format 4, letters could only be bold. */
+private const val FORMAT = 5
 
 /** The saved Readings: one document each. The Cards in them are among [cardIds]. */
 internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) {

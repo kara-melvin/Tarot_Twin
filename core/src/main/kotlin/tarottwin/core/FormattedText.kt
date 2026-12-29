@@ -27,7 +27,7 @@ data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
     fun encode(): String = toJson().toString()
 
     companion object {
-        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. Formatting of letters that only a newer version of the app has is left out. */
+        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. A kind of formatting that only a newer version of the app has is left out, but an ink or a size that this one does not know is refused. */
         fun decode(text: String): FormattedText = Json.parseToJsonElement(text).jsonArray.formattedText()
     }
 }
@@ -44,7 +44,19 @@ data class Run(val text: String, val format: Format = Format()) {
 }
 
 /** How letters are written. */
-data class Format(val bold: Boolean = false)
+data class Format(
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    val ink: Ink = Ink.BLACK_BROWN,
+    val size: LetterSize = LetterSize.NORMAL,
+)
+
+/** The colors in which the person can write. */
+enum class Ink { BLACK_BROWN, OXBLOOD, FOREST_GREEN, NAVY, PLUM, RUST, TEAL, PENCIL_GREY }
+
+/** How large letters are compared with the rest of the line they are in. In a heading, every size but the largest is larger than elsewhere. */
+enum class LetterSize { SMALL, NORMAL, LARGE, VERY_LARGE }
 
 internal const val PLAIN_BULLET = "• "
 
@@ -57,7 +69,12 @@ internal fun FormattedText.toJson(): JsonArray = buildJsonArray {
                 for (run in paragraph.runs) add(
                     buildJsonObject {
                         put("text", run.text)
-                        if (run.format.bold) put("bold", true)
+                        val format = run.format
+                        if (format.bold) put("bold", true)
+                        if (format.italic) put("italic", true)
+                        if (format.underline) put("underline", true)
+                        if (format.ink != Format().ink) put("ink", format.ink.saved)
+                        if (format.size != Format().size) put("size", format.size.saved)
                     },
                 )
             }
@@ -68,10 +85,22 @@ internal fun FormattedText.toJson(): JsonArray = buildJsonArray {
 internal fun JsonArray.formattedText() = FormattedText(map { it.jsonObject.paragraph() })
 
 private fun JsonObject.paragraph(): Paragraph {
-    val saved = text("kind")
-    val kind = requireNotNull(ParagraphKind.entries.find { it.saved == saved }) { "There is no kind of paragraph \"$saved\"" }
     val runs = array("runs").map { it.jsonObject }
-    return Paragraph(kind, runs.map { Run(it.text("text"), Format(bold = it.isTrue("bold"))) })
+    return Paragraph(oneOf<ParagraphKind>("kind"), runs.map { Run(it.text("text"), it.letterFormat()) })
+}
+
+/** A part that is not there is as it is in ordinary writing. */
+private fun JsonObject.letterFormat() = Format(
+    isTrue("bold"),
+    isTrue("italic"),
+    isTrue("underline"),
+    if ("ink" in this) oneOf<Ink>("ink") else Format().ink,
+    if ("size" in this) oneOf<LetterSize>("size") else Format().size,
+)
+
+private inline fun <reified T : Enum<T>> JsonObject.oneOf(part: String): T {
+    val saved = text(part)
+    return requireNotNull(enumValues<T>().find { it.saved == saved }) { "There is no $part \"$saved\"" }
 }
 
 private fun JsonObject.isTrue(part: String): Boolean {
@@ -79,4 +108,4 @@ private fun JsonObject.isTrue(part: String): Boolean {
     return requireNotNull((saved as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull) { "Its $part is neither true nor false" }
 }
 
-private val ParagraphKind.saved get() = name.lowercase()
+private val Enum<*>.saved get() = name.lowercase()
