@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
@@ -59,8 +61,7 @@ private val pageWidth = 1400.dp
 
 /** Wider, because a canvas is drawn larger where there is room. */
 private val canvasPageWidth = 1800.dp
-private val marginAbove = 36.dp
-private val marginBelow = 56.dp
+private val pageMargins = PaddingValues(start = 40.dp, top = 36.dp, end = 40.dp, bottom = 56.dp)
 
 /** Everything inside the window. */
 @Composable
@@ -80,27 +81,29 @@ fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
         Menu(page.section) { page = firstPage(it) }
         key(page) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val visible = maxHeight - marginAbove - marginBelow
+                val visible = maxHeight - pageMargins.calculateTopPadding() - pageMargins.calculateBottomPadding()
                 // What the first row of Cards leaves above and below their sheets when nothing is scrolled.
                 val tallestSheet = (maxHeight - 88.dp).coerceAtLeast(240.dp)
-                // The margins are inside what scrolls. Outside it, they would cut off the light around the Cards.
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
-                    val hasCanvas = page is Page.OpenSpread || page is Page.OpenReading
-                    val margins = Modifier.widthIn(max = if (hasCanvas) canvasPageWidth else pageWidth).fillMaxWidth()
-                        .padding(start = 40.dp, top = marginAbove, end = 40.dp, bottom = marginBelow)
-                    when (val shown = page) {
-                        Page.Journal -> Box(margins, Alignment.TopCenter) {
-                            Journal(core, onOpen = { page = Page.OpenReading(it) }, onNew = { page = Page.NewReading })
-                        }
-                        Page.NewReading -> Box(margins, Alignment.TopCenter) { NewReading(core, onStarted = { page = Page.OpenReading(it) }) }
-                        is Page.OpenReading -> OpenReading(core, shown.id, visible, margins)
-                        Page.Spreads -> Box(margins, Alignment.TopCenter) { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
-                        is Page.OpenSpread -> OpenSpread(core, shown.id, visible, margins)
-                        Page.CardLibrary -> Cards(core, tallestSheet, margins)
-                    }
+                when (val shown = page) {
+                    Page.Journal -> ScrollingPage { Journal(core, onOpen = { page = Page.OpenReading(it) }, onNew = { page = Page.NewReading }) }
+                    Page.NewReading -> ScrollingPage { NewReading(core, onStarted = { page = Page.OpenReading(it) }) }
+                    // It scrolls by itself, because its Notes stay where they are.
+                    is Page.OpenReading ->
+                        OpenReading(core, shown.id, visible, pageMargins, Modifier.align(Alignment.TopCenter).widthIn(max = canvasPageWidth).fillMaxSize())
+                    Page.Spreads -> ScrollingPage { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
+                    is Page.OpenSpread -> ScrollingPage(canvasPageWidth) { OpenSpread(core, shown.id, visible, Modifier.fillMaxWidth()) }
+                    Page.CardLibrary -> ScrollingPage { Cards(core, tallestSheet, Modifier.fillMaxWidth()) }
                 }
             }
         }
+    }
+}
+
+/** A page that scrolls as a whole if it is higher than the window. Its margins are inside what scrolls. Outside it, they would cut off the light around the Cards. */
+@Composable
+private fun ScrollingPage(widest: Dp = pageWidth, page: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = widest).fillMaxWidth().padding(pageMargins), Alignment.TopCenter) { page() }
     }
 }
 

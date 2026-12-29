@@ -47,12 +47,14 @@ A system that gives no answer counts as not reducing motion.
 - **Line height**: text sits on the ruled lines only with `LineHeightStyle.Alignment.Proportional`, `Trim.None`, and a line height rounded to a whole number of pixels. Then headings and sizes from 14 to 28px all keep the same baseline, at any display scaling.
 - **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` fixes its height.
 - **No `ParagraphStyle`**: in a text field it adds a blank line at its edges, which breaks the ruling. So a heading or bullet line starts with an invisible, zero-width character that marks its kind, and the bullet's dot is drawn in the page margin. The marker never reaches a saved document or another program.
-- **Undo**: Compose's undo drops formatting. Ours keeps whole-document snapshots, and Compose's history is cleared after each command so that it never acts.
-- **Clipboard**: Compose copies plain text only. Ours adds our own document format beside the plain text, for the shortcuts and the right-click menu alike.
-- **Shortcuts**: Java follows a key press with a separate "typed" event, so Ctrl+Shift+8 also types `*` unless that event is swallowed. Windows reports AltGr as Ctrl+Alt, so no shortcut may use Ctrl+Alt.
-- **Still to add for v1**: italic, underline, six inks and font sizes. Each is one more field on a character's formatting, one style and one button.
+- **Undo**: Compose's undo drops formatting. `Draft` keeps whole-page snapshots, a word or a run of deletions to a step. Compose's own changes the field without telling us, so `onKey` must take every key that reaches it, such as Alt+Backspace on Windows. `KeyMapping` in Compose lists them.
+- **Clipboard**: Compose copies plain text only. `Clipboard.kt` adds our own document format beside the plain text, for the shortcuts and the right-click menu alike.
+- **The cursor and the marker**: the cursor is never left in front of a marker, or a letter typed there would end the bullet. The Left key at the start of a bullet must go to the line above, but Home and a click must not, and Compose reports all three as the same movement. So `onKey` remembers whether a Left key is down. Nor does what is chosen begin in front of a marker, as it does after a triple click.
+- **Focus**: the formatting buttons cannot take the focus, or the cursor would leave the writing. They can therefore not be reached with the keyboard, and only bold has a shortcut so far.
+- **Shortcuts**: Java follows a key press with a separate "typed" event, so a shortcut like Ctrl+Shift+8 also types `*` unless that event is swallowed. With Ctrl and a letter it types a control character, which Compose ignores. Windows reports AltGr as Ctrl+Alt, so no shortcut may use Ctrl+Alt.
+- **Still to add for v1**: italic, underline, eight inks and font sizes (#29). Each is one more field of `Format`, one part of a run in `FormattedText.kt` (a new format of Readings), one style in `Style.kt` that `FormattedField.kt` applies, and one button in `Notes.kt`.
 
-The document model and its edits need no screen, so they belong in the Core and are tested there.
+The document (`FormattedText`) and the editing of it (`Draft`) need no screen, so they are in the Core and are tested there. `FormattedField` is the only thing that knows both `Draft` and Compose's text field; the Position notes (#30) can use it too.
 
 **Rejected: [Compose Rich Editor](https://github.com/MohamedRejeb/compose-rich-editor)** (Apache 2.0, active, mostly one author). Version 1.2.1 stayed on the ruled lines, indented bullets and undid bold correctly. It adds nine library files, and its document format is marked experimental. Reconsider it if our editor becomes a burden.
 
@@ -70,6 +72,7 @@ The document model and its edits need no screen, so they belong in the Core and 
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **Resizing**: without a window manager, a resized window loses the keyboard, and `window.requestFocus()` gives it to the window's frame, where typing goes nowhere. `RunningApp.resize` gives it back to what had it.
 - **Dragging**: Compose takes a mouse for dragging after an eighth of a pixel, and `Robot` clicks never move at all, so only a drag of a pixel or two tests an ordinary click. `dragPosition` waits for 4dp.
+- **Waiting**: `Robot.waitForIdle` waits for a moment in which nothing is drawn. Where drawing is slow, as in this container, the drifting stars leave none, and it gives up only after ten seconds. Do not use it; wait for what should appear.
 - **Writing**: a text field has the role `TEXT` and the name its `contentDescription` gives it. Java's `AccessibleText` says what is written in it.
 - **Saving on closing**: the app's background saving outlives its window here, because the test keeps the process running. A test of what closing saves must give the app a `saveDelay` too long to matter.
 - **No network**: Java's flight recorder traces the few methods that all of Java's networking passes through (`jdk.MethodTrace`, new in Java 25), and a second test proves that it notices each kind of use. It does not see libraries written in C or other programs that the app starts. The app was checked for those once, on 2026-12-25, by running it in a network namespace of its own: the kernel counted no traffic.

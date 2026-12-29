@@ -13,6 +13,7 @@ import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Window
 import java.awt.event.InputEvent.BUTTON1_DOWN_MASK
+import java.awt.event.InputEvent.BUTTON3_DOWN_MASK
 import java.awt.event.KeyEvent
 import java.awt.event.WindowEvent
 import java.nio.file.Path
@@ -157,6 +158,8 @@ class RunningApp(
 
     fun clickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt())
 
+    fun rightClickOn(place: Rectangle) = click(place.centerX.toInt(), place.centerY.toInt(), BUTTON3_DOWN_MASK)
+
     /** Drags a thing by its middle, the way a hand does: not in one jump. */
     fun drag(place: Rectangle, right: Int, down: Int) {
         val (x, y) = place.centerX.toInt() to place.centerY.toInt()
@@ -195,7 +198,9 @@ class RunningApp(
             press(KeyEvent.getExtendedKeyCodeForChar(letter.code))
             if (letter.isUpperCase()) robot.keyRelease(KeyEvent.VK_SHIFT)
         }
-        robot.waitForIdle()
+        // Not Robot.waitForIdle: where drawing is slow, the drifting stars never let the app be idle, and it waits for ten seconds.
+        Thread.sleep(100)
+        EventQueue.invokeAndWait { }
     }
 
     /** Where the person can write what is called [name]. */
@@ -270,10 +275,10 @@ class RunningApp(
         waitUntil("the app is in use again") { window.isFocused }
     }
 
-    private fun click(x: Int, y: Int) {
+    private fun click(x: Int, y: Int, button: Int = BUTTON1_DOWN_MASK) {
         robot.mouseMove(x, y)
-        robot.mousePress(BUTTON1_DOWN_MASK)
-        robot.mouseRelease(BUTTON1_DOWN_MASK)
+        robot.mousePress(button)
+        robot.mouseRelease(button)
     }
 
     /** Closes the window, and waits for the app to ask about what it cannot save. */

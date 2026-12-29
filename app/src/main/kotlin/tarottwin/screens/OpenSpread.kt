@@ -25,9 +25,6 @@ import androidx.compose.ui.unit.dp
 import tarottwin.core.Core
 import tarottwin.core.Spread
 
-private val paperWidth = 380.dp
-private val gap = 44.dp
-
 /**
  * One Spread, open to be changed: its name and description on paper, and beside it, or below it in a narrow
  * window, its canvas, which is made to fit in [visibleHeight] if it can. Every change goes straight to the Core, which saves it.
@@ -46,13 +43,13 @@ fun OpenSpread(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = M
 
     BoxWithConstraints(modifier) {
         val width = maxWidth
-        val beside = width - paperWidth - gap
+        val beside = width - paperBesideCanvas - besideCanvas
         val canvasWidth = if (beside >= narrowestCanvas) beside else width
         val scale = CanvasScale.toFit(canvasWidth - 1.dp, visibleHeight)
 
         // The canvas moves below the paper by itself when it no longer fits beside it, so whoever is writing can write on.
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap, Alignment.CenterHorizontally), Arrangement.spacedBy(gap)) {
-            Column(Modifier.width(paperWidth), Arrangement.spacedBy(28.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(besideCanvas, Alignment.CenterHorizontally), Arrangement.spacedBy(besideCanvas)) {
+            Column(Modifier.width(paperBesideCanvas), Arrangement.spacedBy(28.dp)) {
                 SpreadPaper(spread, onNamed = { spread = core.renameSpread(id, it) }, onDescribed = { spread = core.describeSpread(id, it) })
                 GoldButton("Add Position") {
                     spread = core.addPosition(id)
