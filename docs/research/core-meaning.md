@@ -62,6 +62,10 @@ Checked on 2026-12-28.
 
 **Cups, approved by Kara on 2026-12-29.** *Overdone*: Three, Nine, Knight, Queen. *Kept inside*: Ten, Page, King. *Held back*: the other seven. Waite's lists did not settle the Nine, the Queen or the King: the Nine follows the picture, and the Queen and King the hard side of their rank. The Two has no reversed list, so it uses the default.
 
+**Swords, approved by Kara on 2026-12-29.** *Overdone*: Ace, Page, Knight, Queen, King. *Kept inside*: Two, Three, Nine. *Held back*: the other six. Waite's lists did not settle the Three, Five, Six, Seven or Queen: the Three takes his "distraction" as a hurt nobody has been told about, the Five, Six and Seven follow the picture, and the Queen the hard side of her rank.
+
+**Pentacles, approved by Kara on 2026-12-29.** *Overdone*: Ace, Seven, Eight, King. *Kept inside*: Two, Five. *Held back*: the other eight. Waite's list did not settle the Five, which follows the picture. The King's is an opposite, and the hard side of the rank was followed instead.
+
 ### 3. Court Cards
 
 **A rank is a way of acting, not a kind of person.** The suit says what part of life; the rank says how someone goes about it. Anyone can act like any of the four. Write from these; they are not the finished text.
