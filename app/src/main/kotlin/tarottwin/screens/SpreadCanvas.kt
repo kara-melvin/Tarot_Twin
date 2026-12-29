@@ -43,11 +43,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import tarottwin.core.Canvas
 import tarottwin.core.Core
 import tarottwin.core.Orientation
@@ -68,10 +70,11 @@ class CanvasScale private constructor(val unit: Dp) {
     /** The upper left corner of the upright box around a Position. */
     fun corner(position: Position, density: Density) = pixels(position.middleX - position.reachAcross, position.middleY - position.reachDown, density)
 
+    /** How large the upright box around a Position is. */
+    fun size(position: Position) = DpSize(unit * position.reachAcross * 2, unit * position.reachDown * 2)
+
     /** The upright box around a Position, from the canvas's upper left corner. */
-    fun bounds(position: Position, density: Density): Rect = with(density) {
-        Rect(corner(position, this).toOffset(), Size((unit * position.reachAcross * 2).toPx(), (unit * position.reachDown * 2).toPx()))
-    }
+    fun bounds(position: Position, density: Density): Rect = with(density) { Rect(corner(position, this).toOffset(), size(position).toSize()) }
 
     companion object {
         /**
@@ -140,7 +143,7 @@ private fun PositionOnSky(core: Core, position: Position, placed: PlacedCard?, s
             .offset { scale.corner(position, this) }
             // A screen reader is told of the upright box around the Position. Of a rotated one, Compose would tell it the wrong place.
             .semantics(mergeDescendants = true) { }
-            .size(scale.unit * position.reachAcross * 2, scale.unit * position.reachDown * 2)
+            .size(scale.size(position))
             .requiredSize(scale.unit * Canvas.CARD_WIDTH, scale.unit * Canvas.CARD_HEIGHT)
             .rotate(position.rotation.toFloat())
             .then(click)

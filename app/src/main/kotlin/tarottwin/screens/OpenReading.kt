@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +31,7 @@ private val underHeading = 28.dp
 /**
  * One Reading: its day and its Spread's name, and under them its layout, which is made to fit in [visibleHeight] if it can.
  * Clicking an empty Position opens the card picker over it, and clicking a Card opens its sheet, which has a way to the picker.
- * All of it, the sheet too, stays within the width it is given. Every change goes straight to the Core, which saves it.
+ * The sheet stays within the width all of this is given; the picker may reach a little beside it, into the margin. Every change goes straight to the Core, which saves it.
  */
 @Composable
 fun OpenReading(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = Modifier) {
@@ -47,7 +44,7 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = 
     BoxWithConstraints(modifier) {
         val width = maxWidth
         val scale = CanvasScale.toFit(width, visibleHeight - headingHeight)
-        val open = reading.positions.find { it.number == openNumber }
+        val openPosition = reading.positions.find { it.number == openNumber }
         val toRead = if (changing) null else reading.cards[openNumber]
 
         Column(Modifier.fillMaxWidth()) {
@@ -69,26 +66,26 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = 
                         changing = false
                     },
                 ) {
-                    if (open != null && toRead == null) {
+                    if (openPosition != null && toRead == null) {
                         val choices = CardChoices(
                             onChosen = { cardId, orientation ->
-                                reading = core.placeCard(id, open.number, cardId, orientation)
+                                reading = core.placeCard(id, openPosition.number, cardId, orientation)
                                 openNumber = null
                             },
-                            onOrientation = { reading = core.placeCard(id, open.number, reading.cards.getValue(open.number).cardId, it) },
+                            onOrientation = { reading = core.placeCard(id, openPosition.number, reading.cards.getValue(openPosition.number).cardId, it) },
                             onCleared = {
-                                reading = core.clearPosition(id, open.number)
+                                reading = core.clearPosition(id, openPosition.number)
                                 openNumber = null
                             },
                         )
-                        key(open.number) {
-                            CardPicker(core, open, reading.cards, scale, tallest = visibleHeight, choices, onClosed = { openNumber = null })
+                        key(openPosition.number) {
+                            CardPicker(core, openPosition, reading.cards, scale, tallest = visibleHeight, choices, onClosed = { openNumber = null })
                         }
                     }
                 }
-                if (open != null && toRead != null) {
-                    key(open.number) {
-                        PlacedCardSheet(core, open, toRead, scale, width, visibleHeight, onChange = { changing = true }, onClosed = { openNumber = null })
+                if (openPosition != null && toRead != null) {
+                    key(openPosition.number) {
+                        PlacedCardSheet(core, openPosition, toRead, scale, width, visibleHeight, onChange = { changing = true }, onClosed = { openNumber = null })
                     }
                 }
             }
@@ -104,10 +101,6 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, modifier: Modifier = 
 private fun PlacedCardSheet(
     core: Core, position: Position, placed: PlacedCard, scale: CanvasScale, width: Dp, visibleHeight: Dp, onChange: () -> Unit, onClosed: () -> Unit,
 ) {
-    val sheet = remember { BringIntoViewRequester() }
-    // In a low window, the page may have to scroll.
-    LaunchedEffect(Unit) { sheet.bringIntoView() }
-
     val density = LocalDensity.current
     val besideCanvas = with(density) { ((width - scale.width) / 2).toPx() }
     CardSheet(
@@ -116,7 +109,7 @@ private fun PlacedCardSheet(
         over = scale.bounds(position, density).translate(besideCanvas, 0f),
         within = DpSize(width, scale.height),
         tallest = min(visibleHeight, scale.height),
-        Modifier.bringIntoViewRequester(sheet),
+        Modifier.keptInSight(visibleHeight),
         CardInReading(position, placed.orientation, onChange),
         onClosed,
     )

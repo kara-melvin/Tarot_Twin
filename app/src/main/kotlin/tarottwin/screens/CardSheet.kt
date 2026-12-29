@@ -31,8 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -144,14 +144,10 @@ private fun SheetHeading(card: Card, inReading: CardInReading?, modifier: Modifi
     }
     val position = inReading.position
     Row(Modifier.padding(end = besideClose), Arrangement.spacedBy(8.dp)) {
-        BasicText(position.label, Modifier.weight(1f), Type.fieldName, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        FewLines(position.label, Type.fieldName, Modifier.weight(1f))
         PaperButton("Change Card") { inReading.onChange() }
     }
-    if (position.meaning.isNotBlank()) {
-        // A long meaning scrolls, so that it leaves room for the Lenses. The half of a line shows that there is more.
-        val tallest = with(LocalDensity.current) { Type.bodySecondary.lineHeight.toDp() * 3.5f }
-        Box(Modifier.heightIn(max = tallest).verticalScroll(rememberScrollState())) { BasicText(position.meaning, style = Type.bodySecondary) }
-    }
+    if (position.meaning.isNotBlank()) FewLines(position.meaning, Type.bodySecondary)
     BasicText(
         buildAnnotatedString {
             append(card.name)
@@ -161,4 +157,11 @@ private fun SheetHeading(card: Card, inReading: CardInReading?, modifier: Modifi
         Modifier.padding(top = 2.dp).semantics { heading() },
         Type.sheetTitle,
     )
+}
+
+/** What the person wrote. If it is long it scrolls, so that it leaves room for the Lenses. The half of a line shows that there is more. */
+@Composable
+private fun FewLines(words: String, style: TextStyle, modifier: Modifier = Modifier) {
+    val tallest = with(LocalDensity.current) { style.lineHeight.toDp() * 3.5f }
+    Box(modifier.heightIn(max = tallest).verticalScroll(rememberScrollState())) { BasicText(words, style = style) }
 }

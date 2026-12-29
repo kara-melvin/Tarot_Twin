@@ -27,6 +27,9 @@ import kotlin.io.path.createTempDirectory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+/** What the card picker calls the place where part of a name is typed. */
+const val FIND = "Find a Card by name"
+
 /**
  * The real app, open on the screen. Unless it is given a [dataFolder], it has an empty one of its own,
  * which it deletes on closing. A test finds things in it the way a screen reader does, by what they are
@@ -113,11 +116,23 @@ class RunningApp(
         waitUntil("the Reading is open") { button("Position 1, ${positions.first()}") != null }
     }
 
+    /** Makes a Spread with one Position without a name, this far [down] from where a new one is, and starts a Reading from it. */
+    fun startReadingOfOneCard(down: Int) {
+        openNewSpread("One Card")
+        click("Add Position")
+        click("Close")
+        drag(button("Position 1")!!, right = 0, down)
+        click("Journal")
+        click("New Reading")
+        click("One Card")
+        waitUntil("the Reading is open") { button("Position 1") != null }
+    }
+
     /** Places a Card in an empty Position of the open Reading. */
     fun placeCard(position: String, card: String, reversed: Boolean = false) {
         click(position)
         if (reversed) click("Reversed")
-        waitUntil("a name can be typed") { isTypingIn("Find a Card by name") }
+        waitUntil("a name can be typed") { isTypingIn(FIND) }
         type(card)
         click(card)
         waitUntil("$card is placed") { button("$position. $card, ${if (reversed) "reversed" else "upright"}") != null }
@@ -214,7 +229,7 @@ class RunningApp(
 
     fun colorAt(place: Point): Color = robot.getPixelColor(place.x, place.y)
 
-    /** The names of the Lenses on the open sheet, from top to bottom. */
+    /** The names of what can be collapsed on the open sheet, from top to bottom: its Lenses and, in a Reading, the other Orientation. */
     fun lenses(): List<String> = things().filter { it.canCollapse }.sortedBy { it.place.y }.map { it.name }
 
     fun collapsedLenses(): List<String> = things().filter { it.collapsed }.map { it.name }

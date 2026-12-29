@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,15 +75,10 @@ fun CardPicker(core: Core, position: Position, placed: Map<Int, PlacedCard>, sca
     var nextOrientation by remember { mutableStateOf(Orientation.UPRIGHT) }
     val orientation = here?.orientation ?: nextOrientation
     val nameField = remember { FocusRequester() }
-    val picker = remember { BringIntoViewRequester() }
-    LaunchedEffect(Unit) {
-        nameField.requestFocus()
-        // In a low window, the page may have to scroll.
-        picker.bringIntoView()
-    }
+    LaunchedEffect(Unit) { nameField.requestFocus() }
 
     // Always as high, so that it stays still while the person types.
-    OverHalfOf(position, scale, Modifier.height(min(tallest, scale.height)).bringIntoViewRequester(picker).paper(), onClosed) {
+    OverHalfOf(position, scale, Modifier.height(min(tallest, scale.height)).keptInSight(tallest).paper(), onClosed) {
         Column(Modifier.padding(top = 18.dp)) {
             Column(Modifier.padding(horizontal = margin)) {
                 BasicText(

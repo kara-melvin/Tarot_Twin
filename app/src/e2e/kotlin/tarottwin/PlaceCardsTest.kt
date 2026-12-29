@@ -11,8 +11,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
-private const val FIND = "Find a Card by name"
-
 class PlaceCardsTest {
     @Test
     fun `Cards are chosen in the card picker, and are there when the app is opened again`() {
@@ -113,14 +111,7 @@ class PlaceCardsTest {
 
     @Test
     fun `in a low window, the page scrolls until the card picker shows its Cards`() = withRunningApp { app ->
-        app.openNewSpread("One Card")
-        app.click("Add Position")
-        app.click("Close")
-        app.drag(app.button("Position 1")!!, right = 0, down = 220)
-        app.click("Journal")
-        app.click("New Reading")
-        app.click("One Card")
-        waitUntil("the Reading is open") { app.button("Position 1") != null }
+        app.startReadingOfOneCard(down = 220)
         app.resize(800, 600)
 
         app.click("Position 1")

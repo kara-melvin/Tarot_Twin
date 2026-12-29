@@ -32,7 +32,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 
 ## The reduce-motion setting
 
-The app asks when it opens and whenever the person leaves its window or comes back to it. Every animation goes through `motion()` or reads `LocalReduceMotion`.
+The app asks when it opens and whenever the person leaves its window or comes back to it. Every animation goes through `motion()` or reads `LocalReduceMotion`. Compose animates `bringIntoView` by itself, so `App` gives it `scrollingIntoSight`.
 
 | System | Where the answer comes from | Tried |
 |---|---|---|

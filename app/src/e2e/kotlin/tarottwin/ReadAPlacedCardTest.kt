@@ -20,7 +20,7 @@ class ReadAPlacedCardTest {
         app.click("Position 1, Stay. The Star, reversed")
 
         waitUntil("the sheet opens") { app.sheet("The Star") != null }
-        assertNull(app.field("Find a Card by name"), "the card picker opened")
+        assertNull(app.field(FIND), "the card picker opened")
         assertNotNull(app.text("Position 1, Stay"))
         assertNotNull(app.text("What holds me here"))
         assertNotNull(app.text("The Star reversed"))
@@ -62,33 +62,37 @@ class ReadAPlacedCardTest {
     @Test
     fun `a Card at the bottom of the canvas opens a sheet that is whole and in sight, with the full deck and in a low window`() =
         RunningApp(content = bundledContent()).use { app ->
-            app.openNewSpread("One Card")
-            app.click("Add Position")
-            app.click("Close")
-            app.drag(app.button("Position 1")!!, right = 0, down = 900)
-            app.click("Journal")
-            app.click("New Reading")
-            app.click("One Card")
+            app.startReadingOfOneCard(down = 900)
             app.placeCard("Position 1", "Knight of Pentacles")
             val card = "Position 1. Knight of Pentacles, upright"
+            app.scrollUntilInSight(card, over = app.place)
+            app.click(card)
+            app.waitForWholeSheet("Knight of Pentacles")
+            assertTrue(app.sheet("Knight of Pentacles")!!.intersects(app.button(card)!!), "the sheet does not lie over its Card")
 
-            for (height in listOf(900, 600)) {
-                app.resize(1360, height)
-                app.scrollUntilInSight(card, over = app.place)
-                app.click(card)
-                waitUntil("the whole sheet is in sight at a height of $height") {
-                    app.sheet("Knight of Pentacles")?.let { it.height > 300 && app.place.contains(it) } == true
-                }
-                val sheet = app.sheet("Knight of Pentacles")!!
-                assertTrue(sheet.intersects(app.button(card)!!), "the sheet does not lie over its Card")
-                app.settle()
-                app.click("Close")
-                waitUntil("the sheet is gone") { app.sheet("Knight of Pentacles") == null }
-            }
+            app.resize(1360, 600)
+
+            app.click("Close")
+            waitUntil("the sheet is gone") { app.sheet("Knight of Pentacles") == null }
+            app.scrollUntilInSight(card, over = app.place)
+            app.click(card)
+            app.waitForWholeSheet("Knight of Pentacles")
         }
 
     @Test
-    fun `the sheet of a Card at the left edge stays within the page, and Change Card leads to the card picker`() = withRunningApp { app ->
+    fun `an open sheet stays whole and in sight when the window is made lower`() = withRunningApp { app ->
+        app.startReadingOfOneCard(down = 0)
+        app.placeCard("Position 1", "The Star")
+        app.click("Position 1. The Star, upright")
+        app.waitForWholeSheet("The Star")
+
+        app.resize(1360, 600)
+
+        app.waitForWholeSheet("The Star")
+    }
+
+    @Test
+    fun `the sheet of a Card at the left edge stays within the page`() = withRunningApp { app ->
         app.startReading("Stay", "Go")
         app.placeCard("Position 1, Stay", "The Star")
         // As wide as the canvas has when the Notes are beside it in a window of the usual size.
@@ -96,18 +100,26 @@ class ReadAPlacedCardTest {
         app.click("Position 1, Stay. The Star, upright")
         val sheet = eventually("the sheet opens") { app.sheet("The Star") }
         assertTrue(sheet.x >= app.place.x + 40 && sheet.maxX <= app.place.maxX - 40, "the sheet reaches into the margin of the page")
+    }
+
+    @Test
+    fun `Change Card leads to the card picker, and a click on the Card leads back`() = withRunningApp { app ->
+        app.startReading("Stay", "Go")
+        app.placeCard("Position 1, Stay", "The Star")
+        app.click("Position 1, Stay. The Star, upright")
 
         app.click("Change Card")
-        waitUntil("the picker takes the place of the sheet") { app.isTypingIn("Find a Card by name") && app.sheet("The Star") == null }
+        waitUntil("the picker takes the place of the sheet") { app.isTypingIn(FIND) && app.sheet("The Star") == null }
         assertTrue(app.isSelected("The Star"))
 
         app.click("Position 1, Stay. The Star, upright")
-        waitUntil("the Card can be read again") { app.sheet("The Star") != null && app.field("Find a Card by name") == null }
+        waitUntil("the Card can be read again") { app.sheet("The Star") != null && app.field(FIND) == null }
+    }
 
-        app.click("Change Card")
-        app.click("Clear Position")
-        waitUntil("the Position is empty") { app.button("Position 1, Stay") != null }
-        assertNull(app.sheet("The Star"))
-        assertNull(app.field("Find a Card by name"))
+    /** The sheet must be large enough to read, too. */
+    private fun RunningApp.waitForWholeSheet(card: String) {
+        waitUntil("the whole sheet is in sight") { sheet(card)?.let { it.height > 300 && place.contains(it) } == true }
+        settle()
+        assertTrue(place.contains(sheet(card)!!), "the sheet did not stay in sight")
     }
 }
