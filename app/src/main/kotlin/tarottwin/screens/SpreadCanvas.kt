@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.toOffset
 import tarottwin.core.Canvas
 import tarottwin.core.Core
 import tarottwin.core.Orientation
@@ -65,6 +67,11 @@ class CanvasScale private constructor(val unit: Dp) {
 
     /** The upper left corner of the upright box around a Position. */
     fun corner(position: Position, density: Density) = pixels(position.middleX - position.reachAcross, position.middleY - position.reachDown, density)
+
+    /** The upright box around a Position, from the canvas's upper left corner. */
+    fun bounds(position: Position, density: Density): Rect = with(density) {
+        Rect(corner(position, this).toOffset(), Size((unit * position.reachAcross * 2).toPx(), (unit * position.reachDown * 2).toPx()))
+    }
 
     companion object {
         /**

@@ -91,6 +91,38 @@ class RunningApp(
         type(name)
     }
 
+    /**
+     * Makes a Spread with a Position of each of these names, one beside the other, and starts a Reading from it.
+     * Each Position has the same [meaning].
+     */
+    fun startReading(vararg positions: String, meaning: String = "") {
+        openNewSpread("Two Paths")
+        for ((index, name) in positions.withIndex()) {
+            click("Add Position")
+            waitUntil("the Position's name can be typed at once") { isTypingIn("Name of Position ${index + 1}") }
+            type(name)
+            if (meaning.isNotEmpty()) {
+                clickOn(field("Meaning")!!)
+                waitUntil("its meaning can be typed") { isTypingIn("Meaning") }
+                type(meaning)
+            }
+        }
+        click("Journal")
+        click("New Reading")
+        click("Two Paths")
+        waitUntil("the Reading is open") { button("Position 1, ${positions.first()}") != null }
+    }
+
+    /** Places a Card in an empty Position of the open Reading. */
+    fun placeCard(position: String, card: String, reversed: Boolean = false) {
+        click(position)
+        if (reversed) click("Reversed")
+        waitUntil("a name can be typed") { isTypingIn("Find a Card by name") }
+        type(card)
+        click(card)
+        waitUntil("$card is placed") { button("$position. $card, ${if (reversed) "reversed" else "upright"}") != null }
+    }
+
     /** Clicks a Card and waits for its sheet. */
     fun openCard(name: String): Rectangle {
         click(name)
@@ -191,6 +223,17 @@ class RunningApp(
     fun scrollDown(over: Rectangle) {
         robot.mouseMove(over.centerX.toInt(), over.centerY.toInt())
         robot.mouseWheel(3)
+    }
+
+    /** Turns the mouse wheel until a button is in sight, if it is not yet. */
+    fun scrollUntilInSight(button: String, over: Rectangle) {
+        waitUntil("the button \"$button\" is in sight") {
+            over.contains(button(button)!!) || run {
+                scrollDown(over)
+                false
+            }
+        }
+        settle()
     }
 
     /** Every pixel of the window, or of a [part] of the screen. */

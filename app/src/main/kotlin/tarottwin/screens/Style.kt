@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -97,6 +98,8 @@ object Type {
     /** The name of a part of a Lens: an Orientation or a Correspondence. */
     val lensPart = body.copy(color = Colors.inkSecondary).smallCapitals()
     val sheetTitle = literata(32, lineHeight = 1.2)
+    /** After a Card's name on its sheet: the Orientation it was pulled in. */
+    val sheetOrientation = SpanStyle(Colors.inkSecondary, 20.sp, fontStyle = FontStyle.Italic)
     val bodySecondary = body.copy(color = Colors.inkSecondary)
     /** Above what lies on the sky: a Reading by its day, and what it is called. */
     val dayOnSky = literata(18).copy(color = Colors.onSkySecondary).smallCapitals()
