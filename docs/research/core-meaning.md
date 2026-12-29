@@ -58,6 +58,8 @@ Checked on 2026-12-28.
 
 **The Major Arcana, approved by Kara on 2026-12-29.** *Overdone*: The Fool, The Emperor, The Hierophant, Strength, The Hermit, Wheel of Fortune, Justice. *Held back*: the other fifteen.
 
+**Wands, approved by Kara on 2026-12-29.** *Overdone*: Five, Eight, Nine, Knight, Queen, King. *Kept inside*: Page. *Held back*: the other seven. On the Eight and the Nine, Waite's opposite lists point to *held back*, and the pictures were followed instead.
+
 ### 3. Court Cards
 
 **A rank is a way of acting, not a kind of person.** The suit says what part of life; the rank says how someone goes about it. Anyone can act like any of the four. Write from these; they are not the finished text.
