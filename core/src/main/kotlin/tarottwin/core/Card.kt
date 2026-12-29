@@ -25,6 +25,8 @@ sealed interface Lens {
 
     data class CoreMeaning(val upright: OrientationMeaning, val reversed: OrientationMeaning) : Lens {
         override val type get() = LensType.CORE_MEANING
+
+        fun of(orientation: Orientation) = if (orientation == Orientation.UPRIGHT) upright else reversed
     }
 
     /** Suit & Element, Numerology, Colors, Symbols or Astrology: what the Card shares with other Cards. */

@@ -29,6 +29,26 @@ class ReduceMotionTest {
     }
 
     @Test
+    fun `the page jumps to an open sheet, and does not glide, when the computer is set to reduce motion`() {
+        computerReducesMotion = true
+        withApp { app ->
+            app.startReadingOfOneCard(down = 0)
+            app.placeCard("Position 1", "The Star")
+            val card = "Position 1. The Star, upright"
+            // So low that the page has to scroll before the whole sheet is in sight.
+            app.resize(1360, 600)
+            app.click(card)
+
+            val places = mutableListOf<Int>()
+            waitUntil("the sheet has been there for a while") {
+                app.sheet("The Star")?.let { places += it.y }
+                places.size > 20
+            }
+            assertTrue(places.distinct().size <= 2, "the page glided: $places")
+        }
+    }
+
+    @Test
     fun `a change to the setting is followed when the person comes back to the app`() = withApp { app ->
         assertTrue(app.isMoving())
 

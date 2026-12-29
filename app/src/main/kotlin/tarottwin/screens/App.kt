@@ -66,6 +66,7 @@ private val marginBelow = 56.dp
 @Composable
 fun App(core: Core, reduceMotion: Boolean) = CompositionLocalProvider(
     LocalReduceMotion provides reduceMotion,
+    scrollingIntoSight(reduceMotion),
     LocalTextSelectionColors provides TextSelectionColors(Colors.ink, Colors.writingSelection),
     LocalContextMenuRepresentation provides DefaultContextMenuRepresentation(
         backgroundColor = Colors.paper, textColor = Colors.ink, itemHoverColor = Colors.paperHover, disabledTextColor = Colors.inkSecondary,

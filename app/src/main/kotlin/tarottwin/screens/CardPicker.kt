@@ -13,9 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,15 +75,10 @@ fun CardPicker(core: Core, position: Position, placed: Map<Int, PlacedCard>, sca
     var nextOrientation by remember { mutableStateOf(Orientation.UPRIGHT) }
     val orientation = here?.orientation ?: nextOrientation
     val nameField = remember { FocusRequester() }
-    val picker = remember { BringIntoViewRequester() }
-    LaunchedEffect(Unit) {
-        nameField.requestFocus()
-        // In a low window, the page may have to scroll.
-        picker.bringIntoView()
-    }
+    LaunchedEffect(Unit) { nameField.requestFocus() }
 
     // Always as high, so that it stays still while the person types.
-    OverHalfOf(position, scale, Modifier.height(min(tallest, scale.height)).bringIntoViewRequester(picker).paper(), onClosed) {
+    OverHalfOf(position, scale, Modifier.height(min(tallest, scale.height)).keptInSight(tallest).paper(), onClosed) {
         Column(Modifier.padding(top = 18.dp)) {
             Column(Modifier.padding(horizontal = margin)) {
                 BasicText(
@@ -150,8 +144,8 @@ private fun Thumbnail(core: Core, card: CardSummary, chosen: Boolean, isPlaced: 
         }
         BasicText(
             card.name,
-            // The button already says its name.
-            Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { },
+            // A little wider than the picture, or "Hierophant" would be broken. The button already says its name.
+            Modifier.requiredWidth(thumbnailWidth + betweenCards - 1.dp).padding(top = 4.dp).clearAndSetSemantics { },
             if (isPlaced) Type.thumbnailNamePlaced else Type.thumbnailName,
         )
     }

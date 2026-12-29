@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import tarottwin.core.CardSummary
 import tarottwin.core.Core
@@ -65,7 +66,7 @@ fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
         }
         openId?.let { id ->
             key(id) {
-                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = maxWidth, tallest = tallestSheet) { openId = null }
+                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = DpSize(maxWidth, Dp.Infinity), tallest = tallestSheet) { openId = null }
             }
         }
     }

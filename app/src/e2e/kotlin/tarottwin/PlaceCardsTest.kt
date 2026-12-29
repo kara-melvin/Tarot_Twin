@@ -11,8 +11,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
-private const val FIND = "Find a Card by name"
-
 class PlaceCardsTest {
     @Test
     fun `Cards are chosen in the card picker, and are there when the app is opened again`() {
@@ -65,6 +63,7 @@ class PlaceCardsTest {
         val upright = app.pictureOf("Position 1, Stay. The Star, upright")
 
         app.click("Position 1, Stay. The Star, upright")
+        app.click("Change Card")
         waitUntil("the picker shows which Card it is") { app.isSelected("The Star") && app.isSelected("Upright") }
         app.click("Reversed")
         waitUntil("the picker stays open") { app.isSelected("The Star") && app.isSelected("Reversed") }
@@ -74,10 +73,12 @@ class PlaceCardsTest {
         assertTrue(difference(upright, reversed) > 30, "it looks the same upside down")
 
         app.click("Position 1, Stay. The Star, reversed")
+        app.click("Change Card")
         app.click("Queen of Wands")
         waitUntil("the Card is changed") { app.button("Position 1, Stay. Queen of Wands, reversed") != null }
 
         app.click("Position 1, Stay. Queen of Wands, reversed")
+        app.click("Change Card")
         app.click("Clear Position")
         waitUntil("the Position is empty") { app.button("Position 1, Stay") != null }
         assertNull(app.field(FIND), "the picker is still open")
@@ -110,33 +111,12 @@ class PlaceCardsTest {
 
     @Test
     fun `in a low window, the page scrolls until the card picker shows its Cards`() = withRunningApp { app ->
-        app.openNewSpread("One Card")
-        app.click("Add Position")
-        app.click("Close")
-        app.drag(app.button("Position 1")!!, right = 0, down = 220)
-        app.click("Journal")
-        app.click("New Reading")
-        app.click("One Card")
-        waitUntil("the Reading is open") { app.button("Position 1") != null }
+        app.startReadingOfOneCard(down = 220)
         app.resize(800, 600)
 
         app.click("Position 1")
 
         waitUntil("a whole Card is in sight") { app.button("The Star")?.let { it.maxY <= app.place.maxY } == true }
-    }
-
-    /** Makes a Spread with a Position of each of these names, one beside the other, and starts a Reading from it. */
-    private fun RunningApp.startReading(vararg positions: String) {
-        openNewSpread("Two Paths")
-        for ((index, name) in positions.withIndex()) {
-            click("Add Position")
-            waitUntil("the Position's name can be typed at once") { isTypingIn("Name of Position ${index + 1}") }
-            type(name)
-        }
-        click("Journal")
-        click("New Reading")
-        click("Two Paths")
-        waitUntil("the Reading is open") { button("Position 1, ${positions.first()}") != null }
     }
 
     /** A Card on the canvas without its edge, once the light around it is gone and it has faded in. */
