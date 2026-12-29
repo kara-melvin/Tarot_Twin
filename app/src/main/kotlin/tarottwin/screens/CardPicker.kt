@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -150,8 +151,8 @@ private fun Thumbnail(core: Core, card: CardSummary, chosen: Boolean, isPlaced: 
         }
         BasicText(
             card.name,
-            // The button already says its name.
-            Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { },
+            // A little wider than the picture, or "Hierophant" would be broken. The button already says its name.
+            Modifier.requiredWidth(thumbnailWidth + betweenCards - 1.dp).padding(top = 4.dp).clearAndSetSemantics { },
             if (isPlaced) Type.thumbnailNamePlaced else Type.thumbnailName,
         )
     }
