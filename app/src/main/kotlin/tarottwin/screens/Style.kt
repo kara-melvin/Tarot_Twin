@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import tarottwin.core.Format
 import tarottwin.core.Ink
 import tarottwin.core.LetterSize
+import tarottwin.core.ParagraphKind
 
 // The visual style's values (issue #18). The screens name colors, shadows, grains and type by their role
 // and never hold such a value of their own, so a theme only has to replace what is in this file.
@@ -141,11 +142,12 @@ object Type {
     val writingLarge = literata(24).onRules()
     /** What is different about a heading in the person's writing. */
     val writingHeading = literata(24).copy(fontWeight = FontWeight.SemiBold).toSpanStyle()
-    private val writingSizes = mapOf(LetterSize.SMALL to 14, LetterSize.LARGE to 22, LetterSize.VERY_LARGE to 28)
-        .mapValues { (_, size) -> literata(size).run { SpanStyle(fontSize = fontSize, fontFamily = fontFamily) } }
+    // Larger than 28, letters would not fit between the ruled lines.
+    private val writingSizes = letterSizes(small = 14, large = 22, veryLarge = 28)
+    private val headingSizes = letterSizes(small = 18, large = 26, veryLarge = 28)
 
-    /** What is different about letters in this [format] from the rest of their line. */
-    fun writing(format: Format) = (writingSizes[format.size] ?: SpanStyle()).copy(
+    /** What is different about letters in this [format] from the rest of their line, which is of this [kind]. */
+    fun lettersIn(format: Format, kind: ParagraphKind) = ((if (kind == ParagraphKind.HEADING) headingSizes else writingSizes)[format.size] ?: SpanStyle()).copy(
         color = if (format.ink == Format().ink) Color.Unspecified else Colors.of(format.ink),
         fontWeight = if (format.bold) FontWeight.Bold else null,
         fontStyle = if (format.italic) FontStyle.Italic else null,
@@ -160,6 +162,11 @@ object Type {
     val thumbnailNamePlaced = positionName.copy(color = Colors.inkSecondary)
     val close = literata(28, lineHeight = 1.0)
 }
+
+/** The normal size is not among them: it is that of the line. */
+private fun letterSizes(small: Int, large: Int, veryLarge: Int) =
+    mapOf(LetterSize.SMALL to small, LetterSize.LARGE to large, LetterSize.VERY_LARGE to veryLarge)
+        .mapValues { (_, size) -> literata(size).run { SpanStyle(fontSize = fontSize, fontFamily = fontFamily) } }
 
 private fun literata(size: Int, lineHeight: Double = 1.6): TextStyle {
     // Literata's letters are drawn differently at each size. A browser asks for that by itself; Compose

@@ -75,9 +75,9 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
 
     fun toggleUnderline() = change(draft.toggleUnderline())
 
-    fun write(ink: Ink) = change(draft.write(ink))
+    fun setInk(ink: Ink) = change(draft.withInk(ink))
 
-    fun write(size: LetterSize) = change(draft.write(size))
+    fun setLetterSize(size: LetterSize) = change(draft.withLetterSize(size))
 
     fun toggleKind(kind: ParagraphKind) = change(draft.toggleKind(kind))
 
@@ -186,7 +186,7 @@ private fun TextFieldBuffer.show(draft: Draft) {
 /** How the parts of a Draft look that do not look like the rest. A heading comes first, so that what is bold in it is bolder. */
 private fun Draft.styles(): List<Pair<TextRange, SpanStyle>> =
     lines.filter { it.kind == ParagraphKind.HEADING && it.start < it.end }.map { TextRange(it.start, it.end) to Type.writingHeading } +
-        runs.filter { it.format != Format() }.map { TextRange(it.start, it.end) to Type.writing(it.format) }
+        runs.filter { it.format != Format() }.map { TextRange(it.start, it.end) to Type.lettersIn(it.format, it.kind) }
 
 /** Ruled lines on which the person writes with formatting. It is as high as [lines] let it be, unless [modifier] says how high, and longer writing scrolls in it. */
 @Composable

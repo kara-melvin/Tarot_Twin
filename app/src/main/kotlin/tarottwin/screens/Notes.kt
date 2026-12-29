@@ -124,7 +124,7 @@ private fun Inks(state: FormattedFieldState, suffix: String) = Row {
         Box(
             Modifier
                 .size(24.dp, 34.dp)
-                .formattingButton("${ink.label} ink$suffix", on, interactions) { state.write(ink) },
+                .formattingButton("${ink.label} ink$suffix", on, interactions) { state.setInk(ink) },
             Alignment.Center,
         ) {
             if (on || hovered) Box(Modifier.size(22.dp).border(1.5.dp, if (on) Colors.ink else Colors.paperEdge, CircleShape))
@@ -136,7 +136,7 @@ private fun Inks(state: FormattedFieldState, suffix: String) = Row {
 @Composable
 private fun LetterSizes(state: FormattedFieldState, suffix: String) = Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
     for (size in LetterSize.entries) {
-        FormattingButton("${size.label} letters$suffix", state.draft.size == size, { state.write(size) }, width = 26.dp) {
+        FormattingButton("${size.label} letters$suffix", state.draft.letterSize == size, { state.setLetterSize(size) }, width = 26.dp) {
             BasicText("A", style = Type.sizeButtons.getValue(size))
         }
     }

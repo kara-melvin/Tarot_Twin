@@ -66,22 +66,22 @@ class DraftTest {
     fun `the chosen words get an ink and a size, which are unknown where they are not all the same`() {
         val draft = Draft(written("She *kneels*"))
         assertEquals(Ink.BLACK_BROWN, draft.ink)
-        assertEquals(LetterSize.NORMAL, draft.size)
+        assertEquals(LetterSize.NORMAL, draft.letterSize)
 
-        val rust = draft.choose("kneels").write(Ink.RUST).write(LetterSize.LARGE)
+        val rust = draft.choose("kneels").withInk(Ink.RUST).withLetterSize(LetterSize.LARGE)
         assertEquals(listOf(Run("She "), Run("kneels", Format(bold = true, ink = Ink.RUST, size = LetterSize.LARGE))), rust.document.paragraphs.single().runs)
         assertEquals(Ink.RUST, rust.ink)
-        assertEquals(LetterSize.LARGE, rust.size)
+        assertEquals(LetterSize.LARGE, rust.letterSize)
         assertNull(rust.selectAll().ink)
-        assertNull(rust.selectAll().size)
+        assertNull(rust.selectAll().letterSize)
 
-        val plain = rust.selectAll().write(Ink.BLACK_BROWN).write(LetterSize.NORMAL)
+        val plain = rust.selectAll().withInk(Ink.BLACK_BROWN).withLetterSize(LetterSize.NORMAL)
         assertEquals(draft.document, plain.document)
     }
 
     @Test
     fun `with nothing chosen, an ink and a size are for what is typed next, also on the next line`() {
-        val draft = Draft(written("She ")).cursorAfter("She ").write(Ink.NAVY).write(LetterSize.SMALL)
+        val draft = Draft(written("She ")).cursorAfter("She ").withInk(Ink.NAVY).withLetterSize(LetterSize.SMALL)
         assertEquals(written("She "), draft.document)
         assertEquals(Ink.NAVY, draft.ink)
 
@@ -91,10 +91,18 @@ class DraftTest {
     }
 
     @Test
-    fun `choosing the ink or the size that is there already is nothing to undo`() {
-        val draft = Draft(written("She kneels")).choose("kneels").write(Ink.TEAL)
+    fun `an ink that was asked for stays so when the only letter written in it is deleted`() {
+        val navy = Draft(FormattedText()).withInk(Ink.NAVY)
 
-        assertEquals(written("She kneels"), draft.write(Ink.TEAL).write(LetterSize.NORMAL).undo().document)
+        assertEquals(Ink.NAVY, navy.type("x").backspace().ink)
+        assertEquals(listOf(Run("y", Format(ink = Ink.NAVY))), navy.type("x").backspace().type("y").document.paragraphs.single().runs)
+    }
+
+    @Test
+    fun `choosing the ink or the size that is there already is nothing to undo`() {
+        val draft = Draft(written("She kneels")).choose("kneels").withInk(Ink.TEAL)
+
+        assertEquals(written("She kneels"), draft.withInk(Ink.TEAL).withLetterSize(LetterSize.NORMAL).undo().document)
     }
 
     @Test
@@ -221,6 +229,7 @@ class DraftTest {
         assertEquals(listOf(ParagraphKind.HEADING, ParagraphKind.BODY), draft.lines.map { it.kind })
         assertEquals(listOf("Star", "a b"), draft.lines.map { draft.text.substring(it.start, it.end).filter { letter -> letter in "Star ab" } })
         assertEquals(listOf("b"), draft.runs.filter { it.format.bold }.map { draft.text.substring(it.start, it.end) })
+        assertEquals(listOf("Star"), draft.runs.filter { it.kind == ParagraphKind.HEADING }.map { draft.text.substring(it.start, it.end) })
     }
 
     @Test
@@ -381,7 +390,7 @@ class DraftTest {
                     "Enter" to { draft.type(from, to, "\n") },
                     "delete" to { draft.type(from, to, "") },
                     "bold" to { draft.toggleBold() },
-                    "ink" to { draft.write(Ink.entries.random(random)) },
+                    "ink" to { draft.withInk(Ink.entries.random(random)) },
                     "heading" to { draft.toggleKind(ParagraphKind.HEADING) },
                     "bullet" to { draft.toggleKind(ParagraphKind.BULLET) },
                     "paste" to { draft.paste(pasted) },

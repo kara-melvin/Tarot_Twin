@@ -30,8 +30,8 @@ data class DraftLine(val start: Int, val end: Int, val kind: ParagraphKind) {
     internal val lettersStart get() = start + kind.marker.length
 }
 
-/** A part of the text of a [Draft] that has the same [format] throughout. */
-data class DraftRun(val start: Int, val end: Int, val format: Format)
+/** A part of the text of a [Draft] that has the same [format] throughout, in a line of this [kind]. */
+data class DraftRun(val start: Int, val end: Int, val format: Format, val kind: ParagraphKind)
 
 /** The text in a field at one moment, with the [formats] of its characters. */
 private data class Snapshot(val text: String, val formats: List<Format>, val selection: Selection) {
@@ -57,7 +57,7 @@ private data class Snapshot(val text: String, val formats: List<Format>, val sel
 
     fun runs(line: DraftLine): List<DraftRun> {
         val starts = (line.lettersStart until line.end).filter { it == line.lettersStart || formats[it] != formats[it - 1] }
-        return starts.zip(starts.drop(1) + line.end) { start, end -> DraftRun(start, end, formats[start]) }
+        return starts.zip(starts.drop(1) + line.end) { start, end -> DraftRun(start, end, formats[start], line.kind) }
     }
 
     fun lineAt(at: Int) = lines.last { it.start <= at }
@@ -241,7 +241,7 @@ class Draft private constructor(
     val ink: Ink? get() = chosenFormats.map { it.ink }.distinct().singleOrNull()
 
     /** Null if what is chosen is not all of one size. */
-    val size: LetterSize? get() = chosenFormats.map { it.size }.distinct().singleOrNull()
+    val letterSize: LetterSize? get() = chosenFormats.map { it.size }.distinct().singleOrNull()
 
     /** What the chosen lines are, or [ParagraphKind.BODY] if they are not all the same. */
     val kind: ParagraphKind get() = now.chosenLines.map { it.kind }.distinct().singleOrNull() ?: ParagraphKind.BODY
@@ -266,7 +266,10 @@ class Draft private constructor(
             else -> null
         }
         val beginsWord = step == ByLetter.TYPING && from > 0 && text[from - 1].isWhitespace() && !written.first().isWhitespace()
-        return next(now.withTyped(from, to, written, formatForTyping), step, joins = step != null && step == lastStep && !beginsWord)
+        val typed = now.withTyped(from, to, written, formatForTyping)
+        // A slip of the first letter does not take away the format that was asked for.
+        val keepsFormat = step == ByLetter.DELETING && typed.lineAt(typed.selection.end).let { it.lettersStart == it.end }
+        return next(typed, step, joins = step != null && step == lastStep && !beginsWord, nextFormat = formatForTyping.takeIf { keepsFormat })
     }
 
     fun selectAll(): Draft = select(Selection(0, text.length))
@@ -297,9 +300,9 @@ class Draft private constructor(
 
     fun toggleUnderline(): Draft = isUnderlined.let { was -> format { it.copy(underline = !was) } }
 
-    fun write(ink: Ink): Draft = if (ink == this.ink) this else format { it.copy(ink = ink) }
+    fun withInk(ink: Ink): Draft = if (ink == this.ink) this else format { it.copy(ink = ink) }
 
-    fun write(size: LetterSize): Draft = if (size == this.size) this else format { it.copy(size = size) }
+    fun withLetterSize(size: LetterSize): Draft = if (size == letterSize) this else format { it.copy(size = size) }
 
     /** Changes what is chosen or, if nothing is, what is typed next. */
     private fun format(change: (Format) -> Format): Draft =

@@ -27,7 +27,7 @@ data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
     fun encode(): String = toJson().toString()
 
     companion object {
-        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. Formatting of letters that only a newer version of the app has is left out. */
+        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. A kind of formatting that only a newer version of the app has is left out, but an ink or a size that this one does not know is refused. */
         fun decode(text: String): FormattedText = Json.parseToJsonElement(text).jsonArray.formattedText()
     }
 }
@@ -55,7 +55,7 @@ data class Format(
 /** The colors in which the person can write. */
 enum class Ink { BLACK_BROWN, OXBLOOD, FOREST_GREEN, NAVY, PLUM, RUST, TEAL, PENCIL_GREY }
 
-/** How large letters are. [NORMAL] is the size of the line they are in, which is larger in a heading. The others are the same in every line. */
+/** How large letters are compared with the rest of the line they are in. In a heading, every size but the largest is larger than elsewhere. */
 enum class LetterSize { SMALL, NORMAL, LARGE, VERY_LARGE }
 
 internal const val PLAIN_BULLET = "• "

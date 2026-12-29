@@ -274,7 +274,7 @@ class NotesTest {
         }
     }
 
-    /** The paper and everything else on it are brown. */
+    /** All that is in the field is brown unless it is written in another ink. */
     private fun RunningApp.showsBlueInNotes() = picture(field("Notes")!!).any { pixel -> Color(pixel).run { blue > red + 40 } }
 
     private fun RunningApp.chooseInMenu(item: String) {
