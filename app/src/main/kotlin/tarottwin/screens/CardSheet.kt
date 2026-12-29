@@ -51,7 +51,7 @@ private val growing = tween<Float>(280, easing = CubicBezierEasing(0.16f, 0.9f, 
 private val shrinking = tween<Float>(190, easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.4f))
 
 /** What the sheet of a Card in a Reading says besides what it says of the Card. */
-class CardInReading(val position: Position, val orientation: Orientation, val onChange: () -> Unit)
+class CardInReading(val readingId: String, val position: Position, val orientation: Orientation, val onChange: () -> Unit)
 
 /**
  * A Card's paper sheet. It lies [over] its Card, as far as it can in the space [within] which it must stay, and is
@@ -114,6 +114,7 @@ fun CardSheet(
             PaperRule(Modifier.padding(start = margin, top = 14.dp, end = margin))
             // Everything under the heading is one part, so that a second tab, "Mine", can take its place in version 2.
             Lenses(core, card.lenses, margin, Modifier.weight(1f, fill = false), inReading?.orientation) {
+                inReading?.let { PositionNote(core, it.readingId, it.position.number, Modifier.padding(top = 14.dp, bottom = 8.dp)) }
                 Artwork(
                     core,
                     card.id,

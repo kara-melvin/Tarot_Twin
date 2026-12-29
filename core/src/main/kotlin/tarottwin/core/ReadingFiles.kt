@@ -10,8 +10,8 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
-/** Format 1 had no Cards, and format 2 no Notes. */
-private const val FORMAT = 3
+/** Format 1 had no Cards, format 2 no Notes, and format 3 no Reading Question and no Position notes. */
+private const val FORMAT = 4
 
 /** The saved Readings: one document each. The Cards in them are among [cardIds]. */
 internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) {
@@ -20,8 +20,10 @@ internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) 
     fun read(): SavedDocuments<Reading> = documents.read { id, document ->
         val cards = if (document.format() < 2) emptyMap() else document.cards()
         val notes = if (document.format() < 3) FormattedText() else document.notes()
+        val question = if (document.format() < 4) "" else document.text("question")
+        val positionNotes = if (document.format() < 4) emptyMap() else document.positionNotes()
         cards.values.find { it.cardId !in cardIds }?.let { throw IllegalArgumentException("There is no Card \"${it.cardId}\"") }
-        Reading(id, document.time("started"), document.text("spread"), document.positions(), cards, notes)
+        Reading(id, document.time("started"), document.text("spread"), document.positions(), cards, notes, question, positionNotes)
     }
 
     fun write(reading: Reading) = documents.write(reading.id) {
@@ -30,6 +32,8 @@ internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) 
         putPositions(reading.positions)
         putCards(reading.cards)
         put("notes", reading.notes.toJson())
+        put("question", reading.question)
+        putPositionNotes(reading.positionNotes)
     }
 }
 
@@ -41,6 +45,13 @@ private fun JsonObject.cards(): Map<Int, PlacedCard> {
 }
 
 private fun JsonObject.notes() = array("notes").formattedText()
+
+private fun JsonObject.positionNotes(): Map<Int, FormattedText> {
+    val notes = array("positionNotes").map { it.jsonObject }
+    val written = notes.associate { it.whole("position") to it.array("note").formattedText() }
+    require(written.size == notes.size) { "Two of its notes are on one Position" }
+    return written
+}
 
 private fun JsonObject.orientation(): Orientation {
     val saved = text("orientation")
@@ -55,6 +66,15 @@ private fun JsonObjectBuilder.putCards(cards: Map<Int, PlacedCard>) = putJsonArr
             put("position", number)
             put("card", card.cardId)
             put("orientation", card.orientation.saved)
+        },
+    )
+}
+
+private fun JsonObjectBuilder.putPositionNotes(notes: Map<Int, FormattedText>) = putJsonArray("positionNotes") {
+    for ((number, note) in notes.toSortedMap()) add(
+        buildJsonObject {
+            put("position", number)
+            put("note", note.toJson())
         },
     )
 }

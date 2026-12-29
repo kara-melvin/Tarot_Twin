@@ -20,6 +20,9 @@ data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
             paragraph.runs.joinToString("", if (paragraph.kind == ParagraphKind.BULLET) PLAIN_BULLET else "") { it.text }
         }
 
+    /** Whether there are no letters in it, although there may be empty lines and bullets. */
+    val isBlank: Boolean get() = paragraphs.all { it.runs.isEmpty() }
+
     /** All of it as one text, for [decode]. */
     fun encode(): String = toJson().toString()
 
