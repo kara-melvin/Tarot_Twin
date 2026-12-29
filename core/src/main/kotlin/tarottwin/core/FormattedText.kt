@@ -2,7 +2,6 @@ package tarottwin.core
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -25,8 +24,8 @@ data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
     fun encode(): String = toJson().toString()
 
     companion object {
-        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. */
-        fun decode(text: String): FormattedText = Json.parseToJsonElement(text).formattedText()
+        /** Reads what [encode] made, and refuses anything else with an [IllegalArgumentException]. Formatting of letters that only a newer version of the app has is left out. */
+        fun decode(text: String): FormattedText = Json.parseToJsonElement(text).jsonArray.formattedText()
     }
 }
 
@@ -63,12 +62,12 @@ internal fun FormattedText.toJson(): JsonArray = buildJsonArray {
     )
 }
 
-internal fun JsonElement.formattedText() = FormattedText(jsonArray.map { it.jsonObject.paragraph() })
+internal fun JsonArray.formattedText() = FormattedText(map { it.jsonObject.paragraph() })
 
 private fun JsonObject.paragraph(): Paragraph {
     val saved = text("kind")
     val kind = requireNotNull(ParagraphKind.entries.find { it.saved == saved }) { "There is no kind of paragraph \"$saved\"" }
-    val runs = requireNotNull(this["runs"]) { "It has no runs" }.jsonArray.map { it.jsonObject }
+    val runs = array("runs").map { it.jsonObject }
     return Paragraph(kind, runs.map { Run(it.text("text"), Format(bold = it.isTrue("bold"))) })
 }
 

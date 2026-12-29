@@ -3,7 +3,6 @@ package tarottwin.core
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -35,13 +34,13 @@ internal class ReadingFiles(dataFolder: Path, private val cardIds: Set<String>) 
 }
 
 private fun JsonObject.cards(): Map<Int, PlacedCard> {
-    val cards = requireNotNull(this["cards"]) { "It has no cards" }.jsonArray.map { it.jsonObject }
+    val cards = array("cards").map { it.jsonObject }
     val placed = cards.associate { it.whole("position") to PlacedCard(it.text("card"), it.orientation()) }
     require(placed.size == cards.size) { "Two of its Cards are in one Position" }
     return placed
 }
 
-private fun JsonObject.notes() = requireNotNull(this["notes"]) { "It has no notes" }.formattedText()
+private fun JsonObject.notes() = array("notes").formattedText()
 
 private fun JsonObject.orientation(): Orientation {
     val saved = text("orientation")

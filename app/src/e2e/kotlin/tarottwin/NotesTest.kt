@@ -5,6 +5,7 @@ import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.event.KeyEvent.VK_A
+import java.awt.event.KeyEvent.VK_ALT
 import java.awt.event.KeyEvent.VK_B
 import java.awt.event.KeyEvent.VK_BACK_SPACE
 import java.awt.event.KeyEvent.VK_C
@@ -94,7 +95,7 @@ class NotesTest {
 
             RunningApp(data).use { app ->
                 app.click("Journal")
-                app.click(app.buttons().single { it.startsWith("Two Paths, ") })
+                app.click(eventually("the Reading is listed") { app.buttons().find { it.startsWith("Two Paths, ") } })
                 waitUntil("the Notes are there") { app.writtenNotes() == "The Star\nShe kneels there\nhope\nwater" }
                 app.openNotes()
                 app.control(VK_HOME)
@@ -129,13 +130,19 @@ class NotesTest {
         waitUntil("other programs can paste it") { clipboardText() == "• hope" }
         app.control(VK_X)
         waitUntil("it is cut") { app.writtenNotes() == "" }
-        app.waitForFormat()
+        // An empty bullet is left.
+        app.waitForFormat("Bullets")
 
         app.control(VK_Z)
         waitUntil("it is back") { app.writtenNotes() == "hope" }
         app.waitForFormat("Bold", "Bullets")
         app.control(VK_Y)
         waitUntil("it is cut again") { app.writtenNotes() == "" }
+        // Undo as well, on Windows.
+        app.holding(VK_ALT) { app.press(VK_BACK_SPACE) }
+        waitUntil("it is back again") { app.writtenNotes() == "hope" }
+        app.control(VK_Y)
+        waitUntil("it is cut for the last time") { app.writtenNotes() == "" }
 
         app.control(VK_V)
         waitUntil("it is pasted") { app.writtenNotes() == "hope" }
@@ -150,7 +157,7 @@ class NotesTest {
     fun `the right-click menu copies and pastes with the formatting too`() = withRunningApp { app ->
         app.startReading("Stay")
         app.openNotes()
-        app.click("Heading")
+        app.click("Bold")
         app.type("hope")
         app.control(VK_A)
 
@@ -159,7 +166,7 @@ class NotesTest {
         app.waitForFormat()
         app.chooseInMenu("Paste")
         waitUntil("it is pasted") { app.writtenNotes() == "hope" }
-        app.waitForFormat("Heading")
+        app.waitForFormat("Bold")
     }
 
     @Test

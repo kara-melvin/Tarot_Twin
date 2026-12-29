@@ -44,11 +44,7 @@ import tarottwin.core.Position
 
 private val underHeading = 28.dp
 
-private val widestNotes = 380.dp
 private val narrowestNotes = 280.dp
-
-/** Between the Notes and the canvas. The card picker may reach a little into it. */
-private val besideNotes = 44.dp
 
 /**
  * One Reading: its Notes, and beside them what lies on the sky. Only the sky scrolls, so the Notes stay where they are and
@@ -59,9 +55,9 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValue
     val start = margins.calculateStartPadding(LocalLayoutDirection.current)
     val end = margins.calculateEndPadding(LocalLayoutDirection.current)
     val top = margins.calculateTopPadding()
-    val besideCanvas = start + besideNotes + end
-    val notesWidth = (maxWidth - besideCanvas - narrowestCanvas).coerceIn(narrowestNotes, widestNotes)
-    val skyWidth = (maxWidth - besideCanvas - notesWidth).coerceAtLeast(narrowestCanvas)
+    val margin = start + besideCanvas + end
+    val notesWidth = (maxWidth - margin - narrowestCanvas).coerceIn(narrowestNotes, paperBesideCanvas)
+    val skyWidth = (maxWidth - margin - notesWidth).coerceAtLeast(narrowestCanvas)
 
     Row {
         Notes(core, id, Modifier.padding(start = start, top = top).size(notesWidth, visibleHeight))
@@ -71,11 +67,11 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValue
                 // The margins are inside what scrolls. Outside it, they would cut off the card picker and the light around the Cards.
                 ReadingOnSky(
                     core, id, skyWidth, visibleHeight,
-                    Modifier.padding(start = besideNotes, top = top, end = end, bottom = margins.calculateBottomPadding()),
+                    Modifier.padding(start = besideCanvas, top = top, end = end, bottom = margins.calculateBottomPadding()),
                 )
             }
             HorizontalScrollbar(
-                rememberScrollbarAdapter(sideways), Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth(), style = paperScrollbar,
+                rememberScrollbarAdapter(sideways), Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth(), style = skyScrollbar,
             )
         }
     }
@@ -152,11 +148,11 @@ private fun PlacedCardSheet(
     core: Core, position: Position, placed: PlacedCard, scale: CanvasScale, width: Dp, visibleHeight: Dp, onChange: () -> Unit, onClosed: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val besideCanvas = with(density) { ((width - scale.width) / 2).toPx() }
+    val left = with(density) { ((width - scale.width) / 2).toPx() }
     CardSheet(
         core,
         remember { core.getCard(placed.cardId) },
-        over = scale.bounds(position, density).translate(besideCanvas, 0f),
+        over = scale.bounds(position, density).translate(left, 0f),
         within = DpSize(width, scale.height),
         tallest = min(visibleHeight, scale.height),
         Modifier.keptInSight(visibleHeight),

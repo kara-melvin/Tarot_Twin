@@ -257,6 +257,50 @@ class DraftTest {
     }
 
     @Test
+    fun `a bullet of which all words are chosen stays one when they are replaced or cut, however they were chosen`() {
+        val draft = Draft(written("one", "- two three"))
+        // A triple click chooses the whole line, with its invisible beginning.
+        val line = draft.lines.last()
+        val tripleClick = draft.select(Selection(line.start, line.end))
+
+        for (chosen in listOf(tripleClick, draft.choose("two three"))) {
+            assertEquals(written("one", "- x"), chosen.type("x").document)
+            assertEquals(written("one", "- "), chosen.deleteChosen().document)
+            assertEquals(written("- two three"), chosen.chosen)
+        }
+        assertEquals(written("- "), Draft(written("- one", "# two")).selectAll().deleteChosen().document)
+    }
+
+    @Test
+    fun `a line that is deleted with its line break leaves the next one what it is`() {
+        for (next in listOf("two", "- two", "# two")) {
+            val draft = Draft(written("# one", next))
+            // Shift and the Down key, from the beginning of the line.
+            val chosen = draft.select(Selection(draft.cursorBefore("one").selection.end, draft.cursorBefore("two").selection.end))
+
+            assertEquals(written(next), chosen.deleteChosen().document)
+            assertEquals(written("# one", ""), chosen.chosen)
+            assertEquals(written("# one", next), chosen.deleteChosen().paste(chosen.chosen).document)
+        }
+        // The Delete key, on an empty line.
+        assertEquals(written("- two"), Draft(written("", "- two")).type(0, 1, "").document)
+    }
+
+    @Test
+    fun `a whole line that is pasted into the middle of a bullet leaves the rest of it a bullet`() {
+        assertEquals(written("- tone", "- wo"), Draft(written("- two")).cursorAfter("t").paste(written("one", "")).document)
+    }
+
+    @Test
+    fun `Enter replaces what is chosen, also from an empty bullet on`() {
+        val draft = Draft(written("- ", "- two", "three"))
+        val chosen = draft.select(Selection(draft.selection.end, draft.cursorAfter("two").selection.end))
+
+        assertEquals(written("- ", "- ", "three"), chosen.type("\n").document)
+        assertEquals(written("- ", "- "), Draft(written("- one")).choose("one").type("\n").document)
+    }
+
+    @Test
     fun `whatever is done, a Draft is what its document says, and undo leads back to the beginning`() {
         val random = Random(28)
         repeat(300) {

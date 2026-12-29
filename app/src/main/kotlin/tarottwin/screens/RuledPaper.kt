@@ -28,11 +28,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /** How far a ruled line lies under the feet of the letters. */
 private val underWriting = 4.dp
+
+/** How wide ruled paper is beside a canvas, and how far from it. What lies over the canvas may reach a little into that space. */
+val paperBesideCanvas = 380.dp
+val besideCanvas = 44.dp
+
+/** The height of a line of writing. It is a whole number of pixels, or Compose rounds each line and the writing drifts off the rules. */
+fun Density.ruledLinePixels() = ruledLine.toPx().roundToInt()
 
 /** Paper that the person writes on, with a second sheet showing underneath at a slight angle. It is as high as what is on it, unless [modifier] says how high. */
 @Composable
@@ -55,8 +63,7 @@ fun RuledField(
     lines: Int = 1,
 ) {
     val density = LocalDensity.current
-    // A whole number of pixels, or Compose rounds each line and the writing drifts off the rules.
-    val line = with(density) { ruledLine.toPx().roundToInt() }
+    val line = density.ruledLinePixels()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     // The field says its name itself.

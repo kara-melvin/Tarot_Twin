@@ -49,7 +49,6 @@ import tarottwin.core.Draft
 import tarottwin.core.FormattedText
 import tarottwin.core.ParagraphKind
 import tarottwin.core.Selection
-import kotlin.math.roundToInt
 
 /** How far to the left of the writing the dot of a bullet is. */
 private val besideWriting = 11.dp
@@ -76,13 +75,13 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
 
     fun redo() = change(draft.redo())
 
-    fun selectAll() = change(draft.select(Selection(0, draft.text.length)))
+    fun selectAll() = change(draft.selectAll())
 
     /** Whether that was possible. */
     fun copy(): Boolean = !draft.selection.isEmpty && copyToClipboard(draft.chosen)
 
     fun cut() {
-        if (copy()) change(draft.type(draft.selection.min, draft.selection.max, ""))
+        if (copy()) change(draft.deleteChosen())
     }
 
     fun paste() = when (val copied = copiedText()) {
@@ -104,7 +103,7 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
 
     private fun show() = field.edit { show(draft) }
 
-    /** Whether the last key that was pressed moves the cursor one step to the left. */
+    /** Whether a Left key is down, so that it is what moves the cursor. */
     private var stepLeft = false
 
     /** Runs on everything the person does in the field, before it is seen. */
@@ -122,13 +121,12 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
         show(draft)
     }
 
-    /** Takes the keys for formatting, and those that Compose would answer with plain text. */
+    /** Takes the keys for formatting, and all those with which Compose would undo, copy, cut or paste plain text by itself. */
     internal fun onKey(event: KeyEvent): Boolean {
         val action = actionOf(event)
-        if (event.type == KeyEventType.KeyDown) {
-            stepLeft = event.key == Key.DirectionLeft
-            action?.invoke()
-        }
+        val isDown = event.type == KeyEventType.KeyDown
+        stepLeft = isDown && (event.key == Key.DirectionLeft || event.key == Key.NumPadDirectionLeft)
+        if (isDown) action?.invoke()
         return action != null
     }
 
@@ -142,13 +140,19 @@ class FormattedFieldState(written: FormattedText, private val onWritten: (Format
                 Key.B -> ::toggleBold
                 Key.Z -> ::undo
                 Key.Y -> ::redo
-                Key.C, Key.Insert -> ({ copy() })
+                Key.C, Key.Insert, Key.NumPadInsert -> ({ copy() })
                 Key.X -> ::cut
                 Key.V -> ::paste
                 else -> null
             }
-            event.isShiftPressed && event.key == Key.Insert -> ::paste
+            event.isShiftPressed && (event.key == Key.Insert || event.key == Key.NumPadInsert) -> ::paste
             event.isShiftPressed && event.key == Key.Delete -> ::cut
+            // On Windows, this is Undo in Compose.
+            event.isAltPressed && event.key == Key.Backspace -> ::undo
+            // Some keyboards have keys of their own for these.
+            event.key == Key.Copy -> ({ copy() })
+            event.key == Key.Cut -> ::cut
+            event.key == Key.Paste -> ::paste
             else -> null
         }
     }
@@ -176,7 +180,7 @@ private fun Draft.styles(): List<Pair<TextRange, SpanStyle>> =
 @Composable
 fun FormattedField(name: String, state: FormattedFieldState, scroll: ScrollState, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
-    val line = with(density) { ruledLine.toPx().roundToInt() }
+    val line = density.ruledLinePixels()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     CompositionLocalProvider(LocalTextContextMenu provides remember(state) { FormattedMenu(state) }) {

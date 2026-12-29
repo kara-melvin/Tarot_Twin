@@ -1,11 +1,13 @@
 package tarottwin.core
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
@@ -67,6 +69,8 @@ internal fun JsonObject.format(): Int = whole("format")
 
 internal fun JsonObject.text(part: String): String =
     requireNotNull((this[part] as? JsonPrimitive)?.takeIf { it.isString }) { "It has no $part" }.content
+
+internal fun JsonObject.array(part: String): JsonArray = requireNotNull(this[part]) { "It has no $part" }.jsonArray
 
 internal fun JsonObject.whole(part: String): Int =
     requireNotNull((this[part] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull) { "It has no $part" }

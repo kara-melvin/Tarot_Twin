@@ -3,14 +3,13 @@ package tarottwin.core
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /** The Positions of a Spread or a Reading. They are saved in the order of their numbers, so the numbers themselves are not. */
 internal fun JsonObject.positions(rotated: Boolean = true): List<Position> {
-    val positions = requireNotNull(this["positions"]) { "It has no positions" }.jsonArray
+    val positions = array("positions")
     return positions.mapIndexed { index, position -> position.jsonObject.position(index + 1, rotated) }
 }
 

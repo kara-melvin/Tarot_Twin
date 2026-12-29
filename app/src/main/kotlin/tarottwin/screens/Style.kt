@@ -63,6 +63,8 @@ val paperScrollbar = ScrollbarStyle(
     hoverColor = Colors.inkSecondary,
 )
 
+val skyScrollbar = paperScrollbar.copy(unhoverColor = Colors.onSkyRule, hoverColor = Colors.onSkySecondary)
+
 object Shadows {
     val card = Shadow(30.dp, Color.Black, offset = DpOffset(0.dp, 12.dp), alpha = 0.6f)
     val paper = Shadow(60.dp, Color.Black, offset = DpOffset(0.dp, 24.dp), alpha = 0.7f)

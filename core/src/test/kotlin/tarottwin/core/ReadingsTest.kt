@@ -145,7 +145,7 @@ class ReadingsTest : AuthoredContent() {
         assertEquals(listOf(Reading("paths", started, "Two Paths", twoPaths, cards, notes = FormattedText())), openCore().listReadings())
     }
 
-    /** Nor in this one. */
+    /** Nor may the text in this one. */
     @Test
     fun `a Reading in format 3 opens, and is what the app writes`() {
         authorCard("the-star.md", theStar)

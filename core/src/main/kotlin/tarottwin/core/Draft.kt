@@ -34,7 +34,7 @@ data class DraftLine(val start: Int, val end: Int, val kind: ParagraphKind) {
 data class DraftRun(val start: Int, val end: Int, val format: Format)
 
 /** The text in a field at one moment, with the [formats] of its characters. */
-private data class Page(val text: String, val formats: List<Format>, val selection: Selection) {
+private data class Snapshot(val text: String, val formats: List<Format>, val selection: Selection) {
     val lines: List<DraftLine> by lazy {
         val breaks = text.indices.filter { text[it] == '\n' }
         (listOf(-1) + breaks).zip(breaks + text.length) { before, end ->
@@ -65,65 +65,103 @@ private data class Page(val text: String, val formats: List<Format>, val selecti
     fun replaced(from: Int, to: Int, by: String, format: Format) = replaced(from, to, by, List(by.length) { format })
 
     /** Puts [by] in place of a part of the text, and the cursor after it. */
-    fun replaced(from: Int, to: Int, by: String, byFormats: List<Format>) = Page(
+    fun replaced(from: Int, to: Int, by: String, byFormats: List<Format>) = Snapshot(
         text.replaceRange(from, to, by),
         formats.subList(0, from) + byFormats + formats.subList(to, formats.size),
         Selection(from + by.length, from + by.length),
     ).withoutStrayMarkers().withCursorInLine()
 
     /** Two lines that became one leave the marker of the second in the middle of it. */
-    private fun withoutStrayMarkers(): Page {
+    private fun withoutStrayMarkers(): Snapshot {
         val strays = text.indices.filter { it > 0 && text[it].isMarker() && text[it - 1] != '\n' }.toSet()
         if (strays.isEmpty()) return this
         fun moved(at: Int) = at - strays.count { it < at }
-        return Page(
+        return Snapshot(
             text.filterIndexed { index, _ -> index !in strays },
             formats.filterIndexed { index, _ -> index !in strays },
             Selection(moved(selection.start), moved(selection.end)),
         )
     }
 
-    /** Moves a cursor that is in front of a marker behind it, or with [stepLeft] to the end of the line above, if there is one. */
-    fun withCursorInLine(stepLeft: Boolean = false): Page {
-        val at = selection.end
-        if (text.getOrNull(at)?.isMarker() != true) return this
-        val moved = if (stepLeft && at > 0) at - 1 else at + 1
-        return copy(selection = Selection(if (selection.isEmpty) moved else selection.start, moved))
+    /**
+     * Moves a cursor that is in front of a marker behind it, or with [stepLeft] to the end of the line above, if there is one.
+     * What is chosen does not begin in front of a marker either, as it does after a triple click.
+     */
+    fun withCursorInLine(stepLeft: Boolean = false): Snapshot {
+        fun isInFront(at: Int) = text.getOrNull(at)?.isMarker() == true
+        val end = if (!isInFront(selection.end)) selection.end else if (stepLeft && selection.end > 0) selection.end - 1 else selection.end + 1
+        val start = if (selection.isEmpty) end else if (isInFront(selection.start)) selection.start + 1 else selection.start
+        return copy(selection = Selection(start, end))
     }
 
-    fun withEnter(from: Int, to: Int, format: Format): Page {
-        val line = lineAt(from)
-        if (line.kind == ParagraphKind.BULLET && line.lettersStart == line.end) return replaced(line.start, line.end, "", format)
-        val next = if (line.kind == ParagraphKind.HEADING && to >= line.end) ParagraphKind.BODY else line.kind
-        return replaced(from, to, "\n" + next.marker, format)
+    /**
+     * Deletes a part of the text. A line that is deleted with its line break leaves the next one what it is. Of any other lines,
+     * the first one stays what it is, unless it is only its marker that is deleted.
+     */
+    fun without(from: Int, to: Int): Snapshot {
+        val first = lineAt(from)
+        val last = lineAt(to)
+        return when {
+            from == to -> copy(selection = Selection(from, from)).withCursorInLine()
+            first != last && from <= first.lettersStart && to <= last.lettersStart -> replaced(first.start, last.start, "", Format())
+            to > first.lettersStart -> replaced(maxOf(from, first.lettersStart), to, "", Format())
+            else -> replaced(from, to, "", Format())
+        }
+    }
+
+    /** Puts [letters] in place of a part of the text. */
+    fun withTyped(from: Int, to: Int, letters: String, format: Format): Snapshot {
+        val open = without(from, to)
+        return if (letters.isEmpty()) open else open.replaced(open.selection.end, open.selection.end, letters, format)
+    }
+
+    fun withEnter(from: Int, to: Int, format: Format): Snapshot {
+        val open = without(from, to)
+        val at = open.selection.end
+        val line = open.lineAt(at)
+        if (from == to && line.kind == ParagraphKind.BULLET && line.lettersStart == line.end) return replaced(line.start, line.end, "", format)
+        val next = if (line.kind == ParagraphKind.HEADING && at == line.end) ParagraphKind.BODY else line.kind
+        return open.replaced(at, at, "\n" + next.marker, format)
     }
 
     /** The same words stay chosen. */
-    fun withKind(changed: List<DraftLine>, kind: ParagraphKind): Page = changed.asReversed().fold(this) { page, line ->
+    fun withKind(changed: List<DraftLine>, kind: ParagraphKind): Snapshot = changed.asReversed().fold(this) { snapshot, line ->
         val more = kind.marker.length - line.kind.marker.length
         fun moved(at: Int) = if (at < line.start) at else maxOf(at + more, line.start + kind.marker.length)
-        page.replaced(line.start, line.lettersStart, kind.marker, Format())
-            .copy(selection = Selection(moved(page.selection.start), moved(page.selection.end)))
+        snapshot.replaced(line.start, line.lettersStart, kind.marker, Format())
+            .copy(selection = Selection(moved(snapshot.selection.start), moved(snapshot.selection.end)))
     }
 
-    /** Puts [document] in place of what is chosen. Its first paragraph becomes a part of the line it comes in, unless that is an empty, ordinary one. */
-    fun withPasted(document: FormattedText): Page {
-        val open = replaced(selection.min, selection.max, "", Format())
+    /**
+     * Puts [document] in place of what is chosen. Its first paragraph becomes a part of the line it comes in, unless that is an empty,
+     * ordinary one. If it ends with a line break, what follows it stays what it is, and in front of a line it comes in whole.
+     */
+    fun withPasted(document: FormattedText): Snapshot {
+        val open = without(selection.min, selection.max)
         val at = open.selection.end
         val line = open.lineAt(at)
-        val pasted = pageOf(document)
+        val pasted = snapshotOf(document)
+        val endsWithBreak = pasted.text.endsWith('\n')
+        if (endsWithBreak && at == line.lettersStart) return open.replaced(line.start, line.start, pasted.text, pasted.formats)
         val staysItself = line.kind == ParagraphKind.BODY && line.start == line.end
         val from = if (staysItself) 0 else pasted.lines.first().lettersStart
-        return open.replaced(at, at, pasted.text.drop(from), pasted.formats.drop(from))
+        val after = if (endsWithBreak) line.kind.marker else ""
+        return open.replaced(at, at, pasted.text.drop(from) + after, pasted.formats.drop(from) + List(after.length) { Format() })
     }
 
-    /** What is chosen, as a text of its own. Its first line is a heading or a bullet only if all of that line is chosen. */
+    /**
+     * What is chosen, as a text of its own. Its first line is a heading or a bullet only if all of that line is chosen,
+     * and it ends with a line break if nothing but the beginning of its last line is.
+     */
     val chosen: FormattedText
         get() {
+            if (selection.isEmpty) return FormattedText()
             val first = lineAt(selection.min)
+            val last = lineAt(selection.max)
             val isWhole = selection.min <= first.lettersStart && selection.max >= first.end
-            val from = if (selection.isEmpty) selection.min else if (isWhole) first.start else maxOf(selection.min, first.lettersStart)
-            return Page(text.substring(from, selection.max), formats.subList(from, selection.max), Selection(0, 0)).document
+            val from = if (isWhole) first.start else selection.min
+            val to = if (last != first && selection.max <= last.lettersStart) last.start else selection.max
+            return Snapshot(text.substring(from, to), formats.subList(from, to), Selection(0, 0)).document
         }
 
     fun formatted(change: (Format) -> Format) =
@@ -142,7 +180,7 @@ private data class Page(val text: String, val formats: List<Format>, val selecti
     }
 }
 
-private fun pageOf(document: FormattedText): Page {
+private fun snapshotOf(document: FormattedText): Snapshot {
     val text = StringBuilder()
     val formats = mutableListOf<Format>()
     fun add(part: String, format: Format = Format()) {
@@ -154,7 +192,7 @@ private fun pageOf(document: FormattedText): Page {
         add(paragraph.kind.marker)
         for (run in paragraph.runs) add(run.text, run.format)
     }
-    return Page(text.toString(), formats, Selection(0, 0)).withCursorInLine()
+    return Snapshot(text.toString(), formats, Selection(0, 0)).withCursorInLine()
 }
 
 private val lineBreak = Regex("\\R")
@@ -169,45 +207,45 @@ private enum class ByLetter { TYPING, DELETING }
  * Places in it, as in a [Selection], are counted in its [text], which has characters that cannot be seen.
  */
 class Draft private constructor(
-    private val page: Page,
+    private val now: Snapshot,
     /** What was asked for with nothing chosen, for the letters that are typed next. */
     private val nextFormat: Format? = null,
-    private val past: List<Page> = emptyList(),
-    private val future: List<Page> = emptyList(),
+    private val past: List<Snapshot> = emptyList(),
+    private val future: List<Snapshot> = emptyList(),
     private val lastStep: ByLetter? = null,
 ) {
-    constructor(document: FormattedText) : this(pageOf(document))
+    constructor(document: FormattedText) : this(snapshotOf(document))
 
-    val document: FormattedText get() = page.document
-    val text: String get() = page.text
-    val selection: Selection get() = page.selection
-    val lines: List<DraftLine> get() = page.lines
-    val runs: List<DraftRun> get() = lines.flatMap(page::runs)
+    val document: FormattedText get() = now.document
+    val text: String get() = now.text
+    val selection: Selection get() = now.selection
+    val lines: List<DraftLine> get() = now.lines
+    val runs: List<DraftRun> get() = lines.flatMap(now::runs)
 
     /** What is chosen, to be copied. */
-    val chosen: FormattedText get() = page.chosen
+    val chosen: FormattedText get() = now.chosen
 
-    private val formatForTyping get() = nextFormat ?: page.formatForTyping()
+    private val formatForTyping get() = nextFormat ?: now.formatForTyping()
 
     /** Whether all that is chosen is bold or, if nothing is, what is typed next. */
     val isBold: Boolean
-        get() = page.chosenLetters.let { chosen -> if (chosen.isEmpty()) formatForTyping.bold else chosen.all { page.formats[it].bold } }
+        get() = now.chosenLetters.let { chosen -> if (chosen.isEmpty()) formatForTyping.bold else chosen.all { now.formats[it].bold } }
 
     /** What the chosen lines are, or [ParagraphKind.BODY] if they are not all the same. */
-    val kind: ParagraphKind get() = page.chosenLines.map { it.kind }.distinct().singleOrNull() ?: ParagraphKind.BODY
+    val kind: ParagraphKind get() = now.chosenLines.map { it.kind }.distinct().singleOrNull() ?: ParagraphKind.BODY
 
     /**
      * Moves the cursor, or chooses a part of the text. If the cursor is then in front of the beginning of a heading or a bullet,
      * it is put at its beginning or, if it came there by one [stepLeft], at the end of the line above.
      */
     fun select(selection: Selection, stepLeft: Boolean = false): Draft {
-        val moved = page.copy(selection = selection).withCursorInLine(stepLeft)
+        val moved = now.copy(selection = selection).withCursorInLine(stepLeft)
         return if (moved.selection == this.selection) this else Draft(moved, null, past, future)
     }
 
     /** Puts [letters] in place of a part of the text, as a key press does. */
     fun type(from: Int, to: Int, letters: String): Draft {
-        if (letters == "\n") return next(page.withEnter(from, to, formatForTyping))
+        if (letters == "\n") return next(now.withEnter(from, to, formatForTyping))
         if (letters.contains(lineBreak)) return select(Selection(from, to)).paste(letters)
         val written = letters.filterNot { it.isMarker() }
         val step = when {
@@ -216,11 +254,15 @@ class Draft private constructor(
             else -> null
         }
         val beginsWord = step == ByLetter.TYPING && from > 0 && text[from - 1].isWhitespace() && !written.first().isWhitespace()
-        return next(page.replaced(from, to, written, formatForTyping), step, joins = step == lastStep && !beginsWord)
+        return next(now.withTyped(from, to, written, formatForTyping), step, joins = step != null && step == lastStep && !beginsWord)
     }
 
+    fun selectAll(): Draft = select(Selection(0, text.length))
+
+    fun deleteChosen(): Draft = if (selection.isEmpty) this else type(selection.min, selection.max, "")
+
     /** Puts [document] in place of what is chosen. */
-    fun paste(document: FormattedText): Draft = if (document.paragraphs.isEmpty()) this else next(page.withPasted(document))
+    fun paste(document: FormattedText): Draft = if (document.paragraphs.isEmpty()) this else next(now.withPasted(document))
 
     /** Puts text from another program in place of what is chosen. */
     fun paste(plain: String): Draft {
@@ -239,26 +281,26 @@ class Draft private constructor(
 
     fun toggleBold(): Draft {
         val bold = !isBold
-        if (page.chosenLetters.isEmpty()) return Draft(page, formatForTyping.copy(bold = bold), past, future)
-        return next(page.formatted { it.copy(bold = bold) })
+        if (now.chosenLetters.isEmpty()) return Draft(now, formatForTyping.copy(bold = bold), past, future)
+        return next(now.formatted { it.copy(bold = bold) })
     }
 
     /** Makes the chosen lines headings or bullets or, if they already are, ordinary lines. */
     fun toggleKind(kind: ParagraphKind): Draft {
-        val chosen = page.chosenLines
+        val chosen = now.chosenLines
         val to = if (chosen.all { it.kind == kind }) ParagraphKind.BODY else kind
-        return next(page.withKind(chosen, to), nextFormat = nextFormat)
+        return next(now.withKind(chosen, to), nextFormat = nextFormat)
     }
 
     /** Takes back the last thing that was done, or a word or a deletion that was done letter by letter. */
-    fun undo(): Draft = if (past.isEmpty()) this else Draft(past.last(), null, past.dropLast(1), future + page)
+    fun undo(): Draft = if (past.isEmpty()) this else Draft(past.last(), null, past.dropLast(1), future + now)
 
     /** Does again what was undone last. */
-    fun redo(): Draft = if (future.isEmpty()) this else Draft(future.last(), null, past + page, future.dropLast(1))
+    fun redo(): Draft = if (future.isEmpty()) this else Draft(future.last(), null, past + now, future.dropLast(1))
 
     /** What the person did last [joins] what they did before it if the two are undone together. */
-    private fun next(page: Page, step: ByLetter? = null, joins: Boolean = false, nextFormat: Format? = null): Draft {
-        val before = if (joins && step != null) past else (past + this.page).takeLast(UNDO_STEPS)
-        return Draft(page, nextFormat, before, emptyList(), step)
+    private fun next(next: Snapshot, step: ByLetter? = null, joins: Boolean = false, nextFormat: Format? = null): Draft {
+        val before = if (joins) past else (past + now).takeLast(UNDO_STEPS)
+        return Draft(next, nextFormat, before, emptyList(), step)
     }
 }
