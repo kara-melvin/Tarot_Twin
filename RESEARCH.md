@@ -2,7 +2,7 @@
 
 This is step 5 of `NEXT.md`: settle the conventions of each **Lens**, then write the **Interpretations**. Vocabulary follows `GLOSSARY.md`; the file format is in `README.md` under "Edit a Card" and "Edit a Correspondence".
 
-**Status (2026-12-29):** All 101 Correspondences, the 22 Major Arcana Cards, the 14 Wands and the 14 Cups are written and approved. Next: Swords, then Pentacles.
+**Status (2026-12-29):** All 101 Correspondences, the 22 Major Arcana Cards, the 14 Wands, the 14 Cups and the 14 Swords are written and approved. Next: Pentacles.
 
 ## Progress
 
@@ -21,7 +21,8 @@ This is step 5 of `NEXT.md`: settle the conventions of each **Lens**, then write
 - [x] Major Arcana drafted and approved (2026-12-29)
 - [x] Wands drafted and approved (2026-12-29)
 - [x] Cups drafted and approved (2026-12-29)
-- [ ] The other suits drafted and approved: Swords, Pentacles
+- [x] Swords drafted and approved (2026-12-29)
+- [ ] Pentacles drafted and approved
 
 ## Open questions for Kara
 

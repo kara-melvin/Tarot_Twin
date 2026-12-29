@@ -75,7 +75,7 @@ The screens reach files only through the Core. The vocabulary is in `GLOSSARY.md
 
 ## Edit a Card
 
-Each Card is a text file in `content/cards/`. The file name is the Card's permanent identifier, so do not rename one after release. The Major Arcana, the Wands and the Cups are written so far; `RESEARCH.md` has the plan for the rest.
+Each Card is a text file in `content/cards/`. The file name is the Card's permanent identifier, so do not rename one after release. All but the Pentacles are written so far; `RESEARCH.md` has the plan for the rest.
 
 ```markdown
 ---
