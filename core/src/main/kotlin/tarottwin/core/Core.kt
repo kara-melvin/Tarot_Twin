@@ -154,6 +154,17 @@ class Core(
     /** Replaces the Notes of a Reading, and returns the Reading as it now is. */
     fun writeNotes(id: String, notes: FormattedText): Reading = getReading(id).copy(notes = notes).also(::keep)
 
+    /** Replaces the Reading Question of a Reading, which is empty if the person asks nothing, and returns the Reading as it now is. */
+    fun writeQuestion(id: String, question: String): Reading = getReading(id).copy(question = question).also(::keep)
+
+    /** Replaces the note on a Position of a Reading, which stays there whatever Card is placed, and returns the Reading as it now is. */
+    fun writePositionNote(id: String, number: Int, note: FormattedText): Reading {
+        val reading = getReading(id)
+        requirePosition(reading.positions, number)
+        val others = reading.positionNotes - number
+        return reading.copy(positionNotes = if (note.paragraphs.isEmpty()) others else others + (number to note)).also(::keep)
+    }
+
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
 
