@@ -29,7 +29,7 @@ Checked on 2026-12-28.
 | 9 | The foundation: everything so far gathers into one strong base | What is all of this resting on? | The full weight, carried alone |
 | 10 | Arrival: it is fully here and can go no further in this form | What is finished, and what does it leave you with? | Too much of it; holding on after the end |
 
-**5. The Fool's 0 is outside the count.** Meaning to write from: *not yet a stage; open ground before the first step.* Zero gets its own Correspondence because the format needs one, and no other Card links to it.
+**5. The Fool's 0 is outside the count.** Meaning to write from: *not yet a stage; open ground before the first step.* It asks: *how does it feel not to have begun yet?* Zero gets its own Correspondence because the format needs one, and no other Card links to it.
 
 **6. Court Cards have no number,** so this Lens is left out for them.
 
