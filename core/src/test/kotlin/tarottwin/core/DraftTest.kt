@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What a person does in a text field, and what is then written there. */
@@ -42,6 +43,68 @@ class DraftTest {
         assertEquals(written("She *kneels* down"), typed.toggleBold().type(" down").document)
 
         assertFalse(draft.cursorAfter("S").isBold)
+    }
+
+    @Test
+    fun `italic and underline are switched on and off as bold is, and leave the rest of the format`() {
+        val draft = Draft(written("She *kneels*")).choose("She kneels")
+
+        val italic = draft.toggleItalic()
+        assertTrue(italic.isItalic)
+        assertEquals(listOf(Run("She ", Format(italic = true)), Run("kneels", Format(bold = true, italic = true))), italic.document.paragraphs.single().runs)
+        val both = italic.choose("kneels").toggleUnderline()
+        assertTrue(both.isUnderlined)
+        assertFalse(both.choose("She kneels").isUnderlined)
+        assertEquals(Run("kneels", Format(bold = true, italic = true, underline = true)), both.document.paragraphs.single().runs.last())
+        assertEquals(draft.document, both.toggleUnderline().selectAll().toggleItalic().document)
+
+        val typed = Draft(FormattedText()).toggleItalic().toggleUnderline().type("hope")
+        assertEquals(listOf(Run("hope", Format(italic = true, underline = true))), typed.document.paragraphs.single().runs)
+    }
+
+    @Test
+    fun `the chosen words get an ink and a size, which are unknown where they are not all the same`() {
+        val draft = Draft(written("She *kneels*"))
+        assertEquals(Ink.BLACK_BROWN, draft.ink)
+        assertEquals(LetterSize.NORMAL, draft.size)
+
+        val rust = draft.choose("kneels").write(Ink.RUST).write(LetterSize.LARGE)
+        assertEquals(listOf(Run("She "), Run("kneels", Format(bold = true, ink = Ink.RUST, size = LetterSize.LARGE))), rust.document.paragraphs.single().runs)
+        assertEquals(Ink.RUST, rust.ink)
+        assertEquals(LetterSize.LARGE, rust.size)
+        assertNull(rust.selectAll().ink)
+        assertNull(rust.selectAll().size)
+
+        val plain = rust.selectAll().write(Ink.BLACK_BROWN).write(LetterSize.NORMAL)
+        assertEquals(draft.document, plain.document)
+    }
+
+    @Test
+    fun `with nothing chosen, an ink and a size are for what is typed next, also on the next line`() {
+        val draft = Draft(written("She ")).cursorAfter("She ").write(Ink.NAVY).write(LetterSize.SMALL)
+        assertEquals(written("She "), draft.document)
+        assertEquals(Ink.NAVY, draft.ink)
+
+        val small = Format(ink = Ink.NAVY, size = LetterSize.SMALL)
+        val typed = draft.type("kneels\nthere").document
+        assertEquals(listOf(listOf(Run("She "), Run("kneels", small)), listOf(Run("there", small))), typed.paragraphs.map { it.runs })
+    }
+
+    @Test
+    fun `choosing the ink or the size that is there already is nothing to undo`() {
+        val draft = Draft(written("She kneels")).choose("kneels").write(Ink.TEAL)
+
+        assertEquals(written("She kneels"), draft.write(Ink.TEAL).write(LetterSize.NORMAL).undo().document)
+    }
+
+    @Test
+    fun `undo, copy and paste keep every kind of formatting`() {
+        val format = Format(italic = true, underline = true, ink = Ink.PLUM, size = LetterSize.VERY_LARGE)
+        val draft = Draft(FormattedText(listOf(Paragraph(ParagraphKind.BODY, listOf(Run("She "), Run("kneels", format)))))).choose("kneels")
+
+        assertEquals(draft.document, draft.deleteChosen().undo().document)
+        assertEquals(draft.document, draft.deleteChosen().paste(draft.chosen).document)
+        assertEquals(draft.document, draft.deleteChosen().paste(FormattedText.decode(draft.chosen.encode())).document)
     }
 
     @Test
@@ -318,6 +381,7 @@ class DraftTest {
                     "Enter" to { draft.type(from, to, "\n") },
                     "delete" to { draft.type(from, to, "") },
                     "bold" to { draft.toggleBold() },
+                    "ink" to { draft.write(Ink.entries.random(random)) },
                     "heading" to { draft.toggleKind(ParagraphKind.HEADING) },
                     "bullet" to { draft.toggleKind(ParagraphKind.BULLET) },
                     "paste" to { draft.paste(pasted) },

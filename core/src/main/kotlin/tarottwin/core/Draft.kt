@@ -227,9 +227,21 @@ class Draft private constructor(
 
     private val formatForTyping get() = nextFormat ?: now.formatForTyping()
 
-    /** Whether all that is chosen is bold or, if nothing is, what is typed next. */
-    val isBold: Boolean
-        get() = now.chosenLetters.let { chosen -> if (chosen.isEmpty()) formatForTyping.bold else chosen.all { now.formats[it].bold } }
+    /** How all that is chosen is written or, if nothing is, what is typed next. */
+    private val chosenFormats: Set<Format> by lazy {
+        now.chosenLetters.let { chosen -> if (chosen.isEmpty()) setOf(formatForTyping) else chosen.mapTo(mutableSetOf()) { now.formats[it] } }
+    }
+
+    /** Whether all that is chosen is bold or, if nothing is, what is typed next. The same goes for the rest of the format. */
+    val isBold: Boolean get() = chosenFormats.all { it.bold }
+    val isItalic: Boolean get() = chosenFormats.all { it.italic }
+    val isUnderlined: Boolean get() = chosenFormats.all { it.underline }
+
+    /** Null if what is chosen is not all in one ink. */
+    val ink: Ink? get() = chosenFormats.map { it.ink }.distinct().singleOrNull()
+
+    /** Null if what is chosen is not all of one size. */
+    val size: LetterSize? get() = chosenFormats.map { it.size }.distinct().singleOrNull()
 
     /** What the chosen lines are, or [ParagraphKind.BODY] if they are not all the same. */
     val kind: ParagraphKind get() = now.chosenLines.map { it.kind }.distinct().singleOrNull() ?: ParagraphKind.BODY
@@ -279,11 +291,19 @@ class Draft private constructor(
         )
     }
 
-    fun toggleBold(): Draft {
-        val bold = !isBold
-        if (now.chosenLetters.isEmpty()) return Draft(now, formatForTyping.copy(bold = bold), past, future)
-        return next(now.formatted { it.copy(bold = bold) })
-    }
+    fun toggleBold(): Draft = isBold.let { was -> format { it.copy(bold = !was) } }
+
+    fun toggleItalic(): Draft = isItalic.let { was -> format { it.copy(italic = !was) } }
+
+    fun toggleUnderline(): Draft = isUnderlined.let { was -> format { it.copy(underline = !was) } }
+
+    fun write(ink: Ink): Draft = if (ink == this.ink) this else format { it.copy(ink = ink) }
+
+    fun write(size: LetterSize): Draft = if (size == this.size) this else format { it.copy(size = size) }
+
+    /** Changes what is chosen or, if nothing is, what is typed next. */
+    private fun format(change: (Format) -> Format): Draft =
+        if (now.chosenLetters.isEmpty()) Draft(now, change(formatForTyping), past, future) else next(now.formatted(change))
 
     /** Makes the chosen lines headings or bullets or, if they already are, ordinary lines. */
     fun toggleKind(kind: ParagraphKind): Draft {
