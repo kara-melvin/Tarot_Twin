@@ -17,12 +17,12 @@ class StarsTest : AuthoredContent() {
     @Test
     fun `stars that were stopped are still stopped when the app is opened again, until they are let go`() {
         val core = openCore()
-        core.stopStars(true)
+        core.setStarsStopped(true)
         assertTrue(core.starsStopped)
 
         val reopened = openCore()
         assertTrue(reopened.starsStopped)
-        reopened.stopStars(false)
+        reopened.setStarsStopped(false)
 
         assertFalse(reopened.starsStopped)
         assertFalse(openCore().starsStopped)
@@ -35,7 +35,7 @@ class StarsTest : AuthoredContent() {
 
         val core = openCore()
         assertFalse(core.starsStopped)
-        core.stopStars(true)
+        core.setStarsStopped(true)
 
         assertTrue(core.starsStopped)
         assertEquals("format 2\nSTARS_STOPPED\n", file.readText())
@@ -46,7 +46,7 @@ class StarsTest : AuthoredContent() {
         val core = openCore()
         data.toFile().deleteRecursively()
 
-        core.stopStars(true)
+        core.setStarsStopped(true)
 
         assertTrue(core.starsStopped)
     }

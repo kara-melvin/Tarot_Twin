@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,12 +36,12 @@ fun Menu(active: Section?, onOpeningScreen: () -> Unit, onChosen: (Section) -> U
         AppName(onOpeningScreen)
         for (section in Section.entries - Section.SETTINGS) {
             MenuItem(section, section == active, Modifier.padding(end = 4.dp), onChosen) {
-                BasicText(section.title, style = if (section == active) Type.activeMenuItem else Type.menuItem)
+                BasicText(section.title, style = if (it) Type.activeMenuItem else Type.menuItem)
             }
         }
         Spacer(Modifier.weight(1f))
         MenuItem(Section.SETTINGS, active == Section.SETTINGS, onChosen = onChosen) {
-            Gear(if (active == Section.SETTINGS) Colors.gold else Colors.onSky)
+            Gear(if (it) Colors.gold else Colors.onSky)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Colors.onSkyRule))
@@ -57,7 +58,7 @@ private fun AppName(onClick: () -> Unit) {
 }
 
 @Composable
-private fun MenuItem(section: Section, active: Boolean, modifier: Modifier = Modifier, onChosen: (Section) -> Unit, content: @Composable () -> Unit) {
+private fun MenuItem(section: Section, active: Boolean, modifier: Modifier = Modifier, onChosen: (Section) -> Unit, content: @Composable (active: Boolean) -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val underline = if (active) Colors.gold else if (interactions.isPointedAt()) Colors.onSkyRule else null
     Box(
@@ -69,7 +70,7 @@ private fun MenuItem(section: Section, active: Boolean, modifier: Modifier = Mod
                 underline?.let { drawRect(it, Offset(0f, size.height - thickness), Size(size.width, thickness)) }
             }
             .padding(12.dp),
-    ) { content() }
+    ) { content(active) }
 }
 
 /** The gear, a square of the grid to each letter. */
@@ -87,16 +88,18 @@ private val gear = listOf(
 )
 
 @Composable
-private fun Gear(color: Color) = Spacer(
-    // As high as the words beside it.
-    Modifier.size(22.4.dp).padding(1.2.dp).drawWithCache {
-        val side = size.width / gear.size
-        // One path, so that no seams show between the squares.
-        val squares = Path().apply {
-            for ((y, row) in gear.withIndex()) for ((x, square) in row.withIndex()) {
-                if (square == '#') addRect(Rect(Offset(x * side, y * side), Size(side, side)))
+private fun Gear(color: Color) {
+    // In a box as high as the words beside it.
+    Box(Modifier.height(with(LocalDensity.current) { Type.menu.lineHeight.toDp() }), Alignment.Center) {
+        Spacer(Modifier.size(20.dp).drawWithCache {
+            val side = size.width / gear.size
+            // One path, so that no seams show between the squares.
+            val squares = Path().apply {
+                for ((y, row) in gear.withIndex()) for ((x, square) in row.withIndex()) {
+                    if (square == '#') addRect(Rect(Offset(x * side, y * side), Size(side, side)))
+                }
             }
-        }
-        onDrawBehind { drawPath(squares, color) }
-    },
-)
+            onDrawBehind { drawPath(squares, color) }
+        })
+    }
+}

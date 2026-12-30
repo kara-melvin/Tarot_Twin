@@ -28,7 +28,7 @@ class SettingsTest {
     fun `the stars can be stopped, at once and until they are let go`() {
         val data = createTempDirectory("tarot-twin-e2e-")
         try {
-            withRunningApp(data) { app ->
+            RunningApp(data, reducesMotion = { false }).use { app ->
                 assertTrue(app.isMoving())
                 app.click("Settings")
                 app.tick("Stop the stars")
@@ -36,7 +36,7 @@ class SettingsTest {
                 assertFalse(app.isMoving())
             }
 
-            withRunningApp(data) { app ->
+            RunningApp(data, reducesMotion = { false }).use { app ->
                 assertFalse(app.isMoving(), "the stars drift again after the app was closed")
                 app.click("Settings")
                 waitUntil("it is still ticked") { app.isTicked("Stop the stars") }

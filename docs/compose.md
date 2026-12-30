@@ -70,6 +70,7 @@ The document (`FormattedText`) and the editing of it (`Draft`) need no screen, s
 - **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name. So it does for anything else that has a description and cannot be clicked.
 - **Text that scrolls**: Java is not told that a `BasicText` with `verticalScroll` of its own is text. Put the scrolling on a box around it.
 - **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
+- **How large the window is**: once, on 2026-12-29, a Reading was laid out as if in a window less than 1100dp wide, and `StartAReadingTest` failed on where a Position was. It did not happen again in 70 openings of the app or in the next whole run, so the cause is not known. If it comes back, look at `app.place` first.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Tick boxes**: `toggleable` with `Role.Checkbox` becomes the role `CHECK_BOX`, with the state `CHECKED` while it is ticked.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.

@@ -4,6 +4,7 @@ import java.time.LocalDateTime
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class OpeningScreenTest {
     /** All there is on the opening screen: the menu, the app's name and one button. */
@@ -21,6 +22,8 @@ class OpeningScreenTest {
 
             withRunningApp(data) { app ->
                 assertEquals(nothingPersonal, app.names())
+                // Not the one in the menu, which is a button.
+                assertTrue(app.text("Tarot Twin") != null, "the app's name is not on the sky")
 
                 app.click("Journal")
                 waitUntil("the Reading is in the Journal") { app.button("Two Paths, 25 December 2026") != null }

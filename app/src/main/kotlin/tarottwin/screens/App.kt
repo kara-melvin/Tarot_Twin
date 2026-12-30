@@ -88,7 +88,7 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
                     Page.CardLibrary -> ScrollingPage { Cards(core, tallestSheet, Modifier.fillMaxWidth()) }
                     Page.Settings -> ScrollingPage {
                         Settings(version, starsStopped) {
-                            core.stopStars(it)
+                            core.setStarsStopped(it)
                             starsStopped = core.starsStopped
                         }
                     }

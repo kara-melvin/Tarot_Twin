@@ -86,7 +86,7 @@ class Core(
     }
 
     /** Stops the stars, or lets them drift again. */
-    fun stopStars(stopped: Boolean) {
+    fun setStarsStopped(stopped: Boolean) {
         starsStopped = stopped
         settingsFile.write(if (stopped) setOf(STARS_STOPPED) else emptySet())
     }
