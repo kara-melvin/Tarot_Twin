@@ -46,6 +46,8 @@ A system that gives no answer counts as not reducing motion.
 
 - **Line height**: text sits on the ruled lines only with `LineHeightStyle.Alignment.Proportional`, `Trim.None`, and a line height rounded to a whole number of pixels. Then headings and sizes from 14 to 28px all keep the same baseline, at any display scaling.
 - **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` fixes its height.
+- **Tails of letters**: a single-line field cuts off whatever is outside its line. At a line height of 1.15, Literata loses the tail of a "y"; 1.3 is enough.
+- **A hint in a field**: what a text field shows while it is empty is not told to a screen reader if it is inside the field. So the default name of a Reading lies beside its field.
 - **No `ParagraphStyle`**: in a text field it adds a blank line at its edges, which breaks the ruling. So a heading or bullet line starts with an invisible, zero-width character that marks its kind, and the bullet's dot is drawn in the page margin. The marker never reaches a saved document or another program.
 - **Undo**: Compose's undo drops formatting. `Draft` keeps whole-page snapshots, a word or a run of deletions to a step. Compose's own changes the field without telling us, so `onKey` must take every key that reaches it, such as Alt+Backspace on Windows. `KeyMapping` in Compose lists them.
 - **Clipboard**: Compose copies plain text only. `Clipboard.kt` adds our own document format beside the plain text, for the shortcuts and the right-click menu alike.
@@ -71,6 +73,7 @@ The document (`FormattedText`) and the editing of it (`Draft`) need no screen, s
 - **Text that scrolls**: Java is not told that a `BasicText` with `verticalScroll` of its own is text. Put the scrolling on a box around it.
 - **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
 - **How large the window is**: once, on 2026-12-29, a Reading was laid out as if in a window less than 1100dp wide, and `StartAReadingTest` failed on where a Position was. It did not happen again in 70 openings of the app or in the next whole run, so the cause is not known. If it comes back, look at `app.place` first.
+- **A click that missed**: once, on 2026-12-30, in a run of all the tests, the sheet of The Moon did not open in `OpenACardTest`, just after the page was scrolled. Five more runs of that class passed, and the cause is not known.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
 - **Tick boxes**: `toggleable` with `Role.Checkbox` becomes the role `CHECK_BOX`, with the state `CHECKED` while it is ticked.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.

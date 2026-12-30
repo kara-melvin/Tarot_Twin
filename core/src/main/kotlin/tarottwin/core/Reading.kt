@@ -7,6 +7,9 @@ import java.util.Locale
 
 private val wholeDate = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
 
+/** A date as a person reads it, such as "27 December 2026". */
+val LocalDate.inWords: String get() = wholeDate.format(this)
+
 /**
  * One sitting with the cards. Its [id] is permanent. [spreadName] and [positions] are its own copy of what the
  * Spread was when the Reading was started, so nothing that happens to the Spread afterwards changes them.
@@ -37,8 +40,8 @@ data class Reading(
     /** What to call the Spread it was started from, which the person may not have named. */
     val spreadTitle: String get() = spreadTitle(spreadName)
 
-    /** Its [date] as a person reads it, such as "27 December 2026". */
-    val day: String get() = wholeDate.format(date)
+    /** Its [date] in words. */
+    val day: String get() = date.inWords
 
     /** What it is called: after its Spread and its date, until the person gives it a name. */
     val title: String get() = name.ifBlank { "$spreadTitle, $day" }

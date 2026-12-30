@@ -125,7 +125,9 @@ object Type {
     val bodySecondary = body.copy(color = Colors.inkSecondary)
     /** Above what lies on the sky: a Reading by its day, and what it is called. */
     val dayOnSky = literata(18).copy(color = Colors.onSkySecondary).smallCapitals()
-    val titleOnSky = literata(38, lineHeight = 1.15).copy(color = Colors.onSky)
+    val titleOnSky = literata(38, lineHeight = 1.3).copy(color = Colors.onSky)
+    /** Stands in place of a Reading's name while the person has given it none and is about to. */
+    val titleHint = titleOnSky.copy(color = Colors.onSkySecondary)
     /** The Reading Question, and what stands there until it is written. */
     val questionOnSky = literata(20).copy(color = Colors.onSky, fontStyle = FontStyle.Italic)
     val questionHint = questionOnSky.copy(color = Colors.onSkySecondary)
@@ -162,6 +164,8 @@ object Type {
     /** Under a Card's small picture in the card picker. */
     val thumbnailName = positionName.copy(color = Colors.ink)
     val thumbnailNamePlaced = positionName.copy(color = Colors.inkSecondary)
+    /** Above the days in the calendar. */
+    val calendarWeekday = literata(13).copy(color = Colors.inkSecondary)
     val close = literata(28, lineHeight = 1.0)
 }
 

@@ -67,16 +67,16 @@ fun GoldButton(name: String, onClick: () -> Unit) {
 
 /**
  * A small button on a sheet of paper, for something done to what the sheet is about. It is faint while it is not [enabled].
- * One of several to choose from says whether it is the [chosen] one, which has a dark edge.
+ * One of several to choose from says whether it is the [chosen] one, which has a dark edge. A screen reader calls it [spoken].
  */
 @Composable
-fun PaperButton(name: String, enabled: Boolean = true, chosen: Boolean? = null, onClick: () -> Unit) {
+fun PaperButton(name: String, enabled: Boolean = true, chosen: Boolean? = null, spoken: String = name, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
             .background(if (enabled && interactions.isPointedAt()) Colors.paperHover else Color.Transparent, paperShape)
             .border(1.dp, if (chosen == true) Colors.ink else if (enabled) Colors.paperEdge else Colors.paperRule, paperShape)
-            .button(name, interactions, onClick, enabled)
+            .button(spoken, interactions, onClick, enabled)
             .semantics { if (chosen != null) selected = chosen }
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
