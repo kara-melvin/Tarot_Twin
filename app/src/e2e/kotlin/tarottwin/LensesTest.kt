@@ -30,7 +30,7 @@ class LensesTest {
         app.openLenses("The Star")
 
         app.click("Colors")
-        waitUntil("its name is shown") { app.text("Blue") != null }
+        waitUntil("its name is shown") { app.button("Blue, color") != null }
         assertTrue(app.shows("It asks what you are being true to."), "the Interpretation")
         assertTrue(app.shows("Whichever way you look in this scene, it stays the same"), "the Card's own line")
     }

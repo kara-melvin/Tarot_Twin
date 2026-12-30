@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -33,11 +36,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -45,31 +50,86 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import tarottwin.core.CardSummary
 import tarottwin.core.Core
+import tarottwin.core.DeckPart
 
-/** Every Card in rows on the sky, with the open one's sheet, at most [tallestSheet] high, lying over it. */
+/** The Card whose sheet is open. The sheet lies [over] the Card that the person clicked, and stays there while they step to others. */
+data class OpenCard(val id: String, val over: String = id)
+
+private val betweenCards = 44.dp
+
+/**
+ * Cards in rows on the sky, under the name of the [parts] of the deck they are in. Small parts lie beside each other.
+ * The sheet of the [open] one, at most [tallestSheet] high, lies over them, and leads to the Cards before and after it.
+ * When it closes after such a step, the page scrolls to the Card that was read last.
+ */
 @Composable
-fun Cards(core: Core, tallestSheet: Dp, modifier: Modifier = Modifier) {
-    val cards = remember { core.listCards() }
-    var openId by remember { mutableStateOf<String?>(null) }
-    val places = remember { mutableStateMapOf<String, Rect>() }
+fun Cards(
+    core: Core, parts: List<DeckPart>, open: OpenCard?, tallestSheet: Dp, onOpen: (OpenCard?) -> Unit, onCorrespondence: (id: String) -> Unit,
+) {
+    val places = remember { CardPlaces() }
+    var readLast by remember { mutableStateOf<String?>(null) }
+    val readLastInSight = remember { BringIntoViewRequester() }
+    LaunchedEffect(readLast) {
+        if (readLast != null) readLastInSight.bringIntoView()
+        readLast = null
+    }
 
-    BoxWithConstraints(modifier) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(44.dp)) {
-            for (card in cards) {
-                CardOnSky(
-                    core,
-                    card,
-                    open = card.id == openId,
-                    Modifier.onGloballyPositioned { places[card.id] = it.boundsInParent() },
-                ) { openId = card.id }
+    BoxWithConstraints(Modifier.fillMaxWidth().onPlaced { places.around = it }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(betweenCards), verticalArrangement = Arrangement.spacedBy(betweenCards)) {
+            for (part in parts) key(part.name) {
+                Column {
+                    BasicText(part.name, Modifier.padding(bottom = 14.dp).semantics { heading() }, Type.deckPartOnSky)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(betweenCards), verticalArrangement = Arrangement.spacedBy(betweenCards)) {
+                        for (card in part.cards) key(card.id) {
+                            CardOnSky(
+                                core,
+                                card,
+                                open = card.id == open?.id,
+                                Modifier
+                                    .onGloballyPositioned { places.keep(card.id, it) }
+                                    .then(if (card.id == readLast) Modifier.bringIntoViewRequester(readLastInSight) else Modifier),
+                            ) { onOpen(OpenCard(card.id)) }
+                        }
+                    }
+                }
             }
         }
-        openId?.let { id ->
-            key(id) {
-                CardSheet(core, remember { core.getCard(id) }, over = places.getValue(id), within = DpSize(maxWidth, Dp.Infinity), tallest = tallestSheet) { openId = null }
+        val over = places[open?.over]
+        val into = places[open?.id]
+        // They have no places yet if a sheet is open from the start.
+        if (open != null && over != null && into != null) key(open.over) {
+            val ids = parts.flatMap { part -> part.cards.map { it.id } }
+            fun stepTo(index: Int) = ids.getOrNull(index)?.let { id -> { onOpen(OpenCard(id, open.over)) } }
+            val index = ids.indexOf(open.id)
+            CardSheet(
+                core,
+                remember(open.id) { core.getCard(open.id) },
+                over,
+                within = DpSize(maxWidth, Dp.Infinity),
+                tallest = tallestSheet,
+                // With some sky under it, or it would end exactly where the window does.
+                Modifier.keptInSight(tallestSheet).padding(bottom = betweenCards),
+                steps = CardSteps(onPrevious = stepTo(index - 1), onNext = stepTo(index + 1)),
+                into = into,
+                onCorrespondence = onCorrespondence,
+            ) {
+                if (open.id != open.over) readLast = open.id
+                onOpen(null)
             }
         }
     }
+}
+
+/** Where each Card lies within what is [around] them all, which has its own place before they have theirs. */
+private class CardPlaces {
+    lateinit var around: LayoutCoordinates
+    private val places = mutableStateMapOf<String, Rect>()
+
+    fun keep(cardId: String, card: LayoutCoordinates) {
+        places[cardId] = around.localBoundingBoxOf(card, clipBounds = false)
+    }
+
+    operator fun get(cardId: String?): Rect? = places[cardId]
 }
 
 private val cardShape = RoundedCornerShape(12.dp)

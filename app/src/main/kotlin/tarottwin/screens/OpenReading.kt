@@ -69,9 +69,13 @@ private val narrowestNotes = 280.dp
 /**
  * One Reading: its Notes, and beside them what lies on the sky. Only the sky scrolls, so the Notes stay where they are and
  * nothing can cover them. In a narrow window they are narrower, and in a very narrow one the sky scrolls sideways too.
+ * The Card in the [opened] Position, if there is one, is open from the start.
  */
 @Composable
-fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValues, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+fun OpenReading(
+    core: Core, id: String, opened: Int?, visibleHeight: Dp, margins: PaddingValues, modifier: Modifier = Modifier,
+    onCorrespondence: (id: String, leaving: Int?) -> Unit,
+) = BoxWithConstraints(modifier) {
     val start = margins.calculateStartPadding(LocalLayoutDirection.current)
     val end = margins.calculateEndPadding(LocalLayoutDirection.current)
     val top = margins.calculateTopPadding()
@@ -86,8 +90,9 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValue
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(sideways)) {
                 // The margins are inside what scrolls. Outside it, they would cut off the card picker and the light around the Cards.
                 ReadingOnSky(
-                    core, id, skyWidth, visibleHeight,
+                    core, id, opened, skyWidth, visibleHeight,
                     Modifier.padding(start = besideCanvas, top = top, end = end, bottom = margins.calculateBottomPadding()),
+                    onCorrespondence,
                 )
             }
             HorizontalScrollbar(
@@ -104,9 +109,11 @@ fun OpenReading(core: Core, id: String, visibleHeight: Dp, margins: PaddingValue
  * The sheet stays within the [width] of all this; the picker may reach a little beside it. Every change goes straight to the Core, which saves it.
  */
 @Composable
-private fun ReadingOnSky(core: Core, id: String, width: Dp, visibleHeight: Dp, modifier: Modifier) {
+private fun ReadingOnSky(
+    core: Core, id: String, opened: Int?, width: Dp, visibleHeight: Dp, modifier: Modifier, onCorrespondence: (id: String, leaving: Int?) -> Unit,
+) {
     var reading by remember { mutableStateOf(core.getReading(id)) }
-    var openNumber by remember { mutableStateOf<Int?>(null) }
+    var openNumber by remember { mutableStateOf(opened) }
     // Whether the Card in the open Position is being changed in the card picker, and not read.
     var changing by remember { mutableStateOf(false) }
     var calendarOpen by remember { mutableStateOf(false) }
@@ -157,7 +164,10 @@ private fun ReadingOnSky(core: Core, id: String, width: Dp, visibleHeight: Dp, m
             }
             if (openPosition != null && toRead != null) {
                 key(openPosition.number) {
-                    PlacedCardSheet(core, id, openPosition, toRead, scale, width, visibleHeight, onChange = { changing = true }, onClosed = { openNumber = null })
+                    PlacedCardSheet(
+                        core, id, openPosition, toRead, scale, width, visibleHeight,
+                        onChange = { changing = true }, onCorrespondence = { onCorrespondence(it, openNumber) }, onClosed = { openNumber = null },
+                    )
                 }
             }
         }
@@ -252,7 +262,7 @@ private fun Modifier.skyRule(shown: Boolean) = drawBehind {
 @Composable
 private fun PlacedCardSheet(
     core: Core, readingId: String, position: Position, placed: PlacedCard, scale: CanvasScale, width: Dp, visibleHeight: Dp,
-    onChange: () -> Unit, onClosed: () -> Unit,
+    onChange: () -> Unit, onCorrespondence: (id: String) -> Unit, onClosed: () -> Unit,
 ) {
     val density = LocalDensity.current
     val left = with(density) { ((width - scale.width) / 2).toPx() }
@@ -264,6 +274,7 @@ private fun PlacedCardSheet(
         tallest = min(visibleHeight, scale.height),
         Modifier.keptInSight(visibleHeight),
         CardInReading(readingId, position, placed.orientation, onChange),
-        onClosed,
+        onCorrespondence = onCorrespondence,
+        onClosed = onClosed,
     )
 }

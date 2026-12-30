@@ -49,6 +49,9 @@ abstract class AuthoredContent {
         saveDelay: Duration = 500.milliseconds, release: Boolean = false, now: () -> LocalDateTime = LocalDateTime::now,
     ) = Core(data, readContent(content, release), saveDelay, now)
 
+    /** Every Card, in the order of the deck. */
+    protected fun Core.allCards() = searchCardLibrary("").flatMap { it.cards }
+
     /** Starts a Reading with this many Positions, and returns its id. */
     protected fun Core.reading(positions: Int = 1): String {
         val spread = createSpread().id

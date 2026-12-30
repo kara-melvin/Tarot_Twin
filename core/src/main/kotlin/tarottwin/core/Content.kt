@@ -14,7 +14,11 @@ import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 
 /** The app's own content: what is written about the Cards, and their pictures. */
-class Content internal constructor(val cards: List<Card>, internal val artwork: Artwork)
+class Content internal constructor(val cards: List<Card>, internal val artwork: Artwork) {
+    /** Every Correspondence that is on a Card, in the order in which they are first met in the deck. */
+    internal val correspondences: List<Correspondence> =
+        cards.associateBy { it.id }.let { written -> deck.mapNotNull(written::get) }.flatMap { it.correspondences }.distinct()
+}
 
 /**
  * Reads the authored files in [folder]. Fails, naming the file, if something in one is wrong,

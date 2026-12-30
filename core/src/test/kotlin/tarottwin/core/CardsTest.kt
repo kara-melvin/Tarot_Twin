@@ -30,17 +30,6 @@ class CardsTest : AuthoredContent() {
     }
 
     @Test
-    fun `every authored Card is listed by name`() {
-        authorCard("the-star.md", theStar)
-        authorCard("eight-of-cups.md", eightOfCups)
-
-        assertEquals(
-            listOf(CardSummary("eight-of-cups", "Eight of Cups"), CardSummary("the-star", "The Star")),
-            openCore().listCards(),
-        )
-    }
-
-    @Test
     fun `Cards are found by any part of their names, grouped by Major Arcana and suit in the order of the deck`() {
         authorCard("the-star.md", theStar)
         authorCard("the-fool.md", theStar.replace("The Star", "The Fool").replace("number: 17", "number: 0"))
@@ -94,14 +83,14 @@ class CardsTest : AuthoredContent() {
     fun `the written Cards are compiled into the app`() {
         val core = Core(data, bundledContent())
 
-        assertTrue(core.listCards().map { it.name }.containsAll(listOf("Eight of Cups", "Queen of Wands", "The Star")))
+        assertTrue(core.allCards().map { it.name }.containsAll(listOf("Eight of Cups", "Queen of Wands", "The Star")))
         assertEquals(listOf("openness", "generosity", "hope"), core.getCard("the-star").lenses.filterIsInstance<Lens.CoreMeaning>().single().upright.keywords)
     }
 
     @Test
     fun `the sample content has a Correspondence of every kind`() {
         val core = Core(data, bundledContent())
-        val links = core.listCards().flatMap { core.getCard(it.id).lenses }.filterIsInstance<Lens.OfCorrespondences>().flatMap { it.links }
+        val links = core.allCards().flatMap { core.getCard(it.id).lenses }.filterIsInstance<Lens.OfCorrespondences>().flatMap { it.links }
 
         assertEquals(CorrespondenceKind.entries.toSet(), links.map { it.correspondence.kind }.toSet())
     }
