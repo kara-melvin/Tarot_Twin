@@ -52,6 +52,8 @@ object Colors {
     val ink = Color(0xFF2A2019)
     val inkSecondary = Color(0xFF6B5A42)
     val inkKeywords = Color(0xFF6B3F12)
+    /** What leads to the page of a Correspondence. */
+    val link = Color(0xFF8A5A1C)
     /** What the person can write in. The contrast of each is at least 6 to 1 on paper, and 4.5 to 1 where it is chosen. */
     fun of(ink: Ink) = when (ink) {
         Ink.BLACK_BROWN -> this.ink
@@ -119,6 +121,9 @@ object Type {
     val lensToggle = literata(17).copy(color = Colors.inkSecondary, fontWeight = FontWeight.SemiBold)
     /** The name of a part of a Lens: an Orientation or a Correspondence. */
     val lensPart = body.copy(color = Colors.inkSecondary).smallCapitals()
+    /** The name of a Correspondence where it leads to its page: in a Lens, and in a list. */
+    val lensLink = lensPart.copy(color = Colors.link)
+    val link = body.copy(color = Colors.link)
     val sheetTitle = literata(32, lineHeight = 1.2)
     /** After a Card's name on its sheet: the Orientation it was pulled in. */
     val sheetOrientation = literata(20).copy(color = Colors.inkSecondary, fontStyle = FontStyle.Italic).toSpanStyle()
@@ -131,6 +136,8 @@ object Type {
     /** The Reading Question, and what stands there until it is written. */
     val questionOnSky = literata(20).copy(color = Colors.onSky, fontStyle = FontStyle.Italic)
     val questionHint = questionOnSky.copy(color = Colors.onSkySecondary)
+    /** Above the Cards of one part of the deck. */
+    val deckPartOnSky = dayOnSky
     val button = literata(17)
     val boldButton = button.copy(fontWeight = FontWeight.Bold)
     val italicButton = button.copy(fontStyle = FontStyle.Italic)

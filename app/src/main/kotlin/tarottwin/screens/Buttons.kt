@@ -34,7 +34,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import tarottwin.core.Correspondence
 
 /** Makes something a button that a screen reader calls [name]. How it looks when pointed at is left to the caller. */
 fun Modifier.button(name: String, interactions: MutableInteractionSource, onClick: () -> Unit, enabled: Boolean = true): Modifier = this
@@ -120,4 +123,15 @@ fun TickBox(name: String, ticked: Boolean, onTicked: (Boolean) -> Unit) {
         // The box already says its name.
         BasicText(name, Modifier.clearAndSetSemantics { }, Type.body)
     }
+}
+
+/** The name of a Correspondence, which leads to its page. A screen reader is told its kind too, because Water is both a Symbol and an Element. */
+@Composable
+fun CorrespondenceLink(correspondence: Correspondence, style: TextStyle, modifier: Modifier = Modifier, onClick: (id: String) -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    BasicText(
+        correspondence.name,
+        modifier.button("${correspondence.name}, ${correspondence.kind.title.lowercase()}", interactions, { onClick(correspondence.id) }),
+        if (interactions.isPointedAt()) style.copy(textDecoration = TextDecoration.Underline) else style,
+    )
 }

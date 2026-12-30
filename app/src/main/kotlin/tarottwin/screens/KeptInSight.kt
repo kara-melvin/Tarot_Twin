@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 
-/** For a sheet over a canvas. In a low window, the page scrolls until the whole sheet is in sight, when it opens and whenever [visibleHeight] changes. */
+/** For a sheet over Cards or a canvas. The page scrolls until the whole sheet is in sight, when it opens and whenever [visibleHeight] changes. */
 @Composable
 fun Modifier.keptInSight(visibleHeight: Dp): Modifier {
     val sheet = remember { BringIntoViewRequester() }

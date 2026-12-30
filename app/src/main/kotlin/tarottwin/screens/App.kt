@@ -37,14 +37,18 @@ private sealed class Page(val section: Section?) {
     data class OpenReading(val id: String) : Page(Section.JOURNAL)
     data object Spreads : Page(Section.SPREADS)
     data class OpenSpread(val id: String) : Page(Section.SPREADS)
-    data object CardLibrary : Page(Section.CARD_LIBRARY)
+    data class CardLibrary(val view: CardLibraryView = CardLibraryView()) : Page(Section.CARD_LIBRARY)
+    data object Correspondences : Page(Section.CARD_LIBRARY)
+
+    /** [from] is the page that led to it, as it was left. */
+    data class OpenCorrespondence(val id: String, val from: Page, val openCard: String? = null) : Page(Section.CARD_LIBRARY)
     data object Settings : Page(Section.SETTINGS)
 }
 
 private fun firstPage(section: Section) = when (section) {
     Section.JOURNAL -> Page.Journal
     Section.SPREADS -> Page.Spreads
-    Section.CARD_LIBRARY -> Page.CardLibrary
+    Section.CARD_LIBRARY -> Page.CardLibrary()
     Section.SETTINGS -> Page.Settings
 }
 
@@ -73,7 +77,7 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
         key(page) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val visible = maxHeight - pageMargins.calculateTopPadding() - pageMargins.calculateBottomPadding()
-                // What the first row of Cards leaves above and below their sheets when nothing is scrolled.
+                // What is left between the sky above and below a Card's sheet in the Card Library.
                 val tallestSheet = (maxHeight - 88.dp).coerceAtLeast(240.dp)
                 when (val shown = page) {
                     // A little above the middle, where the sky is lightest.
@@ -82,10 +86,24 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
                     Page.NewReading -> ScrollingPage { NewReading(core, onStarted = { page = Page.OpenReading(it) }) }
                     // It scrolls by itself, because its Notes stay where they are.
                     is Page.OpenReading ->
-                        OpenReading(core, shown.id, visible, pageMargins, Modifier.align(Alignment.TopCenter).widthIn(max = canvasPageWidth).fillMaxSize())
+                        OpenReading(core, shown.id, visible, pageMargins, Modifier.align(Alignment.TopCenter).widthIn(max = canvasPageWidth).fillMaxSize()) {
+                            page = Page.OpenCorrespondence(it, from = shown)
+                        }
                     Page.Spreads -> ScrollingPage { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
                     is Page.OpenSpread -> ScrollingPage(canvasPageWidth) { OpenSpread(core, shown.id, visible, Modifier.fillMaxWidth()) }
-                    Page.CardLibrary -> ScrollingPage { Cards(core, tallestSheet, Modifier.fillMaxWidth()) }
+                    is Page.CardLibrary -> ScrollingPage {
+                        CardLibrary(core, shown.view, tallestSheet, onCorrespondences = { page = Page.Correspondences }) { id, leaving ->
+                            page = Page.OpenCorrespondence(id, from = Page.CardLibrary(leaving))
+                        }
+                    }
+                    Page.Correspondences -> ScrollingPage {
+                        Correspondences(core, onCards = { page = Page.CardLibrary() }) { page = Page.OpenCorrespondence(it, from = shown) }
+                    }
+                    is Page.OpenCorrespondence -> ScrollingPage {
+                        OpenCorrespondence(core, shown.id, shown.openCard, tallestSheet, onBack = { page = shown.from }) { id, openCard ->
+                            page = Page.OpenCorrespondence(id, from = shown.copy(openCard = openCard))
+                        }
+                    }
                     Page.Settings -> ScrollingPage {
                         Settings(version, starsStopped) {
                             core.setStarsStopped(it)

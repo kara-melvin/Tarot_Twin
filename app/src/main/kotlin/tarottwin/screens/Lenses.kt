@@ -45,7 +45,8 @@ import tarottwin.core.OrientationMeaning
 /**
  * A Card's Lenses, stacked and scrolling together. Each can be collapsed, which the app remembers.
  * What is [above] them scrolls with them. The Core Meaning is the one for the [orientation] the Card was pulled in, with
- * the other one a click away; without an [orientation], it is both. The text keeps [margin] free on both sides; the scrollbar is in the right one.
+ * the other one a click away; without an [orientation], it is both. The name of a Correspondence leads to its page.
+ * The text keeps [margin] free on both sides; the scrollbar is in the right one.
  */
 @Composable
 fun Lenses(
@@ -54,6 +55,7 @@ fun Lenses(
     margin: Dp,
     modifier: Modifier = Modifier,
     orientation: Orientation? = null,
+    onCorrespondence: (id: String) -> Unit,
     above: @Composable ColumnScope.() -> Unit,
 ) {
     var collapsed by remember { mutableStateOf(core.collapsedLenses) }
@@ -69,7 +71,7 @@ fun Lenses(
                     core.setCollapsed(lens.type, collapsed = expanded)
                     collapsed = core.collapsedLenses
                 }
-                if (expanded) LensContent(lens, orientation)
+                if (expanded) LensContent(lens, orientation, onCorrespondence)
             }
         }
         // It takes the height of the Lenses beside it, and does not add to it.
@@ -106,7 +108,9 @@ private fun Collapsible(name: String, style: TextStyle, expanded: Boolean, modif
 }
 
 @Composable
-private fun LensContent(lens: Lens, orientation: Orientation?) = Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(14.dp)) {
+private fun LensContent(lens: Lens, orientation: Orientation?, onCorrespondence: (id: String) -> Unit) = Column(
+    Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(14.dp),
+) {
     when (lens) {
         is Lens.CoreMeaning -> if (orientation == null) {
             for (each in Orientation.entries) OrientationSection(each, lens.of(each))
@@ -114,7 +118,7 @@ private fun LensContent(lens: Lens, orientation: Orientation?) = Column(Modifier
             OrientationSection(orientation, lens.of(orientation))
             for (other in Orientation.entries - orientation) OtherOrientation(other, lens.of(other))
         }
-        is Lens.OfCorrespondences -> for (link in lens.links) LinkSection(link)
+        is Lens.OfCorrespondences -> for (link in lens.links) LinkSection(link, onCorrespondence)
         is Lens.FoolsJourney -> BasicText(lens.text, style = Type.body)
     }
 }
@@ -141,8 +145,8 @@ private fun Meaning(meaning: OrientationMeaning) {
 
 /** What a Correspondence means on any Card and, set in from it, how it shows up on this one. */
 @Composable
-private fun LinkSection(link: Link) = Column {
-    BasicText(link.correspondence.name, Modifier.semantics { heading() }, Type.lensPart)
+private fun LinkSection(link: Link, onCorrespondence: (id: String) -> Unit) = Column {
+    CorrespondenceLink(link.correspondence, Type.lensLink, Modifier.semantics { heading() }, onCorrespondence)
     BasicText(link.correspondence.interpretation, style = Type.body)
     BasicText(
         link.onThisCard,

@@ -65,7 +65,7 @@ class OpenACardTest {
         app.openCard("Queen of Wands")
         app.settle()
 
-        // The sheet covers the right side of the Eight of Cups.
+        // The sheet covers the left side of the Eight of Cups.
         val covered = app.button("Eight of Cups")!!.intersection(app.sheet("Queen of Wands")!!)
         app.clickOn(covered)
         app.settle()
@@ -79,7 +79,7 @@ class OpenACardTest {
         app.openCardLibrary()
         app.openCard("The Star")
 
-        // Narrow enough that The Star moves down to a second row.
+        // Narrow enough that the Cards no longer fit beside each other.
         app.resize(600, 700)
 
         waitUntil("the sheet fits in the window") {

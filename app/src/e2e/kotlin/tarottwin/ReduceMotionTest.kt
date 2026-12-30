@@ -24,7 +24,8 @@ class ReduceMotionTest {
             app.openCardLibrary()
             val opened = app.openCard("The Star")
             app.settle()
-            assertEquals(app.sheet("The Star"), opened, "the sheet was still growing")
+            // The page may have jumped to it in between.
+            assertEquals(app.sheet("The Star")!!.size, opened.size, "the sheet was still growing")
             assertFalse(app.isMoving())
         }
     }

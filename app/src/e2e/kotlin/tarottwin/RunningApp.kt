@@ -172,10 +172,10 @@ class RunningApp(
 
     /** Opens a Card and scrolls past its artwork, until the name of its last Lens can be clicked. */
     fun openLenses(name: String) {
-        val sheet = openCard(name)
+        openCard(name)
         settle()
         waitUntil("the last Lens of $name is in sight") {
-            scrollDown(over = sheet)
+            scrollDown(over = sheet(name)!!)
             button(lenses().last())!!.maxY < sheet(name)!!.maxY
         }
         settle()
@@ -279,6 +279,19 @@ class RunningApp(
         waitUntil("the button \"$button\" is in sight") {
             over.contains(button(button)!!) || run {
                 scrollDown(over)
+                false
+            }
+        }
+        settle()
+    }
+
+    /** The same upwards, with the mouse at the edge of the window, where nothing but the page scrolls. */
+    fun scrollUpUntilInSight(button: String) {
+        robot.mouseMove(place.x + 5, place.centerY.toInt())
+        waitUntil("the button \"$button\" is in sight") {
+            // The page scrolls away under the menu.
+            button(button)!!.y > button("Card Library")!!.maxY || run {
+                robot.mouseWheel(-3)
                 false
             }
         }
