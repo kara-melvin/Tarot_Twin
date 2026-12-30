@@ -1,6 +1,7 @@
 package tarottwin.core
 
 import java.nio.file.Path
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.io.path.createDirectories
@@ -15,14 +16,14 @@ data class DeckPart(val name: String, val cards: List<CardSummary>)
 
 private val lineBreak = Regex("\\R")
 
-private fun String.onOneLine() = replace(lineBreak, " ")
+internal fun String.onOneLine() = replace(lineBreak, " ")
 
 /** The line in the settings file that is there while the stars are stopped. */
 private const val STARS_STOPPED = "STARS_STOPPED"
 
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
- * Every change to a Spread or a Reading is saved by itself within [saveDelay]; call [save] before the app closes.
+ * Every change to a Spread or a Reading, and the deletion of one, is saved by itself within [saveDelay]; call [save] before the app closes.
  */
 class Core(
     dataFolder: Path,
@@ -138,8 +139,14 @@ class Core(
     /** Removes a Position, with its name and meaning, and returns the Spread as it now is. */
     fun removePosition(id: String, number: Int): Spread = changePositions(id, number) { it - it[number - 1] }
 
-    /** Every Reading, the newest first. */
-    fun listReadings(): List<Reading> = readings.values.sortedByDescending { it.started }
+    /** Every Reading, by date, the newest first. Those of one day are in the order in which they were started, the last one first. */
+    fun listReadings(): List<Reading> = readings.values.sortedWith(compareByDescending(Reading::date).thenByDescending(Reading::started))
+
+    /**
+     * The Readings that have [text] in their name, which may be the default one, their Reading Question, their Notes or a Position note, in capitals or not.
+     * They are in the same order as in [listReadings]. If [text] is blank, they are all there.
+     */
+    fun findReadings(text: String): List<Reading> = listReadings().filter { it.contains(text.trim()) }
 
     fun getReading(id: String): Reading = requireNotNull(readings[id]) { "There is no Reading \"$id\"" }
 
@@ -148,6 +155,13 @@ class Core(
         val spread = getSpread(spreadId)
         require(spread.canStartReading) { "The Spread has no Positions yet" }
         return Reading(UUID.randomUUID().toString(), now(), spread.name, spread.positions).also(::keep)
+    }
+
+    /** Deletes a Reading for good, with everything the person wrote in it. */
+    fun deleteReading(id: String) {
+        getReading(id)
+        readings -= id
+        autosave.add(id) { readingFiles.delete(id) }
     }
 
     /**
@@ -165,6 +179,12 @@ class Core(
 
     /** Takes the Card, if there is one, out of a Position of a Reading, and returns the Reading as it now is. */
     fun clearPosition(id: String, number: Int): Reading = changeCards(id, number) { it - number }
+
+    /** Gives a Reading a name, which is kept on one line, or its default one again if the name is blank, and returns the Reading as it now is. */
+    fun renameReading(id: String, name: String): Reading = getReading(id).copy(name = name.onOneLine()).also(::keep)
+
+    /** Gives a Reading another date, and returns the Reading as it now is. */
+    fun setReadingDate(id: String, date: LocalDate): Reading = getReading(id).copy(date = date).also(::keep)
 
     /** Replaces the Notes of a Reading, and returns the Reading as it now is. */
     fun writeNotes(id: String, notes: FormattedText): Reading = getReading(id).copy(notes = notes).also(::keep)

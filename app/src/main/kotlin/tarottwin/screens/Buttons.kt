@@ -67,10 +67,10 @@ fun GoldButton(name: String, onClick: () -> Unit) {
 
 /**
  * A small button on a sheet of paper, for something done to what the sheet is about. It is faint while it is not [enabled].
- * One of several to choose from says whether it is the [chosen] one, which has a dark edge.
+ * One of several to choose from says whether it is the [chosen] one, which has a dark edge. It shows its [face], and a screen reader calls it [name].
  */
 @Composable
-fun PaperButton(name: String, enabled: Boolean = true, chosen: Boolean? = null, onClick: () -> Unit) {
+fun PaperButton(face: String, enabled: Boolean = true, chosen: Boolean? = null, name: String = face, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -80,7 +80,7 @@ fun PaperButton(name: String, enabled: Boolean = true, chosen: Boolean? = null, 
             .semantics { if (chosen != null) selected = chosen }
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        BasicText(name, style = if (enabled) Type.paperButton else Type.paperButtonDisabled)
+        BasicText(face, style = if (enabled) Type.paperButton else Type.paperButtonDisabled)
     }
 }
 
