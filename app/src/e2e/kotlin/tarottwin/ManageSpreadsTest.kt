@@ -77,21 +77,45 @@ class ManageSpreadsTest {
     }
 
     @Test
+    fun `a double click on the button that deletes a Spread does nothing to the next one`() = withRunningApp { app ->
+        for (name in listOf("Two Paths", "Two Paths again")) app.openNewSpread(name)
+        app.click("Spreads")
+        app.click("Delete Two Paths")
+        app.click("Delete it", times = 2)
+        app.settle()
+
+        assertEquals(listOf(oneCard, threeCard, celticCross, "Two Paths again"), app.spreads())
+        app.click("Copy Two Paths again")
+        waitUntil("the next one can be copied after all") { app.written("Name") == "Two Paths again copy" }
+    }
+
+    @Test
     fun `the list shows a small picture of each layout`() = withRunningApp { app ->
+        app.openNewSpread("Turned")
+        app.click("Add Position")
+        app.click("Quarter turn")
         app.openNewSpread("Year Ahead")
         app.click("Spreads")
         app.settle()
 
-        val drawn = listOf("Year Ahead", oneCard, threeCard, celticCross).associateWith { app.inkAtLeftOf(app.button(it)!!) }
-
-        assertEquals(0, drawn["Year Ahead"], "a Spread without Positions has a picture")
-        assertEquals(listOf(oneCard, threeCard, celticCross), drawn.filterValues { it > 0 }.toList().sortedBy { it.second }.map { it.first }, "$drawn")
+        fun picture(line: String) = app.drawnAtLeftOf(app.button(line)!!)
+        assertEquals(null, picture("Year Ahead"), "a Spread without Positions has a picture")
+        val (one, turned, three, cross) = listOf(oneCard, "Turned", threeCard, celticCross).map { picture(it)!! }
+        assertTrue(one.height > one.width, "One Card is drawn as $one")
+        assertEquals(one.height to one.width, turned.width to turned.height, "a turned Position is not drawn turned")
+        assertTrue(three.width > one.width * 3 && three.height < three.width, "Three Card is drawn as $three")
+        assertTrue(cross.height > cross.width && cross.width > one.width * 2, "the Celtic Cross is drawn as $cross")
     }
 
     /** The lines of the list, from top to bottom. */
     private fun RunningApp.spreads() = buttons().filter { it in listOf(oneCard, threeCard, celticCross) || it.startsWith("Two Paths") }
 
-    /** How many dark dots there are where a line has its picture. */
-    private fun RunningApp.inkAtLeftOf(line: Rectangle) =
-        picture(Rectangle(line.x, line.y, 84, line.height)).count { color -> Color(color).run { red + green + blue } < 450 }
+    /** What the picture on a line covers, measured from the line's corner, or null if nothing is drawn there. The picture and the space before it are 80 wide. */
+    private fun RunningApp.drawnAtLeftOf(line: Rectangle): Rectangle? {
+        val width = 82
+        // The outlines are much darker than the paper, whose red, green and blue are together about 600.
+        val dark = picture(Rectangle(line.x, line.y, width, line.height)).withIndex().filter { (_, color) -> Color(color).run { red + green + blue } < 450 }
+        val (across, down) = dark.map { it.index % width } to dark.map { it.index / width }
+        return if (dark.isEmpty()) null else Rectangle(across.min(), down.min(), across.max() - across.min() + 1, down.max() - down.min() + 1)
+    }
 }

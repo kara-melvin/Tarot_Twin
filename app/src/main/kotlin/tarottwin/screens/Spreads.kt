@@ -24,19 +24,23 @@ fun Spreads(core: Core, onOpen: (id: String) -> Unit) {
     var spreads by remember { mutableStateOf(core.listSpreads()) }
     // The Spread that the person may be about to delete.
     var deleting by remember { mutableStateOf<String?>(null) }
+    val justDeleted = remember { JustDeleted() }
 
-    Ledger("Spreads", widest = 960.dp, button = { GoldButton("New Spread") { onOpen(core.createSpread().id) } }) {
-        for (spread in spreads) key(spread.id) {
-            if (spread.id == deleting) {
-                DeletingLine(spread.title, "This cannot be undone. Your Readings with it stay as they are.", spreadLineHeight, onKept = { deleting = null }) {
-                    core.deleteSpread(spread.id)
-                    spreads = core.listSpreads()
-                    deleting = null
-                }
-            } else {
-                SpreadLine(spread, onClick = { onOpen(spread.id) }) {
-                    PaperButton("Copy", name = "Copy ${spread.label}") { onOpen(core.copySpread(spread.id).id) }
-                    if (!spread.isStarter) PaperButton("Delete", name = "Delete ${spread.label}") { deleting = spread.id }
+    Ledger("Spreads", widest = wideLedger, button = { GoldButton("New Spread") { onOpen(core.createSpread().id) } }) {
+        DeletableLines(justDeleted) {
+            for (spread in spreads) key(spread.id) {
+                if (spread.id == deleting) {
+                    DeletingLine(spread.title, "This cannot be undone. Your Readings with it stay as they are.", spreadLineHeight, onKept = { deleting = null }) {
+                        core.deleteSpread(spread.id)
+                        justDeleted.begin()
+                        spreads = core.listSpreads()
+                        deleting = null
+                    }
+                } else {
+                    SpreadLine(spread, onClick = { onOpen(spread.id) }) {
+                        PaperButton("Copy", name = "Copy ${spread.label}") { onOpen(core.copySpread(spread.id).id) }
+                        if (!spread.isStarter) PaperButton("Delete", name = "Delete ${spread.label}") { deleting = spread.id }
+                    }
                 }
             }
         }
@@ -45,7 +49,7 @@ fun Spreads(core: Core, onOpen: (id: String) -> Unit) {
 }
 
 /** A picture and the space above and below it. */
-private val spreadLineHeight = spreadPictureHeight + 24.dp
+private val spreadLineHeight = spreadPictureHeight + ledgerLineMargin * 2
 
 /** What a screen reader calls a Spread in a list. */
 private val Spread.label get() = if (isStarter) "$title, Starter Spread" else title

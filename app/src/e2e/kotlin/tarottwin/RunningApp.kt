@@ -80,7 +80,8 @@ class RunningApp(
     /** Whether some text on the screen contains [words]. */
     fun shows(words: String) = texts().any { words in it }
 
-    fun click(button: String) = clickOnceStill("button \"$button\"") { button(button) }
+    /** Clicks a button once it stands still, or several [times] in the same place, as in a double click. */
+    fun click(button: String, times: Int = 1) = clickOnceStill("button \"$button\"", times) { button(button) }
 
     /** Ticks what can be ticked, or takes the tick away. */
     fun tick(name: String) = clickOnceStill("box \"$name\"") { find(AccessibleRole.CHECK_BOX, name) }
@@ -98,14 +99,14 @@ class RunningApp(
         waitUntil("the person can type in the field \"$field\"") { isTypingIn(field) }
     }
 
-    private fun clickOnceStill(what: String, find: () -> Rectangle?) {
+    private fun clickOnceStill(what: String, times: Int = 1, find: () -> Rectangle?) {
         // A sheet that has only just begun to grow can seem to stand still for a moment.
         val places = mutableListOf<Rectangle?>()
         val place = eventually("the $what appears and stands still") {
             places += find()
             places.takeLast(6).distinct().singleOrNull().takeIf { places.size >= 6 }
         }
-        clickOn(place)
+        repeat(times) { clickOn(place) }
     }
 
     /** Makes a new Spread, which is then open. */

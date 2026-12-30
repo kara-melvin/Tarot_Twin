@@ -89,7 +89,7 @@ class CanvasScale private constructor(val unit: Dp) {
 }
 
 /**
- * The Positions of a Spread or a Reading, lying on the sky where the person put them. A later one lies over an earlier
+ * The Positions of a Spread or a Reading, lying on the sky where they are on the canvas. A later one lies over an earlier
  * one, as the Cards do on a table. [cards] are the Cards in them, by the numbers of their Positions. [slip] is what lies
  * over them all. They can be clicked only if [onOpen] is given, and dragged only if [onMoved] is.
  */

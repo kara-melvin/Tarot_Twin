@@ -1,7 +1,7 @@
 package tarottwin.core
 
 /**
- * A layout that the person designs once and reads with many times. Its [id] is permanent.
+ * A layout that is designed once and read with many times. Its [id] is permanent.
  * Its [positions] are in the order of their numbers, which run from 1 without gaps.
  * One that [isStarter] ships with the app: it can be copied, but not changed or deleted.
  */

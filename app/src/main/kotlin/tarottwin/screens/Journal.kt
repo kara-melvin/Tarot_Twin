@@ -28,9 +28,10 @@ fun Journal(core: Core, onOpen: (id: String) -> Unit, onNew: () -> Unit) {
     var readings by remember { mutableStateOf(core.listReadings()) }
     // The Reading that the person may be about to delete.
     var deleting by remember { mutableStateOf<String?>(null) }
+    val justDeleted = remember { JustDeleted() }
     val isEmpty = remember(readings) { core.listReadings().isEmpty() }
 
-    Ledger("Journal", widest = 960.dp, button = { GoldButton("New Reading", onNew) }) {
+    Ledger("Journal", widest = wideLedger, button = { GoldButton("New Reading", onNew) }) {
         if (!isEmpty) {
             val onSearch = { text: String ->
                 search = text
@@ -41,15 +42,18 @@ fun Journal(core: Core, onOpen: (id: String) -> Unit, onNew: () -> Unit) {
         }
         if (isEmpty && core.unopenedReadings.isEmpty()) LedgerNote("You have no Readings yet.")
         if (!isEmpty && readings.isEmpty()) LedgerNote("No Reading has this in its name, its Reading Question or its Notes.")
-        for (reading in readings) key(reading.id) {
-            if (reading.id == deleting) {
-                DeletingLine(reading.title, "This cannot be undone.", onKept = { deleting = null }) {
-                    core.deleteReading(reading.id)
-                    readings = core.findReadings(search)
-                    deleting = null
+        DeletableLines(justDeleted) {
+            for (reading in readings) key(reading.id) {
+                if (reading.id == deleting) {
+                    DeletingLine(reading.title, "This cannot be undone.", onKept = { deleting = null }) {
+                        core.deleteReading(reading.id)
+                        justDeleted.begin()
+                        readings = core.findReadings(search)
+                        deleting = null
+                    }
+                } else {
+                    ReadingLine(reading, onOpen = { onOpen(reading.id) }, onDelete = { deleting = reading.id })
                 }
-            } else {
-                ReadingLine(reading, onOpen = { onOpen(reading.id) }, onDelete = { deleting = reading.id })
             }
         }
         for (problem in core.unopenedReadings) LedgerNote(problem)
@@ -76,7 +80,7 @@ private fun ReadingLine(reading: Reading, onOpen: () -> Unit, onDelete: () -> Un
 @Composable
 fun NewReading(core: Core, onStarted: (id: String) -> Unit) {
     val spreads = remember { core.listSpreads() }
-    Ledger("Choose a Spread", widest = 960.dp) {
+    Ledger("Choose a Spread", widest = wideLedger) {
         for (spread in spreads) {
             SpreadLine(spread, problem = if (spread.canStartReading) null else "It has no Positions yet.", onClick = { onStarted(core.startReading(spread.id).id) })
         }

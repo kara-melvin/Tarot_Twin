@@ -42,7 +42,7 @@ private fun celticCross(): Spread {
         Position(3, "The aim", "What you hope for here, or the best you can imagine.", cross, CENTER_Y - aboveCross),
         Position(4, "The root", "What lies underneath, and what all this grew from.", cross, CENTER_Y + aboveCross),
         Position(5, "Behind you", "What is passing, and what you could let go of.", cross - besideCross, CENTER_Y),
-        Position(6, "Before you", "What is coming closer, and how you want to meet it.", cross + besideCross, CENTER_Y),
+        Position(6, "Before you", "What you see ahead, and how you want to meet it.", cross + besideCross, CENTER_Y),
         Position(7, "Yourself", "How you see yourself in this, and the stance you take.", staff, lowest),
         Position(8, "Around you", "The people and places around you, and what they bring to this.", staff, lowest - onStaff),
         Position(9, "Hopes and fears", "What you wish for, what you dread, and where the two meet.", staff, lowest - onStaff * 2),

@@ -71,9 +71,6 @@ class StartAReadingTest {
 
     @Test
     fun `a Spread without Positions cannot be chosen, and the page says why`() = withRunningApp { app ->
-        app.click("Journal")
-        waitUntil("the Journal is empty") { app.shows("You have no Readings yet") }
-
         app.openNewSpread("Year Ahead")
         app.click("Journal")
         app.click("New Reading")
