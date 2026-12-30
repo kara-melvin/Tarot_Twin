@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import tarottwin.core.Correspondence
 
@@ -132,6 +131,6 @@ fun CorrespondenceLink(correspondence: Correspondence, style: TextStyle, modifie
     BasicText(
         correspondence.name,
         modifier.button("${correspondence.name}, ${correspondence.kind.title.lowercase()}", interactions, { onClick(correspondence.id) }),
-        if (interactions.isPointedAt()) style.copy(textDecoration = TextDecoration.Underline) else style,
+        if (interactions.isPointedAt()) Type.pointedAt(style) else style,
     )
 }

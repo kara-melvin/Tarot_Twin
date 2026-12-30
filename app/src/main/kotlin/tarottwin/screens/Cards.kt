@@ -16,13 +16,18 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
@@ -48,22 +53,28 @@ import tarottwin.core.Core
 import tarottwin.core.DeckPart
 
 /** The Card whose sheet is open. The sheet lies [over] the Card that the person clicked, and stays there while they step to others. */
-class OpenCard(val id: String, val over: String = id)
+data class OpenCard(val id: String, val over: String = id)
 
 private val betweenCards = 44.dp
 
 /**
  * Cards in rows on the sky, under the name of the [parts] of the deck they are in. Small parts lie beside each other.
  * The sheet of the [open] one, at most [tallestSheet] high, lies over them, and leads to the Cards before and after it.
+ * When it closes after such a step, the page scrolls to the Card that was read last.
  */
 @Composable
 fun Cards(
     core: Core, parts: List<DeckPart>, open: OpenCard?, tallestSheet: Dp, onOpen: (OpenCard?) -> Unit, onCorrespondence: (id: String) -> Unit,
 ) {
-    val places = remember { mutableStateMapOf<String, Rect>() }
-    val here = remember { Here() }
+    val places = remember { CardPlaces() }
+    var readLast by remember { mutableStateOf<String?>(null) }
+    val readLastInSight = remember { BringIntoViewRequester() }
+    LaunchedEffect(readLast) {
+        if (readLast != null) readLastInSight.bringIntoView()
+        readLast = null
+    }
 
-    BoxWithConstraints(Modifier.fillMaxWidth().onPlaced { here.coordinates = it }) {
+    BoxWithConstraints(Modifier.fillMaxWidth().onPlaced { places.around = it }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(betweenCards), verticalArrangement = Arrangement.spacedBy(betweenCards)) {
             for (part in parts) key(part.name) {
                 Column {
@@ -74,7 +85,9 @@ fun Cards(
                                 core,
                                 card,
                                 open = card.id == open?.id,
-                                Modifier.onGloballyPositioned { places[card.id] = here.boundsOf(it) },
+                                Modifier
+                                    .onGloballyPositioned { places.keep(card.id, it) }
+                                    .then(if (card.id == readLast) Modifier.bringIntoViewRequester(readLastInSight) else Modifier),
                             ) { onOpen(OpenCard(card.id)) }
                         }
                     }
@@ -99,16 +112,24 @@ fun Cards(
                 steps = CardSteps(onPrevious = stepTo(index - 1), onNext = stepTo(index + 1)),
                 into = into,
                 onCorrespondence = onCorrespondence,
-            ) { onOpen(null) }
+            ) {
+                if (open.id != open.over) readLast = open.id
+                onOpen(null)
+            }
         }
     }
 }
 
-/** Where the Cards lie in the window, from which each one's own place is measured. It is known before theirs are. */
-private class Here {
-    lateinit var coordinates: LayoutCoordinates
+/** Where each Card lies within what is [around] them all, which has its own place before they have theirs. */
+private class CardPlaces {
+    lateinit var around: LayoutCoordinates
+    private val places = mutableStateMapOf<String, Rect>()
 
-    fun boundsOf(card: LayoutCoordinates) = coordinates.localBoundingBoxOf(card, clipBounds = false)
+    fun keep(cardId: String, card: LayoutCoordinates) {
+        places[cardId] = around.localBoundingBoxOf(card, clipBounds = false)
+    }
+
+    operator fun get(cardId: String?): Rect? = places[cardId]
 }
 
 private val cardShape = RoundedCornerShape(12.dp)

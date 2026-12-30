@@ -61,7 +61,8 @@ class CardSteps(val onPrevious: (() -> Unit)?, val onNext: (() -> Unit)?)
  * A Card's paper sheet. It lies [over] its Card, as far as it can in the space [within] which it must stay, and is
  * at most [tallest] high; longer Lenses scroll. If that space ends below, the sheet is always as high as it may be, so that it
  * stays still while Lenses are collapsed. It grows out of the Card and shrinks back [into] it, which is another place after the
- * person has stepped to another Card: the sheet does not move then, so that the buttons stay under the mouse. Only the × closes it.
+ * person has stepped to another Card: the sheet does not move then, so that the buttons stay under the mouse. Nothing
+ * on it closes it but the ×.
  */
 @Composable
 fun CardSheet(

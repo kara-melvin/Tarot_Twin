@@ -1,5 +1,6 @@
 package tarottwin
 
+import tarottwin.core.bundledContent
 import java.awt.event.KeyEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +51,45 @@ class CardLibraryTest {
     }
 
     @Test
+    fun `closing the sheet leads to the Card the person stepped to`() = RunningApp(content = bundledContent()).use { app ->
+        app.openCardLibrary()
+        app.openCard("The Fool")
+        app.settle()
+        val next = app.button("Next Card")!!
+        // The Star is the eighteenth Card.
+        repeat(17) {
+            fun shown() = app.names().find { it.startsWith("The artwork of ") }
+            val before = shown()
+            app.clickOn(next)
+            waitUntil("the Card after $before is open") { shown().let { it != null && it != before } }
+        }
+        assertNotNull(app.sheet("The Star"))
+
+        app.click("Close")
+
+        waitUntil("the Card is in sight") { app.sheet("The Star") == null && app.place.contains(app.button("The Star")!!) }
+    }
+
+    @Test
+    fun `an open sheet stays where it is while its Card is among those searched for`() = withRunningApp { app ->
+        app.openCardLibrary()
+        app.openCard("The Star")
+        app.settle()
+        app.click("Next Card")
+        waitUntil("the second Card is open") { app.sheet("Queen of Wands") != null }
+        app.scrollUpUntilInSight("Correspondences")
+        val sheet = app.sheet("Queen of Wands")!!
+
+        // It is in the names of both.
+        app.write(find, "a")
+        app.settle()
+        assertEquals(sheet, app.sheet("Queen of Wands"))
+
+        app.type("mountain")
+        waitUntil("the sheet is gone with its Card") { app.sheet("Queen of Wands") == null }
+    }
+
+    @Test
     fun `a Correspondence in a Lens leads to its page, and from there back to the Card or on to another`() = withRunningApp { app ->
         app.openCardLibrary()
         app.openCard("The Star")
@@ -59,6 +99,14 @@ class CardLibraryTest {
         waitUntil("its page is shown") { app.text("Number") != null && app.sheet("The Star") == null }
         assertTrue(app.shows(EIGHT), "its Interpretation")
         assertEquals(listOf("The Star", "Eight of Cups"), app.cards())
+
+        // This Card has the Correspondence whose page this is.
+        app.openCard("The Star")
+        app.settle()
+        app.scrollUntilInSight("Eight, number", over = app.sheet("The Star")!!)
+        app.click("Eight, number")
+        waitUntil("the sheet is gone from the page") { app.sheet("The Star") == null && app.text("Number") != null }
+        app.settle()
 
         app.openCard("Eight of Cups")
         app.settle()
@@ -102,8 +150,7 @@ class CardLibraryTest {
 
         app.click("Back")
 
-        waitUntil("the Reading is open") { app.button("Position 1, Stay. The Star, upright") != null }
-        assertNotNull(app.field("Notes"))
+        waitUntil("the Reading is as it was left") { app.field("Notes") != null && app.sheet("The Star") != null }
     }
 
     /** The Cards on the sky, in the order in which they are read. */

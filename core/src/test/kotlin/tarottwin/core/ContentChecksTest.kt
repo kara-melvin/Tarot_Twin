@@ -17,7 +17,7 @@ class ContentChecksTest : AuthoredContent() {
     fun `a partial deck is accepted, down to one Card`() {
         authorCard("the-star.md", theStar)
 
-        assertEquals(listOf("The Star"), openCore().listCards().map { it.name })
+        assertEquals(listOf("The Star"), openCore().allCards().map { it.name })
     }
 
     @Test

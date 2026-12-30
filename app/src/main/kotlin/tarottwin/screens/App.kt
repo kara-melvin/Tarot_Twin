@@ -34,14 +34,14 @@ private sealed class Page(val section: Section?) {
     data object Opening : Page(null)
     data object Journal : Page(Section.JOURNAL)
     data object NewReading : Page(Section.JOURNAL)
-    data class OpenReading(val id: String) : Page(Section.JOURNAL)
+    data class OpenReading(val id: String, val openPosition: Int? = null) : Page(Section.JOURNAL)
     data object Spreads : Page(Section.SPREADS)
     data class OpenSpread(val id: String) : Page(Section.SPREADS)
     data class CardLibrary(val view: CardLibraryView = CardLibraryView()) : Page(Section.CARD_LIBRARY)
     data object Correspondences : Page(Section.CARD_LIBRARY)
 
     /** [from] is the page that led to it, as it was left. */
-    data class OpenCorrespondence(val id: String, val from: Page, val openCard: String? = null) : Page(Section.CARD_LIBRARY)
+    data class OpenCorrespondence(val id: String, val from: Page, val open: OpenCard? = null) : Page(Section.CARD_LIBRARY)
     data object Settings : Page(Section.SETTINGS)
 }
 
@@ -86,8 +86,10 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
                     Page.NewReading -> ScrollingPage { NewReading(core, onStarted = { page = Page.OpenReading(it) }) }
                     // It scrolls by itself, because its Notes stay where they are.
                     is Page.OpenReading ->
-                        OpenReading(core, shown.id, visible, pageMargins, Modifier.align(Alignment.TopCenter).widthIn(max = canvasPageWidth).fillMaxSize()) {
-                            page = Page.OpenCorrespondence(it, from = shown)
+                        OpenReading(
+                            core, shown.id, shown.openPosition, visible, pageMargins, Modifier.align(Alignment.TopCenter).widthIn(max = canvasPageWidth).fillMaxSize(),
+                        ) { id, leaving ->
+                            page = Page.OpenCorrespondence(id, from = shown.copy(openPosition = leaving))
                         }
                     Page.Spreads -> ScrollingPage { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
                     is Page.OpenSpread -> ScrollingPage(canvasPageWidth) { OpenSpread(core, shown.id, visible, Modifier.fillMaxWidth()) }
@@ -100,8 +102,8 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
                         Correspondences(core, onCards = { page = Page.CardLibrary() }) { page = Page.OpenCorrespondence(it, from = shown) }
                     }
                     is Page.OpenCorrespondence -> ScrollingPage {
-                        OpenCorrespondence(core, shown.id, shown.openCard, tallestSheet, onBack = { page = shown.from }) { id, openCard ->
-                            page = Page.OpenCorrespondence(id, from = shown.copy(openCard = openCard))
+                        OpenCorrespondence(core, shown.id, shown.open, tallestSheet, onBack = { page = shown.from }) { id, leaving ->
+                            page = Page.OpenCorrespondence(id, from = shown.copy(open = leaving))
                         }
                     }
                     Page.Settings -> ScrollingPage {

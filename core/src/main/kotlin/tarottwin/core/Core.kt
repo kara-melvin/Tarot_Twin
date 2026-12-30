@@ -63,8 +63,6 @@ class Core(
         unopenedReadings = savedReadings.problems
     }
 
-    fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
-
     /** The Cards whose names contain [partOfName], in capitals or not. A part of the deck that has none of them is left out. */
     fun findCards(partOfName: String): List<DeckPart> = cardsThat { it.name.contains(partOfName.trim(), ignoreCase = true) }
 
@@ -86,7 +84,7 @@ class Core(
     fun listCorrespondences(): Map<CorrespondenceKind, List<Correspondence>> {
         val met = content.correspondences.groupBy { it.kind }
         return CorrespondenceKind.entries.filter { it in met }.associateWith { kind ->
-            met.getValue(kind).let { if (kind.isCounted) it else it.sortedBy(Correspondence::name) }
+            met.getValue(kind).let { if (kind.inDeckOrder) it else it.sortedBy(Correspondence::name) }
         }
     }
 

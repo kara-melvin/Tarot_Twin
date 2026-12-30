@@ -57,15 +57,15 @@ data class Link(val correspondence: Correspondence, val onThisCard: String)
 /** A meaning written once and shared by every Card that links to it. Its [id] is its kind and file name: "color/blue". */
 data class Correspondence(val id: String, val kind: CorrespondenceKind, val name: String, val interpretation: String)
 
-/** The kinds of Correspondence. One that [isCounted] has an order of its own, as the signs of the year have. */
-enum class CorrespondenceKind(val title: String, internal val isCounted: Boolean = false) {
-    NUMBER("Number", isCounted = true),
+/** The kinds of Correspondence. Those of one kind are listed by name or, if it is [inDeckOrder], as they are first met in the deck. */
+enum class CorrespondenceKind(val title: String, internal val inDeckOrder: Boolean = false) {
+    NUMBER("Number", inDeckOrder = true),
     COLOR("Color"),
     SYMBOL("Symbol"),
-    SUIT("Suit", isCounted = true),
+    SUIT("Suit", inDeckOrder = true),
     ELEMENT("Element"),
     PLANET("Planet"),
-    SIGN("Sign", isCounted = true),
+    SIGN("Sign", inDeckOrder = true),
     ;
 
     /** What several of them are called. */

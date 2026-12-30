@@ -17,7 +17,7 @@ class ReleaseTest : AuthoredContent() {
     fun `a whole deck is accepted`() {
         authorDeck()
 
-        assertEquals(78, openCore(release = true).listCards().size)
+        assertEquals(78, openCore(release = true).allCards().size)
     }
 
     @Test

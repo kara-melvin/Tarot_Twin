@@ -119,11 +119,13 @@ object Type {
     val keywords = body.copy(color = Colors.inkKeywords, fontStyle = FontStyle.Italic)
     val lensName = literata(17).copy(fontWeight = FontWeight.SemiBold).smallCapitals()
     val lensToggle = literata(17).copy(color = Colors.inkSecondary, fontWeight = FontWeight.SemiBold)
-    /** The name of a part of a Lens: an Orientation or a Correspondence. */
+    /** The name of a part of what is on paper: an Orientation, a kind of Correspondence, a part of the deck. */
     val lensPart = body.copy(color = Colors.inkSecondary).smallCapitals()
     /** The name of a Correspondence where it leads to its page: in a Lens, and in a list. */
     val lensLink = lensPart.copy(color = Colors.link)
     val link = body.copy(color = Colors.link)
+    /** One of those while it is pointed at. */
+    fun pointedAt(link: TextStyle) = link.copy(textDecoration = TextDecoration.Underline)
     val sheetTitle = literata(32, lineHeight = 1.2)
     /** After a Card's name on its sheet: the Orientation it was pulled in. */
     val sheetOrientation = literata(20).copy(color = Colors.inkSecondary, fontStyle = FontStyle.Italic).toSpanStyle()
