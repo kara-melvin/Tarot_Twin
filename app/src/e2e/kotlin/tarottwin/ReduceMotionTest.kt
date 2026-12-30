@@ -21,6 +21,7 @@ class ReduceMotionTest {
         computerReducesMotion = true
         withApp { app ->
             assertFalse(app.isMoving())
+            app.openCardLibrary()
             val opened = app.openCard("The Star")
             app.settle()
             assertEquals(app.sheet("The Star"), opened, "the sheet was still growing")

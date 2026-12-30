@@ -12,25 +12,25 @@ private const val FORMAT = "format 1"
 private val anyFormat = Regex("format \\d+")
 
 /**
- * Where the app remembers which Lenses are collapsed: the format's version, then a line for each Lens.
+ * Where the app remembers how the person likes it: the format's version, then a line for each thing that is so.
  * It only saves the person a few clicks, so a file that cannot be read or written is passed over in silence.
  */
-internal class CollapsedLensesFile(folder: Path) {
-    private val file = folder.resolve("collapsed-lenses.txt")
-    private val unfinished = folder.resolve("collapsed-lenses.txt.tmp")
+internal class RememberedFile(folder: Path, name: String) {
+    private val file = folder.resolve("$name.txt")
+    private val unfinished = folder.resolve("$name.txt.tmp")
 
     /** Null if nothing was saved yet, or nothing that can be read. */
-    fun read(): Set<LensType>? {
+    fun read(): Set<String>? {
         val lines = lines().orEmpty()
-        return if (lines.firstOrNull() == FORMAT) LensType.entries.filter { it.name in lines }.toSet() else null
+        return if (lines.firstOrNull() == FORMAT) lines.drop(1).toSet() else null
     }
 
-    fun write(collapsed: Set<LensType>) {
+    fun write(remembered: Set<String>) {
         // A file from a newer version of the app is left as it is. A damaged one is replaced.
         val format = lines()?.firstOrNull()
         if (format != null && format != FORMAT && anyFormat.matches(format)) return
         try {
-            unfinished.writeLines(listOf(FORMAT) + collapsed.map { it.name })
+            unfinished.writeLines(listOf(FORMAT) + remembered)
             // In one step, so that a crash cannot leave half a file.
             unfinished.moveTo(file, ATOMIC_MOVE, REPLACE_EXISTING)
         } catch (_: IOException) {

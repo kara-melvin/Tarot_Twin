@@ -30,9 +30,12 @@ fun runApp(core: Core, reducesMotion: () -> Boolean = ::computerReducesMotion) =
             // So that no white shows while the window opens or is made larger.
             window.background = java.awt.Color(Colors.sky.toArgb())
         }
-        App(core, followed(reducesMotion))
+        App(core, followed(reducesMotion), installedVersion())
     }
 }
+
+/** The version of the installed app, which its installer wrote down. Null if the app was not installed, as under Gradle. */
+private fun installedVersion(): String? = System.getProperty("jpackage.app-version")
 
 /** Saves what the person changed last. False if that is impossible, for example because the disk is full. */
 private fun saved(core: Core): Boolean = try {

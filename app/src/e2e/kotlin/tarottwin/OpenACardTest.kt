@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 class OpenACardTest {
     @Test
     fun `the app opens and shows a Card`() = withRunningApp { app ->
+        app.openCardLibrary()
         for (name in listOf("Eight of Cups", "Queen of Wands", "The Star")) {
             waitUntil("$name is listed") { app.button(name) != null }
         }
@@ -26,6 +27,7 @@ class OpenACardTest {
 
     @Test
     fun `with every written Card there, one further down can be scrolled to and opened`() = RunningApp(content = bundledContent()).use { app ->
+        app.openCardLibrary()
         assertTrue(app.button("The Moon")!!.y > app.place.maxY, "The Moon is in sight without scrolling")
 
         waitUntil("the whole Card is in sight") {
@@ -42,6 +44,7 @@ class OpenACardTest {
 
     @Test
     fun `only the × closes a Card, and another Card takes its place`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openCard("Eight of Cups")
 
         app.press(KeyEvent.VK_ESCAPE)
@@ -58,6 +61,7 @@ class OpenACardTest {
 
     @Test
     fun `clicking on a sheet does not reach the Card underneath`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openCard("Queen of Wands")
         app.settle()
 
@@ -72,6 +76,7 @@ class OpenACardTest {
 
     @Test
     fun `an open Card stays within the sides of the window when the window is made smaller`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openCard("The Star")
 
         // Narrow enough that The Star moves down to a second row.

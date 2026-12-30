@@ -70,6 +70,7 @@ class KeepASpreadTest {
 
     @Test
     fun `the menu goes back to the Cards`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.click("Spreads")
         waitUntil("the Cards are gone") { app.button("The Star") == null }
 

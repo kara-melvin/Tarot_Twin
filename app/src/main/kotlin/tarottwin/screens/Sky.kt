@@ -26,11 +26,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** The background of every screen: a dark sky with a faint grain, stars rising slowly, and a dim light in the middle. */
+/** The background of every screen: a dark sky with a faint grain, stars rising slowly while they are [drifting], and a dim light in the middle. */
 @Composable
-fun Sky() {
+fun Sky(drifting: Boolean) {
     var seconds by remember { mutableDoubleStateOf(0.0) }
-    if (!LocalReduceMotion.current) {
+    if (drifting) {
         LaunchedEffect(Unit) {
             var last = withFrameNanos { it }
             while (true) withFrameNanos { now ->

@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 class LensesTest {
     @Test
     fun `a Card shows every Lens that applies to it, in order, and no other`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openLenses("The Star")
         assertEquals(
             listOf("Core Meaning", "Numerology", "Colors", "Symbols", "Astrology", "Fool's Journey"),
@@ -25,6 +26,7 @@ class LensesTest {
 
     @Test
     fun `a Correspondence in a Lens shows its shared Interpretation and the Card's own line`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openLenses("The Star")
 
         app.click("Colors")
@@ -35,6 +37,7 @@ class LensesTest {
 
     @Test
     fun `the Lenses scroll under the Card's name`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openLenses("The Star")
         app.expandLenses()
         app.settle()
@@ -50,6 +53,7 @@ class LensesTest {
 
     @Test
     fun `a long sheet grows and shrinks with the window, and fits in it`() = withRunningApp { app ->
+        app.openCardLibrary()
         app.openLenses("The Star")
         app.expandLenses()
 
@@ -69,6 +73,7 @@ class LensesTest {
         val folder = createTempDirectory("tarot-twin-e2e-")
         try {
             withRunningApp(folder) { app ->
+                app.openCardLibrary()
                 // Not scrolled to the last Lens: that can move Core Meaning under the Card's name, out of a click's reach.
                 app.openCard("The Star")
                 app.settle()
@@ -89,6 +94,7 @@ class LensesTest {
                 assertEquals(listOf("Numerology"), app.lenses() - app.collapsedLenses(), "on another Card")
             }
             withRunningApp(folder) { app ->
+                app.openCardLibrary()
                 app.openCard("The Star")
                 app.settle()
                 assertEquals(listOf("Numerology"), app.lenses() - app.collapsedLenses(), "after opening the app again")
