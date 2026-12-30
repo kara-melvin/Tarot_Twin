@@ -27,15 +27,15 @@ class SpreadsTest : AuthoredContent() {
     }
 
     @Test
-    fun `there are no Spreads at first`() {
-        assertEquals(emptyList(), openCore().listSpreads())
+    fun `there are no Spreads of the person's own at first`() {
+        assertEquals(emptyList(), openCore().ownSpreads())
     }
 
     @Test
     fun `Spreads are listed by name, whatever its capitals, before and after the app is opened again`() {
         val core = openCore()
         for (name in listOf("three Card", "One Card", "Year Ahead")) core.renameSpread(core.createSpread().id, name)
-        assertEquals(listOf("One Card", "three Card", "Year Ahead"), core.listSpreads().map { it.title })
+        assertEquals(listOf("One Card", "three Card", "Year Ahead"), core.ownSpreads().map { it.title })
 
         core.save()
 
@@ -87,7 +87,7 @@ class SpreadsTest : AuthoredContent() {
         core.renameSpread(core.createSpread().id, "Year Ahead")
 
         assertFailsWith<IOException> { core.save() }
-        assertEquals(listOf("Year Ahead"), core.listSpreads().map { it.title })
+        assertEquals(listOf("Year Ahead"), core.ownSpreads().map { it.title })
 
         data.resolve("spreads").createDirectories()
         waitUntil("the change is saved after all") { savedSpreads() == listOf("Year Ahead") }
@@ -124,7 +124,7 @@ class SpreadsTest : AuthoredContent() {
     fun `a Spread in format 1, which had no Positions, opens`() {
         savedDocument("year").writeText("""{"format":1,"name":"Year Ahead","description":"Twelve Cards.\nOne a month."}""")
 
-        assertEquals(listOf(Spread("year", "Year Ahead", "Twelve Cards.\nOne a month.", emptyList())), openCore().listSpreads())
+        assertEquals(listOf(Spread("year", "Year Ahead", "Twelve Cards.\nOne a month.", emptyList())), openCore().ownSpreads())
     }
 
     @Test
@@ -133,7 +133,7 @@ class SpreadsTest : AuthoredContent() {
         savedDocument("paths").writeText(saved)
 
         val positions = listOf(Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650, rotation = 0), Position(2, "", "", 84, 1148, rotation = 0))
-        assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), openCore().listSpreads())
+        assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), openCore().ownSpreads())
     }
 
     @Test
@@ -143,7 +143,7 @@ class SpreadsTest : AuthoredContent() {
 
         val core = openCore()
         val positions = listOf(Position(1, "Stay", "What \"no\" asks.\nOf me.", 700, 650, rotation = 0), Position(2, "", "", 152, 1216, rotation = 270))
-        assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), core.listSpreads())
+        assertEquals(listOf(Spread("paths", "Two Paths", "", positions)), core.ownSpreads())
 
         core.describeSpread("paths", "Where two roads part.")
         core.describeSpread("paths", "")
@@ -166,7 +166,7 @@ class SpreadsTest : AuthoredContent() {
 
         val core = openCore()
 
-        assertEquals(listOf("One Card"), core.listSpreads().map { it.title })
+        assertEquals(listOf("One Card"), core.ownSpreads().map { it.title })
         assertEquals(listOf("A Spread was saved by a newer version of Tarot Twin, so this version cannot open it. (newer.json)"), core.unopenedSpreads)
         core.save()
         assertEquals(newer, savedDocument("newer").readText())
@@ -188,7 +188,7 @@ class SpreadsTest : AuthoredContent() {
 
             val core = openCore()
 
-            assertEquals(listOf("One Card"), core.listSpreads().map { it.title }, text)
+            assertEquals(listOf("One Card"), core.ownSpreads().map { it.title }, text)
             assertEquals(listOf("A saved Spread is damaged or cannot be read. (damaged.json)"), core.unopenedSpreads, text)
             assertEquals(text, savedDocument("damaged").readText())
         }
@@ -210,12 +210,12 @@ class SpreadsTest : AuthoredContent() {
             val description = openCore().getSpread(id).description
             assertEquals(LONG, description.length, "crash $crash left half a Spread")
             assertEquals(1, description.toSet().size, "crash $crash mixed two saves")
-            assertEquals(1, openCore().listSpreads().size)
+            assertEquals(1, openCore().ownSpreads().size)
         }
     }
 
     private fun savedDocument(id: String) = data.resolve("spreads").createDirectories().resolve("$id.json")
 
     /** What the app would show if it were opened now. */
-    private fun savedSpreads() = openCore().listSpreads().map { it.title }
+    private fun savedSpreads() = openCore().ownSpreads().map { it.title }
 }
