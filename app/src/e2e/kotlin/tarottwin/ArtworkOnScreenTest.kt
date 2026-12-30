@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 class ArtworkOnScreenTest {
     @Test
     fun `a Card shows its artwork, small on the sky and large on its sheet`() = withRunningApp { app ->
+        app.openCardLibrary()
         val onSky = app.button("The Star")!!
         assertTrue(app.colorAt(bigStar(onSky)).isYellow(), "the big star on the Card")
 

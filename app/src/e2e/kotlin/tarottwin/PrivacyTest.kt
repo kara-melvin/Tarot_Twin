@@ -23,6 +23,7 @@ class PrivacyTest {
     fun `opening the app and a Card opens no network connection`() {
         val used = networkUseDuring {
             withRunningApp { app ->
+                app.openCardLibrary()
                 app.openCard("The Star")
                 app.settle()
                 app.click("Close")

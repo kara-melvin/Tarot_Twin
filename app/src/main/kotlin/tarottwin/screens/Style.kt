@@ -108,6 +108,8 @@ object Type {
         fontFamily = FontFamily(ResourceFont("fonts/PixelifySans.ttf")),
         letterSpacing = 0.02.em,
     ).withLineHeight(14 * 1.6)
+    /** The app's name on the opening screen. In the menu it is pixel type, as only the menu is. */
+    val appName = literata(64, lineHeight = 1.15).copy(color = Colors.onSky)
     val menuItem = menu.copy(color = Colors.onSky)
     val activeMenuItem = menu.copy(color = Colors.gold)
 

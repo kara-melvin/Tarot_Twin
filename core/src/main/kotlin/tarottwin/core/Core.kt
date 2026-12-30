@@ -17,6 +17,9 @@ private val lineBreak = Regex("\\R")
 
 private fun String.onOneLine() = replace(lineBreak, " ")
 
+/** The line in the settings file that is there while the stars are stopped. */
+private const val STARS_STOPPED = "STARS_STOPPED"
+
 /**
  * The one way into the app's rules and data. It knows nothing of Compose or the screen.
  * Every change to a Spread or a Reading is saved by itself within [saveDelay]; call [save] before the app closes.
@@ -27,7 +30,8 @@ class Core(
     saveDelay: Duration = 500.milliseconds,
     private val now: () -> LocalDateTime = LocalDateTime::now,
 ) {
-    private val collapsedLensesFile = CollapsedLensesFile(dataFolder.createDirectories())
+    private val collapsedLensesFile = RememberedFile(dataFolder.createDirectories(), "collapsed-lenses")
+    private val settingsFile = RememberedFile(dataFolder, "settings")
     private val spreadFiles = SpreadFiles(dataFolder)
     private val readingFiles = ReadingFiles(dataFolder, content.cards.mapTo(mutableSetOf()) { it.id })
     private val spreads = mutableMapOf<String, Spread>()
@@ -35,7 +39,12 @@ class Core(
     private val autosave = Autosave(saveDelay)
 
     /** The Lenses that are collapsed, on every Card alike. Until the person changes that, only Core Meaning is expanded. */
-    var collapsedLenses: Set<LensType> = collapsedLensesFile.read() ?: (LensType.entries.toSet() - LensType.CORE_MEANING)
+    var collapsedLenses: Set<LensType> =
+        collapsedLensesFile.read()?.let { names -> LensType.entries.filter { it.name in names }.toSet() } ?: (LensType.entries.toSet() - LensType.CORE_MEANING)
+        private set
+
+    /** Whether the person has stopped the stars. */
+    var starsStopped: Boolean = STARS_STOPPED in settingsFile.read().orEmpty()
         private set
 
     /** What to tell the person about each saved Spread that cannot be opened. Its document is left as it is. */
@@ -73,7 +82,13 @@ class Core(
 
     fun setCollapsed(lens: LensType, collapsed: Boolean) {
         collapsedLenses = if (collapsed) collapsedLenses + lens else collapsedLenses - lens
-        collapsedLensesFile.write(collapsedLenses)
+        collapsedLensesFile.write(collapsedLenses.mapTo(mutableSetOf()) { it.name })
+    }
+
+    /** Stops the stars, or lets them drift again. */
+    fun setStarsStopped(stopped: Boolean) {
+        starsStopped = stopped
+        settingsFile.write(if (stopped) setOf(STARS_STOPPED) else emptySet())
     }
 
     /** Every Spread, by name. */

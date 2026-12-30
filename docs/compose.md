@@ -32,7 +32,7 @@ Gradle checks every download against `gradle/verification-metadata.xml`. `./grad
 
 ## The reduce-motion setting
 
-The app asks when it opens and whenever the person leaves its window or comes back to it. Every animation goes through `motion()` or reads `LocalReduceMotion`. Compose animates `bringIntoView` by itself, so `App` gives it `scrollingIntoSight`.
+The app asks when it opens and whenever the person leaves its window or comes back to it. Every animation goes through `motion()` or reads `LocalReduceMotion`. The stars also stop when the person stops them in settings, so `App` tells `Sky` whether they drift; that setting stops nothing else. Compose animates `bringIntoView` by itself, so `App` gives it `scrollingIntoSight`.
 
 | System | Where the answer comes from | Tried |
 |---|---|---|
@@ -64,12 +64,15 @@ The document (`FormattedText`) and the editing of it (`Draft`) need no screen, s
 `./gradlew e2e` runs them, from `app/src/e2e/`. They need a screen; in this container that is `xvfb-run` (see below).
 
 - **The real app**: a test starts it beside itself, in the same process, with a data folder of the test's own, and uses it through Java's `Robot`: real mouse moves, clicks and key presses.
+- **The first screen** is the opening screen, so a test about a Card in the Card Library begins with `openCardLibrary()`.
 - **The Cards**: a test's app has only three of them (`ThreeCards.kt`), which all fit in the window, so that writing more Cards breaks no test. `RunningApp(content = bundledContent())` has every written Card.
 - **Finding things**: the way a screen reader does, through Java's accessibility tree, by role and name. So a button without a name cannot be tested, or used by someone who cannot see it. Text that is scrolled out of sight is still found, and so is a button, but a click on it misses: in the card picker, type part of the Card's name first. A click on a Card that lies under an open sheet reaches the sheet, so open Cards that it does not cover.
 - **Pictures**: Compose gives Java the role `UNKNOWN` for a picture, with its description as the name. So it does for anything else that has a description and cannot be clicked.
 - **Text that scrolls**: Java is not told that a `BasicText` with `verticalScroll` of its own is text. Put the scrolling on a box around it.
 - **Where the window is**: without a window manager, Java is now and then wrong about where a window opened, and every click misses. `RunningApp` moves each window once after it opens, a question's window too, which puts that right.
+- **How large the window is**: once, on 2026-12-29, a Reading was laid out as if in a window less than 1100dp wide, and `StartAReadingTest` failed on where a Position was. It did not happen again in 70 openings of the app or in the next whole run, so the cause is not known. If it comes back, look at `app.place` first.
 - **Things that move**: a sheet that has only just begun to grow can seem to stand still, so `click` waits until a button has been in one place for a while. Java gives no place for a thing that is being taken off the screen.
+- **Tick boxes**: `toggleable` with `Role.Checkbox` becomes the role `CHECK_BOX`, with the state `CHECKED` while it is ticked.
 - **Collapsible parts**: Compose passes the `expand` and `collapse` semantics on to Java as the states `EXPANDABLE`, `EXPANDED` and `COLLAPSED`. It does not pass on `stateDescription`.
 - **Resizing**: without a window manager, a resized window loses the keyboard, and `window.requestFocus()` gives it to the window's frame, where typing goes nowhere. `RunningApp.resize` gives it back to what had it.
 - **Dragging**: Compose takes a mouse for dragging after an eighth of a pixel, and `Robot` clicks never move at all, so only a drag of a pixel or two tests an ordinary click. `dragPosition` waits for 4dp.
@@ -89,7 +92,7 @@ The document (`FormattedText`) and the editing of it (`Draft`) need no screen, s
 - Compose downloads WiX 3.11.2, which makes the Windows installer, without checking it. `compose.desktop.application.downloadWix=false` in `gradle.properties` stops that. Then the environment variable `WIX_PATH` must name the `bin` folder of an installed one, or the build fails with "Cannot query the value of … 'wixToolsetDir'". GitHub's `windows-2025` has 3.14.1, and its own variable `WIX` says where.
 - On Linux, `menuGroup` becomes the menu entry's `Categories`, so it must be one of the desktop's own categories. On Windows it is the name of the folder in the Start menu.
 - The `.deb` asks for the libraries of the system it is built on, by name. Newer systems still answer to the old names (`libasound2`), but older ones do not know the new (`libasound2t64`). So the workflow uses the oldest Ubuntu that GitHub offers. When GitHub retires it, move to the next oldest.
-- The packaged app can read its own version from the system property `jpackage.app-version`. It is absent under `./gradlew run`.
+- The packaged app can read its own version from the system property `jpackage.app-version`, and shows it in settings. It is absent under `./gradlew run`, and settings then say so.
 
 ## Not tested
 

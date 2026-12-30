@@ -50,7 +50,7 @@ class RunningApp(
     private val window: Window = eventually("the window opens") { Window.getWindows().find { it.isShowing } }
 
     init {
-        waitUntil("the Cards are shown") { things().any { it.role == AccessibleRole.PUSH_BUTTON } }
+        waitUntil("the app is shown") { things().any { it.role == AccessibleRole.PUSH_BUTTON } }
         settle()
         putInPlace(window)
     }
@@ -69,6 +69,9 @@ class RunningApp(
     /** The names of all the buttons. */
     fun buttons(): List<String> = things().filter { it.role == AccessibleRole.PUSH_BUTTON }.map { it.name }
 
+    /** The names of everything there is: buttons, texts, fields and pictures. */
+    fun names(): Set<String> = things().map { it.name }.filter { it.isNotBlank() }.toSet()
+
     /** Whether a button is the chosen one of several. */
     fun isSelected(button: String) = thing(AccessibleRole.PUSH_BUTTON, button)?.selected == true
 
@@ -78,6 +81,11 @@ class RunningApp(
     fun shows(words: String) = texts().any { words in it }
 
     fun click(button: String) = clickOnceStill("button \"$button\"") { button(button) }
+
+    /** Ticks what can be ticked, or takes the tick away. */
+    fun tick(name: String) = clickOnceStill("box \"$name\"") { find(AccessibleRole.CHECK_BOX, name) }
+
+    fun isTicked(name: String) = thing(AccessibleRole.CHECK_BOX, name)?.ticked == true
 
     /** Clicks a field, and types in it. */
     fun write(field: String, words: String) {
@@ -148,6 +156,12 @@ class RunningApp(
         type(card)
         click(card)
         waitUntil("$card is placed") { button("$position. $card, ${if (reversed) "reversed" else "upright"}") != null }
+    }
+
+    /** Opens the Card Library and waits for its Cards. */
+    fun openCardLibrary() {
+        click("Card Library")
+        waitUntil("the Cards are shown") { button("The Star") != null }
     }
 
     /** Clicks a Card and waits for its sheet. */
@@ -327,6 +341,7 @@ class RunningApp(
     private class Thing(val role: AccessibleRole, val name: String, val place: Rectangle, private val states: AccessibleStateSet, val written: String?) {
         val focused get() = states.contains(AccessibleState.FOCUSED)
         val selected get() = states.contains(AccessibleState.SELECTED)
+        val ticked get() = states.contains(AccessibleState.CHECKED)
         val canCollapse get() = states.contains(AccessibleState.EXPANDABLE)
         val collapsed get() = states.contains(AccessibleState.COLLAPSED)
     }
