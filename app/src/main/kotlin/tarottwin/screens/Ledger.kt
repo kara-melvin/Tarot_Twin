@@ -2,10 +2,12 @@ package tarottwin.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
@@ -15,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -31,13 +32,15 @@ fun Ledger(title: String, widest: Dp = 760.dp, button: @Composable RowScope.() -
     }
 }
 
-/** A line to click, which a screen reader calls [name]. It is faint while it is not [enabled]. */
+/** What stands in place of the line of [title] until the person says whether to delete it. [consequence] says what that would do. It is at least [height] high, as the line was, so that nothing moves. */
 @Composable
-fun LedgerLine(title: String, more: String, name: String = title, enabled: Boolean = true, onClick: () -> Unit) {
+fun DeletingLine(title: String, consequence: String, height: Dp = 0.dp, onKept: () -> Unit, onDeleted: () -> Unit) {
     PaperRule()
-    Column(Modifier.fillMaxWidth().ledgerButton(name, enabled, onClick)) {
-        BasicText(title, style = if (enabled) Type.body else Type.bodySecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (more.isNotBlank()) BasicText(more.trim(), style = Type.bodySecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.heightIn(min = height).padding(start = 8.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        BasicText("Delete “$title”? $consequence", Modifier.weight(1f), Type.body)
+        PaperButton("Delete it", onClick = onDeleted)
+        // This one is where the Delete button was, so that a double click deletes nothing.
+        PaperButton("Keep it", onClick = onKept)
     }
 }
 

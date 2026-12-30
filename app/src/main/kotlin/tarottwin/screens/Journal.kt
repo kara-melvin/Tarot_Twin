@@ -43,7 +43,7 @@ fun Journal(core: Core, onOpen: (id: String) -> Unit, onNew: () -> Unit) {
         if (!isEmpty && readings.isEmpty()) LedgerNote("No Reading has this in its name, its Reading Question or its Notes.")
         for (reading in readings) key(reading.id) {
             if (reading.id == deleting) {
-                DeletingLine(reading, onKept = { deleting = null }) {
+                DeletingLine(reading.title, "This cannot be undone.", onKept = { deleting = null }) {
                     core.deleteReading(reading.id)
                     readings = core.findReadings(search)
                     deleting = null
@@ -72,31 +72,13 @@ private fun ReadingLine(reading: Reading, onOpen: () -> Unit, onDelete: () -> Un
     }
 }
 
-/** What stands in place of a Reading's line until the person says whether to delete it. */
-@Composable
-private fun DeletingLine(reading: Reading, onKept: () -> Unit, onDeleted: () -> Unit) {
-    PaperRule()
-    Row(Modifier.padding(start = 8.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        BasicText("Delete “${reading.title}”? This cannot be undone.", Modifier.weight(1f), Type.body)
-        PaperButton("Delete it", onClick = onDeleted)
-        // This one is where the Delete button was, so that a double click deletes nothing.
-        PaperButton("Keep it", onClick = onKept)
-    }
-}
-
 /** Where the person chooses the Spread for a new Reading, which begins at once. */
 @Composable
 fun NewReading(core: Core, onStarted: (id: String) -> Unit) {
     val spreads = remember { core.listSpreads() }
-    Ledger("Choose a Spread") {
-        if (spreads.isEmpty() && core.unopenedSpreads.isEmpty()) LedgerNote("You have no Spreads yet. Make one under Spreads, and then come back.")
+    Ledger("Choose a Spread", widest = 960.dp) {
         for (spread in spreads) {
-            if (spread.canStartReading) {
-                LedgerLine(spread.title, spread.description) { onStarted(core.startReading(spread.id).id) }
-            } else {
-                val reason = "It has no Positions yet."
-                LedgerLine(spread.title, reason, name = "${spread.title}. $reason", enabled = false) { }
-            }
+            SpreadLine(spread, problem = if (spread.canStartReading) null else "It has no Positions yet.", onClick = { onStarted(core.startReading(spread.id).id) })
         }
         for (problem in core.unopenedSpreads) LedgerNote(problem)
     }
