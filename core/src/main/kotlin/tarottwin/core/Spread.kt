@@ -1,10 +1,17 @@
 package tarottwin.core
 
 /**
- * A layout that the person designs once and reads with many times. Its [id] is permanent.
+ * A layout that is designed once and read with many times. Its [id] is permanent.
  * Its [positions] are in the order of their numbers, which run from 1 without gaps.
+ * One that [isStarter] ships with the app: it can be copied, but not changed or deleted.
  */
-data class Spread(val id: String, val name: String, val description: String, val positions: List<Position> = emptyList()) {
+data class Spread(
+    val id: String,
+    val name: String,
+    val description: String,
+    val positions: List<Position> = emptyList(),
+    val isStarter: Boolean = false,
+) {
     init {
         require(positions.map { it.number } == (1..positions.size).toList()) { "The Positions are not numbered from 1 without gaps" }
     }

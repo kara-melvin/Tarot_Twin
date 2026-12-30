@@ -16,6 +16,9 @@ data class DeckPart(val name: String, val cards: List<CardSummary>)
 
 private val lineBreak = Regex("\\R")
 
+/** What the name of a copy ends with. */
+private val copyEnding = Regex(" copy( \\d+)?$")
+
 internal fun String.onOneLine() = replace(lineBreak, " ")
 
 /** The line in the settings file that is there while the stars are stopped. */
@@ -35,6 +38,8 @@ class Core(
     private val settingsFile = RememberedFile(dataFolder, "settings")
     private val spreadFiles = SpreadFiles(dataFolder)
     private val readingFiles = ReadingFiles(dataFolder, content.cards.mapTo(mutableSetOf()) { it.id })
+
+    /** The person's own Spreads. The Starter Spreads are never among them. */
     private val spreads = mutableMapOf<String, Spread>()
     private val readings = mutableMapOf<String, Reading>()
     private val autosave = Autosave(saveDelay)
@@ -112,22 +117,39 @@ class Core(
         settingsFile.write(if (stopped) setOf(STARS_STOPPED) else emptySet())
     }
 
-    /** Every Spread, by name. */
-    fun listSpreads(): List<Spread> = spreads.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    /** The Starter Spreads, the smallest first, and then the person's own Spreads, by name. */
+    fun listSpreads(): List<Spread> = starterSpreads + spreads.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 
-    fun getSpread(id: String): Spread = requireNotNull(spreads[id]) { "There is no Spread \"$id\"" }
+    fun getSpread(id: String): Spread =
+        requireNotNull(spreads[id] ?: starterSpreads.find { it.id == id }) { "There is no Spread \"$id\"" }
 
     fun createSpread(): Spread = Spread(UUID.randomUUID().toString(), name = "", description = "").also(::keep)
 
+    /**
+     * Makes a Spread of the person's own that is the same as this one, which may be a Starter Spread, and returns it.
+     * Its name says that it is a copy, unless the other one has no name.
+     */
+    fun copySpread(id: String): Spread {
+        val original = getSpread(id)
+        return original.copy(id = UUID.randomUUID().toString(), name = nameOfCopy(original.name), isStarter = false).also(::keep)
+    }
+
     /** Gives a Spread a name, which is kept on one line, and returns the Spread as it now is. */
-    fun renameSpread(id: String, name: String): Spread = getSpread(id).copy(name = name.onOneLine()).also(::keep)
+    fun renameSpread(id: String, name: String): Spread = changeableSpread(id).copy(name = name.onOneLine()).also(::keep)
 
     /** Gives a Spread a description, and returns the Spread as it now is. */
-    fun describeSpread(id: String, description: String): Spread = getSpread(id).copy(description = description).also(::keep)
+    fun describeSpread(id: String, description: String): Spread = changeableSpread(id).copy(description = description).also(::keep)
+
+    /** Deletes one of the person's own Spreads for good. The Readings that were started from it stay as they are. */
+    fun deleteSpread(id: String) {
+        changeableSpread(id)
+        spreads -= id
+        autosave.add(id) { spreadFiles.delete(id) }
+    }
 
     /** Adds a Position with the next number, in a free place if there is one, and returns the Spread as it now is. */
     fun addPosition(id: String): Spread {
-        val spread = getSpread(id)
+        val spread = changeableSpread(id)
         return spread.copy(positions = spread.positions + Position.after(spread.positions)).also(::keep)
     }
 
@@ -232,12 +254,25 @@ class Core(
         return deckParts.map { (name, ids) -> DeckPart(name, ids.mapNotNull(found::get)) }.filter { it.cards.isNotEmpty() }
     }
 
+    /** "One Card copy", or the first of "One Card copy 2" and so on that no Spread is called yet. A copy of a copy is numbered on. */
+    private fun nameOfCopy(name: String): String {
+        if (name.isBlank()) return ""
+        val first = name.trim().replace(copyEnding, "") + " copy"
+        val taken = listSpreads().mapTo(mutableSetOf()) { it.name.trim().lowercase() }
+        return (sequenceOf(first) + generateSequence(2) { it + 1 }.map { "$first $it" }).first { it.lowercase() !in taken }
+    }
+
+    /** One of the person's own Spreads. A Starter Spread is refused. */
+    private fun changeableSpread(id: String): Spread = getSpread(id).also {
+        require(!it.isStarter) { "\"${it.title}\" is a Starter Spread, which cannot be changed or deleted" }
+    }
+
     private fun changePosition(id: String, number: Int, change: (Position) -> Position): Spread =
         changePositions(id, number) { positions -> positions.map { if (it.number == number) change(it) else it } }
 
     /** Makes [change], which is about the Position with this [number], and numbers the Positions in the order it leaves them in. */
     private fun changePositions(id: String, number: Int, change: (List<Position>) -> List<Position>): Spread {
-        val spread = getSpread(id)
+        val spread = changeableSpread(id)
         requirePosition(spread.positions, number)
         return spread.copy(positions = change(spread.positions).mapIndexed { index, position -> position.copy(number = index + 1) }).also(::keep)
     }

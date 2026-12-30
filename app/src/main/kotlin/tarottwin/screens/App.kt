@@ -92,7 +92,14 @@ fun App(core: Core, reduceMotion: Boolean, version: String?) = CompositionLocalP
                             page = Page.OpenCorrespondence(id, from = shown.copy(openPosition = leaving))
                         }
                     Page.Spreads -> ScrollingPage { Spreads(core, onOpen = { page = Page.OpenSpread(it) }) }
-                    is Page.OpenSpread -> ScrollingPage(canvasPageWidth) { OpenSpread(core, shown.id, visible, Modifier.fillMaxWidth()) }
+                    is Page.OpenSpread -> ScrollingPage(canvasPageWidth) {
+                        val spread = core.getSpread(shown.id)
+                        if (spread.isStarter) {
+                            StarterSpread(core, spread, visible, Modifier.fillMaxWidth()) { page = Page.OpenSpread(it) }
+                        } else {
+                            OpenSpread(core, shown.id, visible, Modifier.fillMaxWidth())
+                        }
+                    }
                     is Page.CardLibrary -> ScrollingPage {
                         CardLibrary(core, shown.view, tallestSheet, onCorrespondences = { page = Page.Correspondences }) { id, leaving ->
                             page = Page.OpenCorrespondence(id, from = Page.CardLibrary(leaving))

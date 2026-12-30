@@ -4,7 +4,6 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteExisting
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -47,16 +46,17 @@ class ReadingsTest : AuthoredContent() {
     }
 
     @Test
-    fun `a Reading opens as it was when its Spread is gone`() {
+    fun `a Reading stays as it was when its Spread is deleted, before and after the app is opened again`() {
         val core = openCore()
         val spread = core.twoPaths()
         val reading = core.startReading(spread)
+        core.deleteSpread(spread)
+        assertEquals(reading, core.getReading(reading.id))
         core.save()
-        data.resolve("spreads/$spread.json").deleteExisting()
 
         val reopened = openCore()
 
-        assertEquals(emptyList(), reopened.listSpreads())
+        assertEquals(emptyList(), reopened.ownSpreads())
         assertEquals(reading, reopened.getReading(reading.id))
     }
 
@@ -119,7 +119,7 @@ class ReadingsTest : AuthoredContent() {
 
         assertFailsWith<IOException> { core.save() }
 
-        assertEquals(listOf("Three Paths"), openCore().listSpreads().map { it.title })
+        assertEquals(listOf("Three Paths"), openCore().ownSpreads().map { it.title })
         savedDocument(reading.id).toFile().deleteRecursively()
         core.save()
         assertEquals(listOf(reading), openCore().listReadings())

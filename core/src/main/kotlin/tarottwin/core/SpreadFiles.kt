@@ -16,6 +16,8 @@ internal class SpreadFiles(dataFolder: Path) {
         Spread(id, document.text("name"), document.text("description"), positions)
     }
 
+    fun delete(id: String) = documents.delete(id)
+
     fun write(spread: Spread) = documents.write(spread.id) {
         put("name", spread.name)
         put("description", spread.description)

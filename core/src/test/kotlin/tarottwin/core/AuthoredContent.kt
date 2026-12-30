@@ -52,6 +52,9 @@ abstract class AuthoredContent {
     /** Every Card, in the order of the deck. */
     protected fun Core.allCards() = searchCardLibrary("").flatMap { it.cards }
 
+    /** Every Spread but the Starter Spreads. */
+    protected fun Core.ownSpreads() = listSpreads().filterNot { it.isStarter }
+
     /** Starts a Reading with this many Positions, and returns its id. */
     protected fun Core.reading(positions: Int = 1): String {
         val spread = createSpread().id

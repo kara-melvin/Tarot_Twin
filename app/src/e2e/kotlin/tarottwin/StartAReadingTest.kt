@@ -7,7 +7,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
@@ -72,11 +71,6 @@ class StartAReadingTest {
 
     @Test
     fun `a Spread without Positions cannot be chosen, and the page says why`() = withRunningApp { app ->
-        app.click("Journal")
-        waitUntil("the Journal is empty") { app.shows("You have no Readings yet") }
-        app.click("New Reading")
-        waitUntil("there is nothing to choose") { app.shows("You have no Spreads yet") }
-
         app.openNewSpread("Year Ahead")
         app.click("Journal")
         app.click("New Reading")
@@ -96,7 +90,6 @@ class StartAReadingTest {
                 app.click("New Reading")
 
                 waitUntil("the damaged Spread is named") { app.shows("A saved Spread is damaged or cannot be read. (damaged.json)") }
-                assertFalse(app.shows("You have no Spreads yet"))
             }
         } finally {
             data.toFile().deleteRecursively()
