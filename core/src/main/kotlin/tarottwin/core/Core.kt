@@ -16,7 +16,7 @@ data class DeckPart(val name: String, val cards: List<CardSummary>)
 
 private val lineBreak = Regex("\\R")
 
-private fun String.onOneLine() = replace(lineBreak, " ")
+internal fun String.onOneLine() = replace(lineBreak, " ")
 
 /** The line in the settings file that is there while the stars are stopped. */
 private const val STARS_STOPPED = "STARS_STOPPED"
@@ -143,7 +143,7 @@ class Core(
     fun listReadings(): List<Reading> = readings.values.sortedWith(compareByDescending(Reading::date).thenByDescending(Reading::started))
 
     /**
-     * The Readings that have [text] in their name, their Reading Question, their Notes or a Position note, in capitals or not.
+     * The Readings that have [text] in their name, which may be the default one, their Reading Question, their Notes or a Position note, in capitals or not.
      * They are in the same order as in [listReadings]. If [text] is blank, they are all there.
      */
     fun findReadings(text: String): List<Reading> = listReadings().filter { it.contains(text.trim()) }

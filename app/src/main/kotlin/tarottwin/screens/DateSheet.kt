@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tarottwin.core.inWords
 import java.time.LocalDate
@@ -43,7 +42,7 @@ private val daySize = 40.dp
 private val turnWidth = 30.dp
 private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
-/** A small paper calendar that opens at the [chosen] date. It stays open until a day or the × is clicked. */
+/** A small paper calendar that opens at the [chosen] date. It stays open until a day or the × is clicked, or whoever shows it takes it away. */
 @Composable
 fun DateSheet(chosen: LocalDate, modifier: Modifier = Modifier, onChosen: (LocalDate) -> Unit, onClosed: () -> Unit) {
     var month by remember { mutableStateOf(YearMonth.from(chosen)) }
@@ -57,7 +56,7 @@ fun DateSheet(chosen: LocalDate, modifier: Modifier = Modifier, onChosen: (Local
             Row(Modifier.width(daySize * DAYS), verticalAlignment = Alignment.CenterVertically) {
                 TurnButton("«", "Previous year") { month = month.minusYears(1) }
                 TurnButton("‹", "Previous month") { month = month.minusMonths(1) }
-                BasicText(monthAndYear.format(month), Modifier.weight(1f).semantics { heading() }, Type.body.copy(textAlign = TextAlign.Center), maxLines = 1)
+                BasicText(monthAndYear.format(month), Modifier.weight(1f).semantics { heading() }, Type.calendarMonth, maxLines = 1)
                 TurnButton("›", "Next month") { month = month.plusMonths(1) }
                 TurnButton("»", "Next year") { month = month.plusYears(1) }
             }

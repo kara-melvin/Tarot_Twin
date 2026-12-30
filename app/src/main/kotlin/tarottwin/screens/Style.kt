@@ -164,7 +164,8 @@ object Type {
     /** Under a Card's small picture in the card picker. */
     val thumbnailName = positionName.copy(color = Colors.ink)
     val thumbnailNamePlaced = positionName.copy(color = Colors.inkSecondary)
-    /** Above the days in the calendar. */
+    /** Above the days in the calendar: the month, and the days of the week. */
+    val calendarMonth = body.copy(textAlign = TextAlign.Center)
     val calendarWeekday = literata(13).copy(color = Colors.inkSecondary)
     val close = literata(28, lineHeight = 1.0)
 }

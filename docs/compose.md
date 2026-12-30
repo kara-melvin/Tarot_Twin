@@ -45,7 +45,7 @@ A system that gives no answer counts as not reducing motion.
 ## The Notes page
 
 - **Line height**: text sits on the ruled lines only with `LineHeightStyle.Alignment.Proportional`, `Trim.None`, and a line height rounded to a whole number of pixels. Then headings and sizes from 14 to 28px all keep the same baseline, at any display scaling.
-- **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` fixes its height.
+- **One line**: Compose makes an empty single-line field slightly taller than a written one, so what lies below moves at the first letter. `RuledField` and `SkyField` fix its height.
 - **Tails of letters**: a single-line field cuts off whatever is outside its line. At a line height of 1.15, Literata loses the tail of a "y"; 1.3 is enough.
 - **A hint in a field**: what a text field shows while it is empty is not told to a screen reader if it is inside the field. So the default name of a Reading lies beside its field.
 - **No `ParagraphStyle`**: in a text field it adds a blank line at its edges, which breaks the ruling. So a heading or bullet line starts with an invisible, zero-width character that marks its kind, and the bullet's dot is drawn in the page margin. The marker never reaches a saved document or another program.

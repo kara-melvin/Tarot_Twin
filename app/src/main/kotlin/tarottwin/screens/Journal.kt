@@ -68,7 +68,7 @@ private fun ReadingLine(reading: Reading, onOpen: () -> Unit, onDelete: () -> Un
             BasicText(reading.title, Modifier.weight(3f), Type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(reading.spreadTitle, Modifier.weight(2f), Type.bodySecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        PaperButton("Delete", spoken = "Delete ${reading.title}", onClick = onDelete)
+        PaperButton("Delete", name = "Delete ${reading.title}", onClick = onDelete)
     }
 }
 

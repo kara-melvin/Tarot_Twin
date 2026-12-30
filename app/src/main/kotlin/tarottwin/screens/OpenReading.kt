@@ -109,7 +109,7 @@ private fun ReadingOnSky(core: Core, id: String, width: Dp, visibleHeight: Dp, m
     var openNumber by remember { mutableStateOf<Int?>(null) }
     // Whether the Card in the open Position is being changed in the card picker, and not read.
     var changing by remember { mutableStateOf(false) }
-    var dating by remember { mutableStateOf(false) }
+    var calendarOpen by remember { mutableStateOf(false) }
     val headingLines = with(LocalDensity.current) { Type.dayOnSky.lineHeight.toDp() + Type.titleOnSky.lineHeight.toDp() + Type.questionOnSky.lineHeight.toDp() }
     val headingHeight = headingLines + underTitle + underHeading
 
@@ -118,9 +118,9 @@ private fun ReadingOnSky(core: Core, id: String, width: Dp, visibleHeight: Dp, m
     val toRead = if (changing) null else reading.cards[openNumber]
 
     Column(modifier.width(width)) {
-        ReadingDate(reading.date, dating, onOpen = { dating = true }, onClosed = { dating = false }) {
+        ReadingDate(reading.date, calendarOpen, onOpen = { calendarOpen = true }, onClosed = { calendarOpen = false }) {
             reading = core.setReadingDate(id, it)
-            dating = false
+            calendarOpen = false
         }
         ReadingName(reading, Modifier.padding(bottom = underTitle)) { reading = core.renameReading(id, it) }
         ReadingQuestion(reading.question, Modifier.padding(bottom = underHeading)) { reading = core.writeQuestion(id, it) }
@@ -135,7 +135,7 @@ private fun ReadingOnSky(core: Core, id: String, width: Dp, visibleHeight: Dp, m
                 onOpen = {
                     openNumber = it
                     changing = false
-                    dating = false
+                    calendarOpen = false
                 },
             ) {
                 if (openPosition != null && toRead == null) {
@@ -198,9 +198,7 @@ private fun ReadingName(reading: Reading, modifier: Modifier, onNamed: (String) 
             BasicText(reading.title, style = if (writing) Type.titleHint else Type.titleOnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SkyField(
-            "Name of the Reading", reading.name, onNamed,
-            // Compose makes an empty single line slightly taller than a written one.
-            Modifier.height(with(LocalDensity.current) { Type.titleOnSky.lineHeight.toDp() }).semantics { heading() },
+            "Name of the Reading", reading.name, onNamed, Modifier.semantics { heading() },
             Type.titleOnSky, interactions, singleLine = true,
         )
     }
@@ -219,22 +217,26 @@ private fun ReadingQuestion(question: String, modifier: Modifier, onWritten: (St
 private fun SkyField(
     name: String, written: String, onWritten: (String) -> Unit, modifier: Modifier, style: TextStyle, interactions: MutableInteractionSource,
     singleLine: Boolean = false, hint: @Composable () -> Unit = {},
-) = BasicTextField(
-    value = written,
-    onValueChange = onWritten,
-    modifier = modifier
-        .fillMaxWidth()
-        .hoverable(interactions)
-        .semantics { contentDescription = name }
-        .skyRule(interactions.isPointedAt()),
-    textStyle = style,
-    singleLine = singleLine,
-    interactionSource = interactions,
-    cursorBrush = SolidColor(Colors.onSky),
-) { field ->
-    Box {
-        if (written.isEmpty()) hint()
-        field()
+) {
+    BasicTextField(
+        value = written,
+        onValueChange = onWritten,
+        modifier = modifier
+            .fillMaxWidth()
+            // Compose makes an empty single line slightly taller than a written one.
+            .then(if (singleLine) Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }) else Modifier)
+            .hoverable(interactions)
+            .semantics { contentDescription = name }
+            .skyRule(interactions.isPointedAt()),
+        textStyle = style,
+        singleLine = singleLine,
+        interactionSource = interactions,
+        cursorBrush = SolidColor(Colors.onSky),
+    ) { field ->
+        Box {
+            if (written.isEmpty()) hint()
+            field()
+        }
     }
 }
 

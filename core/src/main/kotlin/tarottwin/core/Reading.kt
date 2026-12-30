@@ -46,10 +46,10 @@ data class Reading(
     /** What it is called: after its Spread and its date, until the person gives it a name. */
     val title: String get() = name.ifBlank { "$spreadTitle, $day" }
 
-    /** Whether [text] is in its name or in anything the person wrote in it, in capitals or not. */
+    /** Whether [text] is in its [title] or in anything the person wrote in it, in capitals or not. A line break counts as a space. */
     internal fun contains(text: String): Boolean {
-        val paragraphs = (positionNotes.values + notes).flatMap { it.paragraphs }.map { it.text }
-        return (paragraphs + title + question).any { it.contains(text, ignoreCase = true) }
+        val written = (positionNotes.values + notes).map { note -> note.paragraphs.joinToString(" ") { it.text } }
+        return (written + title + question.onOneLine()).any { it.contains(text, ignoreCase = true) }
     }
 }
 

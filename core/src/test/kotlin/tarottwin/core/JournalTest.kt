@@ -69,6 +69,8 @@ class JournalTest : AuthoredContent() {
         fun found(text: String) = core.findReadings(text).map { it.id }
         assertEquals(listOf(named), found("coast"))
         assertEquals(listOf(asking), found("harbour"))
+        // The search is on one line, but the question is not.
+        assertEquals(listOf(asking), found("about the harbour"))
         assertEquals(listOf(noted), found("lighthouse"))
         assertEquals(listOf(positionNoted), found("still wat"))
         assertEquals(listOf(named), found("  LEAVING "))
