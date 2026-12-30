@@ -4,7 +4,15 @@ package tarottwin.core
  * One of the deck's Cards. Its [id] is permanent, because saved Readings will refer to Cards by it.
  * Court Cards have no [number]. Its [lenses] are only those that apply to it, in the order they are read.
  */
-data class Card(val id: String, val name: String, val arcana: Arcana, val number: Int?, val lenses: List<Lens>)
+data class Card(val id: String, val name: String, val arcana: Arcana, val number: Int?, val lenses: List<Lens>) {
+    /** Those of both Orientations. */
+    internal val keywords: List<String>
+        get() = lenses.filterIsInstance<Lens.CoreMeaning>().flatMap { it.upright.keywords + it.reversed.keywords }
+
+    /** Those it links to, in the order they are read. One that is in two Lenses is there twice. */
+    internal val correspondences: List<Correspondence>
+        get() = lenses.filterIsInstance<Lens.OfCorrespondences>().flatMap { lens -> lens.links.map { it.correspondence } }
+}
 
 enum class Arcana { MAJOR, MINOR }
 
@@ -49,4 +57,17 @@ data class Link(val correspondence: Correspondence, val onThisCard: String)
 /** A meaning written once and shared by every Card that links to it. Its [id] is its kind and file name: "color/blue". */
 data class Correspondence(val id: String, val kind: CorrespondenceKind, val name: String, val interpretation: String)
 
-enum class CorrespondenceKind { NUMBER, COLOR, SYMBOL, SUIT, ELEMENT, PLANET, SIGN }
+/** The kinds of Correspondence. One that [isCounted] has an order of its own, as the signs of the year have. */
+enum class CorrespondenceKind(val title: String, internal val isCounted: Boolean = false) {
+    NUMBER("Number", isCounted = true),
+    COLOR("Color"),
+    SYMBOL("Symbol"),
+    SUIT("Suit", isCounted = true),
+    ELEMENT("Element"),
+    PLANET("Planet"),
+    SIGN("Sign", isCounted = true),
+    ;
+
+    /** What several of them are called. */
+    val plural get() = "${title}s"
+}

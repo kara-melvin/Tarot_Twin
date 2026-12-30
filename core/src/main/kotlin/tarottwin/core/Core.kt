@@ -66,13 +66,35 @@ class Core(
     fun listCards(): List<CardSummary> = content.cards.map { CardSummary(it.id, it.name) }
 
     /** The Cards whose names contain [partOfName], in capitals or not. A part of the deck that has none of them is left out. */
-    fun findCards(partOfName: String): List<DeckPart> {
-        val found = listCards().filter { it.name.contains(partOfName.trim(), ignoreCase = true) }.associateBy { it.id }
-        return deckParts.map { (name, ids) -> DeckPart(name, ids.mapNotNull(found::get)) }.filter { it.cards.isNotEmpty() }
+    fun findCards(partOfName: String): List<DeckPart> = cardsThat { it.name.contains(partOfName.trim(), ignoreCase = true) }
+
+    /** The same with the Cards that have [text] in their names or in a keyword of either Orientation. If [text] is blank, they are all there. */
+    fun searchCardLibrary(text: String): List<DeckPart> = cardsThat { card ->
+        (card.keywords + card.name).any { it.contains(text.trim(), ignoreCase = true) }
     }
 
     fun getCard(id: String): Card =
         requireNotNull(content.cards.find { it.id == id }) { "There is no Card \"$id\"" }
+
+    fun getCorrespondence(id: String): Correspondence =
+        requireNotNull(content.correspondences.find { it.id == id }) { "There is no Correspondence \"$id\"" }
+
+    /**
+     * Every Correspondence that is on a Card, by its kind. Numbers, suits and signs are in the order in which they are first met
+     * in the deck, which is also the one in which people count them. The others are by name.
+     */
+    fun listCorrespondences(): Map<CorrespondenceKind, List<Correspondence>> {
+        val met = content.correspondences.groupBy { it.kind }
+        return CorrespondenceKind.entries.filter { it in met }.associateWith { kind ->
+            met.getValue(kind).let { if (kind.isCounted) it else it.sortedBy(Correspondence::name) }
+        }
+    }
+
+    /** Every Card that a Correspondence appears on, by the parts of the deck. A part that has none of them is left out. */
+    fun findCardsWith(correspondenceId: String): List<DeckPart> {
+        val correspondence = getCorrespondence(correspondenceId)
+        return cardsThat { correspondence in it.correspondences }
+    }
 
     /**
      * A Card's picture, as a JPEG file: the smallest there is that is at least [width] pixels wide, or else the largest.
@@ -205,6 +227,12 @@ class Core(
 
     /** Saves now whatever is not saved yet. Fails with an [java.io.IOException] if that is impossible; the changes then stay in the app. */
     fun save() = autosave.save()
+
+    /** Those of the Cards that [match], by the parts of the deck and in its order. */
+    private fun cardsThat(match: (Card) -> Boolean): List<DeckPart> {
+        val found = content.cards.filter(match).associate { it.id to CardSummary(it.id, it.name) }
+        return deckParts.map { (name, ids) -> DeckPart(name, ids.mapNotNull(found::get)) }.filter { it.cards.isNotEmpty() }
+    }
 
     private fun changePosition(id: String, number: Int, change: (Position) -> Position): Spread =
         changePositions(id, number) { positions -> positions.map { if (it.number == number) change(it) else it } }
