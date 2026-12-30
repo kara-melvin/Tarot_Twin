@@ -16,9 +16,7 @@ import kotlinx.serialization.json.putJsonArray
 data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
     /** What is left of it where formatting is unknown: a line for each paragraph, and a dot before each bullet. */
     val plain: String
-        get() = paragraphs.joinToString("\n") { paragraph ->
-            paragraph.runs.joinToString("", if (paragraph.kind == ParagraphKind.BULLET) PLAIN_BULLET else "") { it.text }
-        }
+        get() = paragraphs.joinToString("\n") { if (it.kind == ParagraphKind.BULLET) PLAIN_BULLET + it.text else it.text }
 
     /** Whether there are no letters in it, although there may be empty lines and bullets. */
     val isBlank: Boolean get() = paragraphs.all { it.runs.isEmpty() }
@@ -32,7 +30,10 @@ data class FormattedText(val paragraphs: List<Paragraph> = emptyList()) {
     }
 }
 
-data class Paragraph(val kind: ParagraphKind, val runs: List<Run> = emptyList())
+data class Paragraph(val kind: ParagraphKind, val runs: List<Run> = emptyList()) {
+    /** Its letters, without their formatting. */
+    val text: String get() = runs.joinToString("") { it.text }
+}
 
 enum class ParagraphKind { BODY, HEADING, BULLET }
 

@@ -20,6 +20,7 @@ import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
 import kotlin.io.path.name
@@ -63,6 +64,13 @@ internal class DocumentFolder(private val folder: Path, private val what: String
         }
         writeWhole(folder.resolve("$id.json"), document.toString())
     }
+
+    /** Deletes the document with this [id], and what a failed attempt to save it may have left behind. */
+    fun delete(id: String) {
+        val file = folder.resolve("$id.json")
+        unfinished(file).deleteIfExists()
+        file.deleteIfExists()
+    }
 }
 
 internal fun JsonObject.format(): Int = whole("format")
@@ -75,9 +83,12 @@ internal fun JsonObject.array(part: String): JsonArray = requireNotNull(this[par
 internal fun JsonObject.whole(part: String): Int =
     requireNotNull((this[part] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull) { "It has no $part" }
 
+/** Where [file] is written before it is whole. */
+private fun unfinished(file: Path) = file.resolveSibling("${file.fileName}.tmp")
+
 /** Replaces [file] in one step once [text] is safely on the disk, so that a crash leaves the old document or the new one. */
 private fun writeWhole(file: Path, text: String) {
-    val unfinished = file.resolveSibling("${file.fileName}.tmp")
+    val unfinished = unfinished(file)
     FileChannel.open(unfinished, CREATE, WRITE, TRUNCATE_EXISTING).use { channel ->
         val bytes = ByteBuffer.wrap(text.encodeToByteArray())
         while (bytes.hasRemaining()) channel.write(bytes)

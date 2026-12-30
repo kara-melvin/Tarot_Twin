@@ -1,11 +1,17 @@
 package tarottwin.core
 
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val wholeDate = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
 
 /**
  * One sitting with the cards. Its [id] is permanent. [spreadName] and [positions] are its own copy of what the
  * Spread was when the Reading was started, so nothing that happens to the Spread afterwards changes them.
- * [started] is by the clock on the person's wall. [cards] are the Cards placed so far, by the numbers of their Positions.
+ * [started] is by the clock on the person's wall. [date] is the day it belongs to, which the person can change.
+ * [cards] are the Cards placed so far, by the numbers of their Positions.
  * A Card is in it at most once. [question] is what the person asks the cards, if anything. [notes] are their own writing about
  * the whole of it, and [positionNotes] about single Positions, by their numbers; a Position without a note is not among them.
  */
@@ -18,6 +24,8 @@ data class Reading(
     val notes: FormattedText = FormattedText(),
     val question: String = "",
     val positionNotes: Map<Int, FormattedText> = emptyMap(),
+    val name: String = "",
+    val date: LocalDate = started.toLocalDate(),
 ) {
     init {
         val numbers = positions.map { it.number }
@@ -28,6 +36,18 @@ data class Reading(
 
     /** What to call the Spread it was started from, which the person may not have named. */
     val spreadTitle: String get() = spreadTitle(spreadName)
+
+    /** Its [date] as a person reads it, such as "27 December 2026". */
+    val day: String get() = wholeDate.format(date)
+
+    /** What it is called: after its Spread and its date, until the person gives it a name. */
+    val title: String get() = name.ifBlank { "$spreadTitle, $day" }
+
+    /** Whether [text] is in its name or in anything the person wrote in it, in capitals or not. */
+    internal fun contains(text: String): Boolean {
+        val paragraphs = (positionNotes.values + notes).flatMap { it.paragraphs }.map { it.text }
+        return (paragraphs + title + question).any { it.contains(text, ignoreCase = true) }
+    }
 }
 
 /** A Card as it came out in a [Reading]. */
